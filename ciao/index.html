@@ -109,6 +109,11 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .dl .who{font-size:12px;font-weight:700;color:var(--mute)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}
 .sheet{background:var(--card);width:100%;max-width:680px;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.opt.ok,.mt .opt.ok{border-color:#1f9d55!important;background:light-dark(#e3f6ea,#123322)!important;color:inherit}
+.opt.no,.mt .opt.no{border-color:#d32f2f!important;background:light-dark(#fde8e8,#3a1515)!important}
+.fb.ok{background:light-dark(#e3f6ea,#123322);color:light-dark(#1b7a43,#5ed39a)}.fb.no{background:light-dark(#fde8e8,#3a1515);color:light-dark(#c62828,#ff7b7b)}
+.btn.okb{background:#1f9d55;color:#fff}.btn.nob{background:#d32f2f;color:#fff}
+input.ok{border-color:#1f9d55;background:light-dark(#e3f6ea,#123322)}input.no{border-color:#d32f2f;background:light-dark(#fde8e8,#3a1515)}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;display:none;max-width:90vw;text-align:center}
 </style>
 <div class="ses" id="ses" role="dialog" aria-modal="true"><div class="hd"><button class="ib" id="sesX" aria-label="Übung schließen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="sesBar" style="width:0"></i></div><span class="small mute" id="sesN"></span></div><div class="bd" id="sesBody"></div><div class="ft"><div class="in" id="sesFoot"></div></div></div>
@@ -697,7 +702,14 @@ try{loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(TAB==="me"
 function bestVoice(){if(S.set.voice){const v=VOICES.find(v=>v.name===S.set.voice);if(v)return v;}
  const sc=v=>(/it[-_]IT/i.test(v.lang)?50:0)+(/enhanced|premium|neural|natural/i.test(v.name)?20:0)+(v.localService?5:0);
  return VOICES.slice().sort((a,b)=>sc(b)-sc(a))[0]||null;}
-function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/–/g,","));const v=bestVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang="it-IT";u.rate=+S.set.rate||0.95;speechSynthesis.speak(u);}catch(e){toast("Die Stimme ist auf diesem Gerät nicht verfügbar");}}
+let UTT=null,SPK_ERR=0;
+function speak(t){try{const ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance){toast('Kein Ton: Lautlos-Schalter prüfen (Hinweise im Profil)');return;}if(!VOICES.length)loadVoices();
+ const go=()=>{const u=new SpeechSynthesisUtterance(String(t).replace(/–/g,","));const v=bestVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang="it-IT";u.rate=+S.set.rate||0.95;u.volume=1;
+  u.onerror=e=>{if(e&&(e.error==="interrupted"||e.error==="canceled"))return;if(Date.now()-SPK_ERR>8000){SPK_ERR=Date.now();toast('Kein Ton: Lautlos-Schalter prüfen (Hinweise im Profil)');}};UTT=u;ss.speak(u);try{ss.resume();}catch(e){}};
+ if(ss.speaking||ss.pending){ss.cancel();setTimeout(go,120);}else go();}catch(e){toast('Kein Ton: Lautlos-Schalter prüfen (Hinweise im Profil)');}}
+let SPK_UNLOCK=false;function unlockSpeech(){if(SPK_UNLOCK)return;SPK_UNLOCK=true;try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="it-IT";speechSynthesis.speak(u);}catch(e){}loadVoices();}
+document.addEventListener("touchend",unlockSpeech,{once:true,capture:true});document.addEventListener("click",unlockSpeech,{once:true,capture:true});
+[300,1000,2500].forEach(ms=>setTimeout(loadVoices,ms));
 
 /* ================= piano e percorso ================= */
 function plCalc(P){const W=Math.max(1,Math.round(P.m*4.33)),tot=PL_H[P.t]-PL_H[P.s],hw=tot/W,segs=[];let used=0;
@@ -813,9 +825,9 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
    $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
   else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
  B.scrollTop=0;bindSay(B);}
-function answer(ok,sol){SES.answered=true;const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
+function answer(ok,sol){SES.answered=true;const I0=document.querySelector("#inp");if(I0)I0.classList.add(ok?"ok":"no");const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
  if(s.item&&!s.nograde)grade(s.item,ok);if(!ok&&!s.noretry&&!s.retried)SES.steps.push(Object.assign({},s,{retried:true,o:null,sh:null,gi:null}));
- foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Richtig!":"Nicht ganz."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"pine":""}" id="nx">Weiter</button>`);$("#nx").onclick=next;$("#nx").focus();}
+ foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Richtig!":"Nicht ganz."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"okb":"nob"}" id="nx">Weiter</button>`);$("#nx").onclick=next;$("#nx").focus();}
 function next(){SES.i++;renderStep();}
 function finish(){const acc=SES.tot?SES.ok/SES.tot:1,o=SES.opts;let bonus=0;
  if(o.key){const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;if(!o.test||acc>=.6){S.done[o.key]=Math.max(S.done[o.key]||0,1+stars);bonus=o.bonus||0;}}
@@ -957,7 +969,7 @@ function vMe(){const L=learned(),m=L.filter(mastered).length,days=Object.keys(S.
  <h2>Stimme und Aussprache</h2><div class="card"><label class="f" for="voice" style="margin-top:0">Italienische Stimme</label><select id="voice"><option value="">Automatisch${v?" ("+esc(v.name)+" · "+esc(v.lang)+")":""}</option>${vo.map(x=>`<option value="${esc(x.name)}" ${x.name===S.set.voice?"selected":""}>${esc(x.name)} · ${esc(x.lang)}${/IT/.test(x.lang)?" · Italien":""}</option>`).join("")}</select>
   <label class="f" for="rate">Tempo: <b id="rv">${(+S.set.rate).toFixed(2)}</b></label><input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${S.set.rate}" style="width:100%;accent-color:var(--red)">
   <button class="btn sec" id="vTest" style="margin-top:10px">Stimme testen</button>
-  <div class="mute small" style="margin-top:10px">${VOICES.length?"":"Keine italienische Stimme gefunden: Am iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch eine Stimme laden. "}Für eine natürlichere Aussprache am iPhone eine «Erweitert»- oder «Premium»-Stimme (z. B. Alice oder Federica) unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch herunterladen.</div></div>
+  <div class="mute small" style="margin-top:10px">${VOICES.length?"":"Keine italienische Stimme gefunden: Am iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch eine Stimme laden. "}Kein Ton? Am iPhone den <b>Lautlos-Schalter</b> ausschalten und die Lautstärke erhöhen: Bei Lautlos bleibt die Stimme stumm. Für eine natürlichere Aussprache am iPhone eine «Erweitert»- oder «Premium»-Stimme (z. B. Alice oder Federica) unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch herunterladen.</div></div>
  <h2>Am iPhone verwenden</h2><div class="card"><ol style="margin:0;padding-left:20px"><li>Öffne diese Seite in <b>Safari</b>.</li><li>Tippe auf <b>Teilen</b> (das Quadrat mit dem Pfeil).</li><li>Wähle <b>Zum Home-Bildschirm</b> und bestätige: Die App erscheint mit ihrem Symbol.</li></ol><div class="mute small" style="margin-top:8px">Speichern: ${syncState==="account"?"<b style='color:var(--pine)'>Fortschritt in deinem Konto gespeichert</b>, auf jedem Gerät verfügbar.":"Fortschritt auf diesem Gerät gespeichert. Mach ab und zu unten eine Sicherungskopie."}</div></div>
  <h2>Sicherungskopie</h2><div class="card"><div class="mute small">Kopiere den Code und bewahre ihn auf (z. B. in Notizen). Zum Wiederherstellen hier einfügen und auf Importieren tippen.</div><textarea id="bk" rows="3" style="margin-top:10px" placeholder="Sicherungscode hier einfügen"></textarea><div class="grid2" style="margin-top:10px"><button class="btn sec" id="bkC">Code kopieren</button><button class="btn ghost" id="bkI">Importieren</button></div></div>
  <h2>Podcasts und Ressourcen</h2><div class="card">${RES.map(r=>`<div class="row"><div class="t"><b>${esc(r.t)} <span class="badge p">${esc(r.lv)}</span></b><span class="mute small">${esc(r.d)}</span></div>${r.l.map(x=>`<a class="btn ghost auto" href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join("")}</div>`).join("")}</div>
