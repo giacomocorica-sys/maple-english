@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maple English">
+<meta name="theme-color" content="#d52b1e">
+<title>Maple English</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* FLAG: red–white–red bands and the maple leaf from the Canadian flag lead every surface.
+   VOICE: friendly, calm study companion for an Italian speaker learning English for life and medicine in Canada.
+   IDEA: a winter field notebook from Canada: snow-white pages, maple-red bands, pine accents.
+   PICTURE: the working app itself — today ring, path of units, exercise cards.
+   COLOUR and TYPE: flag red #d52b1e dominant, white, deep maple #9e1b12 support, ink; Figtree throughout.
+   LAYOUT: single column up to 680px, sticky bottom tab bar, full-screen exercise sheet. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbfb,#121214);--card:light-dark(#ffffff,#1d1d21);--ink:light-dark(#1c1c1f,#f1f1f3);--mute:light-dark(#6b6b72,#a3a3ab);
+--line:light-dark(#e6e5e1,#2e2e34);--red:light-dark(#d52b1e,#ff5a4f);--redsoft:light-dark(#fdecea,#3b1a18);--pine:light-dark(#9e1b12,#ff8a80);
+--pinesoft:light-dark(#fff1ef,#2e1614);--flag:#d52b1e;--onred:#fff;--ok:light-dark(#1f7a4d,#5ed39a);--bad:light-dark(#c62828,#ff7b7b);--sun:light-dark(#b7791f,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--red);color:var(--onred);padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))}
+.top .in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.flagsvg{width:38px;height:19px;border-radius:3px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;flex:1}
+.pill{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.18);border-radius:99px;padding:5px 11px;font-weight:700;font-size:14px;white-space:nowrap}
+main{max-width:680px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+h2{font-size:20px;line-height:1.2;margin:22px 4px 10px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.mute{color:var(--mute)}.small{font-size:14px}.tiny{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:14px;border:0;background:var(--red);color:var(--onred);font-weight:700;cursor:pointer;width:100%;text-align:center}
+.btn.sec{background:var(--card);color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}.btn.pine{background:var(--pine);color:#fff}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.auto{width:auto}.btn:disabled{opacity:.45}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;font-size:16px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--redsoft);color:var(--red);vertical-align:2px}
+.badge.p{background:var(--pinesoft);color:var(--pine)}
+.icon{width:20px;height:20px;flex:none}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.ib.on{background:var(--pinesoft);color:var(--pine);border-color:transparent}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1;cursor:pointer}.row b{display:block}
+.empty{text-align:center;color:var(--mute);padding:24px 10px}
+</style>
+<div class="top"><div class="in"><svg class="flagsvg" viewBox="0 0 40 20" aria-hidden="true"><rect width="40" height="20" fill="#fff"/><rect width="10" height="20" fill="#d52b1e"/><rect x="30" width="10" height="20" fill="#d52b1e"/><path transform="translate(14.1 2.2) scale(.49)" fill="#d52b1e" d="M12 2l1.6 3.6 2.4-1-.6 4 3-2.2.4 2.8 2.7.3-2.2 3 1.2.9-4.9 1.6.4 1.5-3.6-.5V21h-1v-4.9l-3.6.5.4-1.5L3.5 13.5l1.2-.9-2.2-3 2.7-.3.4-2.8 3 2.2-.6-4 2.4 1z"/></svg><h1>Maple English</h1><span class="pill" id="pStreak">0 giorni</span><span class="pill" id="pXp">0 XP</span></div></div>
+<div class="flagbar" aria-hidden="true"><i></i><b></b><i></i></div>
+<style>
+.flagbar{display:flex;height:7px}.flagbar i{flex:1;background:var(--flag)}.flagbar b{flex:2;background:#fff}
+.hero{display:flex;gap:16px;align-items:center}
+.maplehero{display:flex;align-items:center;gap:14px;margin:4px 2px 14px}.maplehero>div{flex:1}.mh1{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}.mh2{color:var(--mute);font-size:15px;margin-top:3px}
+.mhflag{width:84px;height:42px;border-radius:6px;flex:none;box-shadow:0 1px 0 var(--line),0 6px 16px rgba(213,43,30,.18)}
+.ring{position:relative;width:86px;height:86px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.unit{border-left:5px solid var(--line)}.unit.now{border-left-color:var(--flag);box-shadow:inset -5px 0 0 var(--flag)}
+.unit .head{display:flex;gap:12px;align-items:center}.unit .ring{width:54px;height:54px}.unit .ring .v{font-size:13px}
+.unit h3{margin:2px 0 0;font-size:17px;line-height:1.25}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.lesson{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 4px;font-weight:600;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
+.lesson.done{background:var(--pinesoft);color:var(--pine);border-color:transparent}.lesson .ic{font-size:15px;font-weight:800}
+.ca{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--redsoft);font-size:15px}.ca b:first-child{color:var(--red)}
+.tip table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}.tip td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+.seg{display:flex;height:30px;border-radius:10px;overflow:hidden;margin:10px 0}.seg div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.ck:first-of-type{border-top:0}
+.ck input{width:22px;height:22px;margin-top:2px;accent-color:var(--pine);flex:none}
+</style>
+<main id="view" aria-live="polite"><div class="card">Caricamento…</div></main>
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tabs .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute);padding:6px 0;cursor:pointer;min-height:48px}
+.tab.on{color:var(--red)}.tab.on svg{filter:drop-shadow(0 2px 0 var(--redsoft))}.tab{position:relative}.tab.on::before{content:"";position:absolute;top:-6px;left:30%;right:30%;height:3px;border-radius:3px;background:var(--flag)}.tab svg{width:22px;height:22px}
+</style>
+<nav class="tabs" aria-label="Sezioni"><div class="in" id="tabs"></div></nav>
+<style>
+.ses{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}.ses.on{display:flex}
+.ses .hd{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.ses .hd .bar{flex:1}.ses .bd{flex:1;overflow-y:auto;padding:8px 16px 16px;max-width:680px;width:100%;margin:0 auto}
+.ses .ft{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.ses .ft .in{max-width:680px;margin:0 auto}
+.q{font-size:14px;color:var(--mute);font-weight:600;margin:6px 0 10px}
+.big{font-size:28px;font-weight:800;line-height:1.2;margin:4px 0 6px}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:13px 15px;margin-bottom:9px;font-size:17px;cursor:pointer;min-height:52px}
+.opt.sel{border-color:var(--ink)}.opt.ok{border-color:var(--ok);background:var(--pinesoft)}.opt.no{border-color:var(--bad)}
+.tok{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;margin:4px;font-size:17px;cursor:pointer;min-height:44px}
+.tok.used{opacity:.25;pointer-events:none}.ans{min-height:64px;border-bottom:2px solid var(--line);margin:12px 0;padding-bottom:6px}
+.fb{border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:600}.fb.ok{background:var(--pinesoft);color:var(--ok)}.fb.no{background:var(--redsoft);color:var(--bad)}
+.play{width:84px;height:84px;border-radius:50%;border:0;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;margin:14px auto;cursor:pointer}
+.mt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mt .opt{margin:0;font-size:15px;text-align:center}
+.dl{padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;max-width:88%}.dl.me{margin-left:auto;background:var(--pinesoft);border-color:transparent}
+.dl .who{font-size:12px;font-weight:700;color:var(--mute)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:680px;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;display:none;max-width:90vw;text-align:center}
+</style>
+<div class="ses" id="ses" role="dialog" aria-modal="true"><div class="hd"><button class="ib" id="sesX" aria-label="Chiudi esercizio"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="sesBar" style="width:0"></i></div><span class="small mute" id="sesN"></span></div><div class="bd" id="sesBody"></div><div class="ft"><div class="in" id="sesFoot"></div></div></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* Maple English – unità A1 e A2. Formati: parole "en|it|esempio|traduzione", frasi "en|it", dialogo "chi|en|it" (chi = Tu per l'utente) */
+const LV={};
+LV.A1=[
+{id:"a1u1",title:"Hello, Canada!",sub:"Salutare e presentarsi · il verbo to be",
+ words:["hello|ciao / salve|Hello, I'm Marco.|Ciao, sono Marco.","hi|ciao (informale)","goodbye|arrivederci","please|per favore","thank you|grazie|Thank you very much!|Grazie mille!","sorry|scusa / mi dispiace|Sorry, I'm late.|Scusa, sono in ritardo.","name|nome|What's your name?|Come ti chiami?","nice to meet you|piacere di conoscerti","from|da (provenienza)|I'm from Italy.|Vengo dall'Italia.","how are you?|come stai?"],
+ sentences:["My name is Marco.|Mi chiamo Marco.","I'm from Italy.|Vengo dall'Italia.","Nice to meet you.|Piacere di conoscerti.","How are you? – I'm fine, thanks.|Come stai? – Bene, grazie.","Where are you from?|Di dove sei?"],
+ dialogue:["Emma|Hi! I'm Emma. What's your name?|Ciao! Sono Emma. Come ti chiami?","Tu|Hi Emma, I'm Marco. Nice to meet you.|Ciao Emma, sono Marco. Piacere.","Emma|Nice to meet you too! Where are you from?|Piacere mio! Di dove sei?","Tu|I'm from Italy, but I live in Toronto now.|Sono italiano, ma adesso vivo a Toronto."],
+ tip:{title:"Il verbo to be (essere)",html:`<table><tr><td>I <b>am</b> (I'm)</td><td>io sono</td></tr><tr><td>you <b>are</b> (you're)</td><td>tu sei / voi siete</td></tr><tr><td>he / she / it <b>is</b> (he's)</td><td>lui / lei è</td></tr><tr><td>we <b>are</b> (we're)</td><td>noi siamo</td></tr><tr><td>they <b>are</b> (they're)</td><td>loro sono</td></tr></table>
+ <p>Negativa: I'm <b>not</b>, she <b>isn't</b>, they <b>aren't</b>. Domanda: <b>Are</b> you Italian? <b>Is</b> she a nurse?</p>
+ <div class="ca"><b>In Canada</b> le persone si scusano spessissimo: «sorry» si usa anche solo per passare in un corridoio. È normale e cortese.</div>`}},
+{id:"a1u2",title:"Numbers and money",sub:"Numeri, prezzi, loonie e toonie",
+ words:["one, two, three|uno, due, tre","ten|dieci","twenty|venti","hundred|cento","dollar|dollaro|It's five dollars.|Costa cinque dollari.","cent|centesimo","loonie|moneta da 1 dollaro (Canada)|Do you have a loonie?|Hai una moneta da un dollaro?","toonie|moneta da 2 dollari (Canada)","price|prezzo","How much is it?|Quanto costa?"],
+ sentences:["How much is this coffee?|Quanto costa questo caffè?","It's two dollars and fifty cents.|Costa due dollari e cinquanta.","Can I pay by card?|Posso pagare con la carta?","Tax is not included.|Le tasse non sono incluse.","Here you go.|Ecco a lei."],
+ dialogue:["Cassiera|That's four seventy-five, please.|Sono quattro e settantacinque, per favore.","Tu|Can I pay by card?|Posso pagare con la carta?","Cassiera|Sure. Tap or insert, please.|Certo. Avvicini o inserisca la carta.","Tu|Thank you. Have a nice day!|Grazie. Buona giornata!"],
+ tip:{title:"Numeri e prezzi",html:`<table><tr><td>11 eleven</td><td>12 twelve</td><td>13 thir<b>teen</b></td></tr><tr><td>20 twenty</td><td>30 thir<b>ty</b></td><td>40 <b>forty</b> (senza u!)</td></tr><tr><td>100 a hundred</td><td>1,000 a thousand</td><td>1,000,000 a million</td></tr></table>
+ <p>I prezzi si leggono a coppie: $4.75 = «four seventy-five». Attenzione: in inglese la virgola separa le migliaia e il punto i decimali.</p>
+ <div class="ca"><b>In Canada</b> le tasse (GST/HST) si aggiungono alla cassa: il prezzo sull'etichetta è sempre più basso di quello che paghi. La moneta da 1 $ ha un uccello, il «loon»: per questo si chiama <b>loonie</b>; quella da 2 $ è il <b>toonie</b>.</div>`}},
+{id:"a1u3",title:"Family and work",sub:"have / has e i possessivi",
+ words:["mother|madre","father|padre","brother|fratello","sister|sorella","wife|moglie","husband|marito","job|lavoro|What's your job?|Che lavoro fai?","doctor|medico","nurse|infermiere / infermiera","hospital|ospedale|I work at a hospital.|Lavoro in un ospedale."],
+ sentences:["I have two sisters.|Ho due sorelle.","My brother is a nurse.|Mio fratello è infermiere.","She has a son.|Lei ha un figlio.","What do you do?|Che lavoro fai?","I'm a doctor.|Sono medico."],
+ dialogue:["Ryan|So, what do you do, Marco?|Allora, che lavoro fai, Marco?","Tu|I'm a doctor. I work at a hospital downtown.|Sono medico. Lavoro in un ospedale in centro.","Ryan|Cool! Do you have family here?|Forte! Hai famiglia qui?","Tu|No, my parents and my sister are in Italy.|No, i miei genitori e mia sorella sono in Italia."],
+ tip:{title:"have / has · possessivi",html:`<p><b>I / you / we / they have</b> — <b>he / she / it has</b>.</p>
+ <table><tr><td>I → <b>my</b></td><td>you → <b>your</b></td><td>he → <b>his</b></td><td>she → <b>her</b></td></tr><tr><td>it → <b>its</b></td><td>we → <b>our</b></td><td>they → <b>their</b></td><td></td></tr></table>
+ <p>Con le professioni si usa sempre l'articolo: I'm <b>a</b> doctor (non «I'm doctor»).</p>`}},
+{id:"a1u4",title:"Food and coffee",sub:"a / an, some, il presente semplice",
+ words:["coffee|caffè|A double-double, please.|Un caffè con due panne e due zuccheri, per favore.","double-double|caffè con 2 panne e 2 zuccheri (Canada)","tea|tè","water|acqua","bread|pane","egg|uovo","apple|mela","breakfast|colazione","lunch|pranzo","dinner|cena"],
+ sentences:["I'd like a coffee, please.|Vorrei un caffè, per favore.","Do you want some water?|Vuoi un po' d'acqua?","I eat an apple every day.|Mangio una mela ogni giorno.","We have lunch at noon.|Pranziamo a mezzogiorno.","Is it for here or to go?|È da consumare qui o da portare via?"],
+ dialogue:["Barista|Hi there! What can I get you?|Ciao! Cosa ti porto?","Tu|A medium double-double and a muffin, please.|Un caffè medio con doppia panna e doppio zucchero e un muffin, per favore.","Barista|For here or to go?|Qui o da portare via?","Tu|To go, thanks.|Da portare via, grazie."],
+ tip:{title:"a / an · some",html:`<table><tr><td><b>a</b> + suono consonantico</td><td>a coffee, a university (si legge «iu»)</td></tr><tr><td><b>an</b> + suono vocalico</td><td>an apple, an egg, an hour</td></tr><tr><td><b>some</b></td><td>un po' di (cose non numerabili o plurali): some water, some eggs</td></tr></table>
+ <p>Presente semplice: I / you / we / they <b>eat</b>; domanda con <b>do</b>: <b>Do</b> you eat meat?</p>
+ <div class="ca"><b>In Canada</b> «Timmies» è il nome affettuoso di Tim Hortons, la catena di caffè più famosa. Il <b>double-double</b> è il caffè con due dosi di panna e due di zucchero.</div>`}},
+{id:"a1u5",title:"My day",sub:"Il presente semplice con he/she e la frequenza",
+ words:["wake up|svegliarsi","get up|alzarsi","shower|doccia / fare la doccia","work|lavorare / lavoro","shift|turno|I work the night shift.|Faccio il turno di notte.","always|sempre","usually|di solito","sometimes|a volte","never|mai","early|presto"],
+ sentences:["I usually get up at six.|Di solito mi alzo alle sei.","She works the night shift.|Lei fa il turno di notte.","He never drinks coffee.|Lui non beve mai caffè.","Does she work on weekends?|Lei lavora nel fine settimana?","I go to bed early.|Vado a letto presto."],
+ dialogue:["Collega|What time do you start tomorrow?|A che ora attacchi domani?","Tu|At seven. I always get up at five thirty.|Alle sette. Mi alzo sempre alle cinque e mezza.","Collega|Wow, early! Does your girlfriend get up early too?|Wow, presto! Anche la tua ragazza si alza presto?","Tu|No, she starts at ten. She sleeps a lot!|No, lei comincia alle dieci. Dorme tanto!"],
+ tip:{title:"Presente semplice: la -s della terza persona",html:`<table><tr><td>I work</td><td>he / she <b>works</b></td></tr><tr><td>I go</td><td>she <b>goes</b></td></tr><tr><td>I study</td><td>he <b>studies</b></td></tr><tr><td>I have</td><td>she <b>has</b></td></tr></table>
+ <p>Domanda e negativa con <b>does</b> (e il verbo senza -s): <b>Does</b> she <b>work</b>? She <b>doesn't work</b>.</p>
+ <p>Gli avverbi di frequenza vanno <b>prima</b> del verbo (I <b>always</b> get up) ma <b>dopo</b> to be (I'm <b>always</b> tired).</p>`}},
+{id:"a1u6",title:"Getting around",sub:"Mezzi, direzioni, preposizioni di luogo",
+ words:["subway|metropolitana|Take the subway to Union Station.|Prendi la metro fino a Union Station.","streetcar|tram (Toronto)","bus stop|fermata dell'autobus","ticket|biglietto","left|sinistra","right|destra","straight ahead|sempre dritto","next to|accanto a","across from|di fronte a","downtown|centro città"],
+ sentences:["Excuse me, where is the subway station?|Scusi, dov'è la stazione della metro?","Turn left at the lights.|Gira a sinistra al semaforo.","Go straight ahead for two blocks.|Vai dritto per due isolati.","The pharmacy is next to the bank.|La farmacia è accanto alla banca.","Does this bus go downtown?|Questo autobus va in centro?"],
+ dialogue:["Tu|Excuse me, how do I get to the General Hospital?|Scusi, come arrivo al General Hospital?","Passante|Take the streetcar to College Street, then walk two blocks north.|Prendi il tram fino a College Street, poi cammina due isolati verso nord.","Tu|Is it far?|È lontano?","Passante|No, about ten minutes. It's across from the park.|No, circa dieci minuti. È di fronte al parco."],
+ tip:{title:"Preposizioni di luogo e imperativo",html:`<table><tr><td><b>in</b></td><td>dentro: in the car, in Toronto</td></tr><tr><td><b>on</b></td><td>sopra / su una via: on the table, on Queen Street</td></tr><tr><td><b>at</b></td><td>in un punto preciso: at the bus stop, at work</td></tr><tr><td><b>next to / across from / between</b></td><td>accanto / di fronte / tra</td></tr></table>
+ <p>Per le indicazioni si usa l'imperativo: <b>Turn</b> left, <b>go</b> straight, <b>take</b> the subway.</p>
+ <div class="ca"><b>In Canada</b> le distanze in città si contano in <b>blocks</b> (isolati). A Toronto ci si muove con la TTC e la carta PRESTO; a Vancouver con lo SkyTrain e la carta Compass; a Montréal con il métro della STM.</div>`}},
+{id:"a1u7",title:"Weather and clothes",sub:"Il present continuous",
+ words:["cold|freddo|It's freezing today!|Oggi si gela!","snow|neve / nevicare","sunny|soleggiato","raining|sta piovendo","coat|cappotto","boots|stivali","gloves|guanti","toque|berretto di lana (Canada)","scarf|sciarpa","degrees|gradi"],
+ sentences:["It's minus twenty degrees.|Ci sono meno venti gradi.","It's snowing again.|Sta nevicando di nuovo.","I'm wearing two sweaters.|Sto indossando due maglioni.","Don't forget your toque!|Non dimenticare il berretto!","What are you doing?|Cosa stai facendo?"],
+ dialogue:["Coinquilina|Are you going out? It's minus twenty-five with the windchill!|Esci? Ci sono meno venticinque con il vento!","Tu|Yes, I'm going to work. I'm wearing my winter boots.|Sì, vado al lavoro. Ho gli stivali invernali.","Coinquilina|Take a toque and gloves too!|Prendi anche berretto e guanti!","Tu|Thanks! I'm learning fast.|Grazie! Sto imparando in fretta."],
+ tip:{title:"Present continuous: adesso",html:`<p><b>am / is / are + verbo-ing</b> per azioni in corso adesso.</p>
+ <table><tr><td>I'm wearing</td><td>sto indossando</td></tr><tr><td>It's snowing</td><td>sta nevicando</td></tr><tr><td>Are you working?</td><td>stai lavorando?</td></tr></table>
+ <p>Ortografia: make → mak<b>ing</b>, run → ru<b>nn</b>ing, lie → l<b>y</b>ing.</p>
+ <div class="ca"><b>In Canada</b> si usano i gradi Celsius per il meteo, ma spesso i Fahrenheit per il forno e le libbre per il peso delle persone. Il «windchill» è la temperatura percepita con il vento.</div>`}},
+{id:"a1u8",title:"Feeling sick",sub:"can / can't e i primi sintomi",
+ words:["sick|malato","headache|mal di testa|I have a headache.|Ho mal di testa.","fever|febbre","cough|tosse","sore throat|mal di gola","pharmacy|farmacia (anche drugstore)","pill|pillola / compressa","walk-in clinic|ambulatorio senza appuntamento (Canada)","pain|dolore","help|aiuto / aiutare"],
+ sentences:["I don't feel well.|Non mi sento bene.","I have a fever and a cough.|Ho la febbre e la tosse.","Can you help me, please?|Può aiutarmi, per favore?","I can't sleep.|Non riesco a dormire.","Where is the nearest pharmacy?|Dov'è la farmacia più vicina?"],
+ dialogue:["Farmacista|Hi, how can I help you?|Salve, come posso aiutarla?","Tu|I have a sore throat and a headache.|Ho mal di gola e mal di testa.","Farmacista|Do you have a fever?|Ha la febbre?","Tu|A little. Can I take ibuprofen?|Un po'. Posso prendere l'ibuprofene?"],
+ tip:{title:"can / can't",html:`<p><b>can</b> + verbo base (uguale per tutte le persone): I <b>can</b> swim, she <b>can</b> help.</p>
+ <table><tr><td>negativa</td><td>I <b>can't</b> (cannot) sleep</td></tr><tr><td>domanda</td><td><b>Can</b> you help me?</td></tr></table>
+ <div class="ca"><b>In Canada</b> per un problema non urgente senza medico di famiglia si va in una <b>walk-in clinic</b>. Molti farmaci da banco (Tylenol, Advil) si comprano al supermercato o al «drugstore» come Shoppers Drug Mart.</div>`}},
+{id:"a1u9",title:"Home sweet home",sub:"there is / there are, this / that",
+ words:["apartment|appartamento|I rent an apartment downtown.|Affitto un appartamento in centro.","rent|affitto / affittare","bedroom|camera da letto","kitchen|cucina","bathroom|bagno (in casa)","washroom|bagno pubblico (Canada)","fridge|frigorifero","landlord|padrone di casa","hydro|bolletta della luce (Canada)","laundry|bucato / lavanderia"],
+ sentences:["There is a big kitchen.|C'è una cucina grande.","There are two bedrooms.|Ci sono due camere.","Is there a washroom here?|C'è un bagno qui?","This apartment is small but nice.|Questo appartamento è piccolo ma carino.","Is hydro included in the rent?|La luce è inclusa nell'affitto?"],
+ dialogue:["Padrone di casa|So, this is the living room, and that's the kitchen.|Allora, questo è il soggiorno e quella è la cucina.","Tu|Is there laundry in the building?|C'è una lavanderia nel palazzo?","Padrone di casa|Yes, in the basement. Heat is included, hydro is extra.|Sì, nel seminterrato. Il riscaldamento è incluso, la luce è a parte.","Tu|OK. And how much is the rent?|Ok. E quanto è l'affitto?"],
+ tip:{title:"there is / are · this / that",html:`<table><tr><td><b>there is</b> + singolare</td><td>there's a fridge</td></tr><tr><td><b>there are</b> + plurale</td><td>there are two bedrooms</td></tr></table>
+ <table><tr><td></td><td>vicino</td><td>lontano</td></tr><tr><td>singolare</td><td><b>this</b></td><td><b>that</b></td></tr><tr><td>plurale</td><td><b>these</b></td><td><b>those</b></td></tr></table>
+ <div class="ca"><b>In Canada</b> «hydro» indica la corrente elettrica (in Ontario, Québec, Manitoba e BC è prodotta soprattutto da centrali idroelettriche). Il bagno di casa è il «bathroom», quello in un locale pubblico il «washroom».</div>`}},
+{id:"a1u10",title:"Weekend plans",sub:"Il futuro con going to",
+ words:["weekend|fine settimana","movie|film|Let's watch a movie.|Guardiamo un film.","hockey|hockey (su ghiaccio)","game|partita","skating|pattinaggio","lake|lago","cottage|casetta di vacanza (Canada)","friends|amici","tonight|stasera","tomorrow|domani"],
+ sentences:["I'm going to watch the hockey game tonight.|Stasera guarderò la partita di hockey.","We're going to the cottage this weekend.|Questo weekend andiamo al cottage.","Are you going to work tomorrow?|Domani lavori?","Let's go skating!|Andiamo a pattinare!","What are you going to do?|Cosa farai?"],
+ dialogue:["Ryan|What are you going to do this weekend?|Cosa fai questo weekend?","Tu|I'm going to rest. I'm on call on Monday.|Mi riposo. Lunedì sono reperibile.","Ryan|Come to the cottage! We're going to go skating on the lake.|Vieni al cottage! Pattineremo sul lago.","Tu|Sounds great! I'm going to bring my skates.|Ottimo! Porterò i pattini."],
+ tip:{title:"going to: piani e intenzioni",html:`<p><b>am / is / are + going to + verbo</b> per piani già decisi.</p>
+ <table><tr><td>I'm going to rest.</td><td>Mi riposerò. (ho deciso)</td></tr><tr><td>Are you going to come?</td><td>Verrai?</td></tr><tr><td>It's going to snow.</td><td>Nevicherà. (si vede dalle nuvole)</td></tr></table>
+ <p><b>Let's</b> + verbo = proposta: Let's go!</p>
+ <div class="ca"><b>In Canada</b> andare «to the cottage» (in Québec «au chalet», nel Prairies «to the cabin») nel weekend è un rito, soprattutto in estate.</div>`}},
+{id:"a1r",title:"Review and A1 test",sub:"Tutto il livello A1",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+LV.A2=[
+{id:"a2u1",title:"Last weekend",sub:"Il past simple dei verbi regolari",
+ words:["yesterday|ieri","last night|ieri sera","ago|fa|two days ago|due giorni fa","visit|visitare / andare a trovare","watch|guardare","walk|camminare / passeggiata","cook|cucinare","stay|stare / restare","relax|rilassarsi","enjoy|godersi / piacere"],
+ sentences:["I watched a movie last night.|Ieri sera ho guardato un film.","We visited Niagara Falls.|Abbiamo visitato le cascate del Niagara.","Did you enjoy the party?|Ti è piaciuta la festa?","I didn't work on Saturday.|Sabato non ho lavorato.","She stayed home all day.|È rimasta a casa tutto il giorno."],
+ dialogue:["Collega|How was your weekend?|Com'è andato il weekend?","Tu|Great! We visited Niagara Falls on Saturday.|Benissimo! Sabato abbiamo visitato le cascate del Niagara.","Collega|Nice! Did you take the boat?|Bello! Avete preso il battello?","Tu|Yes, we did. We got completely wet!|Sì. Ci siamo bagnati completamente!"],
+ tip:{title:"Past simple regolare",html:`<p>Verbo + <b>-ed</b>, uguale per tutte le persone: I watch<b>ed</b>, she visit<b>ed</b>.</p>
+ <table><tr><td>domanda</td><td><b>Did</b> you watch …? (verbo base)</td></tr><tr><td>negativa</td><td>I <b>didn't</b> watch</td></tr><tr><td>risposta breve</td><td>Yes, I <b>did</b>. / No, I <b>didn't</b>.</td></tr></table>
+ <p>Pronuncia di -ed: /t/ dopo k, p, s (walked), /d/ dopo suoni sonori (stayed), /ɪd/ dopo t, d (visit<b>ed</b>).</p>`}},
+{id:"a2u2",title:"Travelling in Canada",sub:"Il past simple dei verbi irregolari",
+ words:["trip|viaggio / gita","train|treno","flight|volo","mountains|montagne","national park|parco nazionale","go – went|andare – andai","see – saw|vedere – vidi","take – took|prendere – presi","get – got|ottenere / arrivare – ottenni","fly – flew|volare – volai"],
+ sentences:["We went to Banff last summer.|L'estate scorsa siamo andati a Banff.","I saw a bear!|Ho visto un orso!","We took the train from Toronto to Montréal.|Abbiamo preso il treno da Toronto a Montréal.","The flight was five hours long.|Il volo è durato cinque ore.","Where did you go?|Dove sei andato?"],
+ dialogue:["Amica|You look tanned! Where did you go?|Sei abbronzato! Dove sei andato?","Tu|I flew to Calgary and drove to Banff National Park.|Sono volato a Calgary e ho guidato fino al parco nazionale di Banff.","Amica|Did you see any wildlife?|Hai visto animali selvatici?","Tu|Yes! We saw elk and a black bear near the road.|Sì! Abbiamo visto dei cervi e un orso nero vicino alla strada."],
+ tip:{title:"Past simple irregolare",html:`<p>Molti verbi frequenti sono irregolari: si imparano a memoria (vedi la scheda <b>Verbi</b>).</p>
+ <table><tr><td>go → <b>went</b></td><td>see → <b>saw</b></td><td>take → <b>took</b></td></tr><tr><td>have → <b>had</b></td><td>make → <b>made</b></td><td>get → <b>got</b></td></tr><tr><td>be → <b>was / were</b></td><td>drive → <b>drove</b></td><td>fly → <b>flew</b></td></tr></table>
+ <p>Con <b>did</b> torna il verbo base: Did you <b>go</b>? (non «did you went»).</p>
+ <div class="ca"><b>In Canada</b> il treno di lunga percorrenza è <b>VIA Rail</b>; per le distanze enormi però si vola quasi sempre (Toronto–Vancouver sono circa 4 ore e mezza di volo).</div>`}},
+{id:"a2u3",title:"At the doctor's",sub:"should / shouldn't e i sintomi",
+ words:["appointment|appuntamento|I'd like to book an appointment.|Vorrei prenotare un appuntamento.","family doctor|medico di famiglia","health card|tessera sanitaria provinciale (Canada)","prescription|ricetta","stomach ache|mal di pancia","dizzy|stordito / con le vertigini","rash|eruzione cutanea","allergic|allergico","rest|riposo / riposare","get better|guarire / migliorare"],
+ sentences:["I've had a cough for a week.|Ho la tosse da una settimana.","You should drink more water.|Dovresti bere più acqua.","You shouldn't go to work tomorrow.|Domani non dovresti andare al lavoro.","I'm allergic to penicillin.|Sono allergico alla penicillina.","Can I see your health card, please?|Posso vedere la sua tessera sanitaria?"],
+ dialogue:["Medico|What brings you in today?|Cosa la porta qui oggi?","Tu|I've had a stomach ache and I feel dizzy.|Ho mal di pancia e mi gira la testa.","Medico|Any fever? Are you allergic to anything?|Febbre? È allergico a qualcosa?","Tu|No fever. I'm allergic to penicillin.|Niente febbre. Sono allergico alla penicillina."],
+ tip:{title:"should per i consigli",html:`<p><b>should / shouldn't</b> + verbo base = dovresti / non dovresti.</p>
+ <table><tr><td>You <b>should</b> rest.</td><td>Dovresti riposare.</td></tr><tr><td>You <b>shouldn't</b> drive.</td><td>Non dovresti guidare.</td></tr><tr><td><b>Should</b> I take it with food?</td><td>Devo prenderlo a stomaco pieno?</td></tr></table>
+ <div class="ca"><b>In Canada</b> la sanità è gestita dalle province: ognuna ha la sua tessera (OHIP in Ontario, MSP in British Columbia, RAMQ in Québec). Trovare un «family doctor» può richiedere mesi: intanto si usano walk-in clinic e, per le urgenze vere, l'ER (pronto soccorso).</div>`}},
+{id:"a2u4",title:"Shopping",sub:"Comparativi e mance",
+ words:["cheap|economico","expensive|caro","sale|saldi|Everything is on sale.|È tutto in saldo.","receipt|scontrino","return|restituire / reso","size|taglia","fit|stare bene (di misura)","tip|mancia|How much should I tip?|Quanta mancia devo lasciare?","bill|conto (al ristorante)","tax|tassa"],
+ sentences:["This jacket is cheaper than that one.|Questa giacca costa meno di quella.","Do you have this in a bigger size?|Ce l'ha in una taglia più grande?","Can I return it if it doesn't fit?|Posso restituirla se non mi sta?","Can we have the bill, please?|Possiamo avere il conto, per favore?","Keep the change.|Tenga il resto."],
+ dialogue:["Commessa|Did you find everything OK?|Ha trovato tutto?","Tu|Yes. Can I return this if it doesn't fit my wife?|Sì. Posso restituirlo se non sta bene a mia moglie?","Commessa|Sure, within thirty days with the receipt.|Certo, entro trenta giorni con lo scontrino.","Tu|Perfect, thanks.|Perfetto, grazie."],
+ tip:{title:"Comparativi",html:`<table><tr><td>aggettivi corti</td><td>cheap → cheap<b>er</b> than</td></tr><tr><td>in -y</td><td>easy → eas<b>ier</b></td></tr><tr><td>aggettivi lunghi</td><td><b>more</b> expensive than</td></tr><tr><td>irregolari</td><td>good → <b>better</b>, bad → <b>worse</b>, far → <b>farther</b></td></tr></table>
+ <p>Uguaglianza: <b>as</b> cheap <b>as</b>.</p>
+ <div class="ca"><b>In Canada</b> al ristorante la mancia è attesa: di solito <b>15–20%</b> sul totale prima delle tasse. Il terminale della carta ti propone le percentuali.</div>`}},
+{id:"a2u5",title:"Work routines",sub:"Present simple e present continuous",
+ words:["colleague|collega","manager|responsabile","meeting|riunione","schedule|orario / programma","overtime|straordinario","break|pausa","on call|reperibile","busy|impegnato / pieno","usually|di solito","right now|in questo momento"],
+ sentences:["I usually start at seven, but this week I'm starting at nine.|Di solito comincio alle sette, ma questa settimana comincio alle nove.","She's working overtime today.|Oggi fa lo straordinario.","We have a meeting every Monday.|Abbiamo una riunione ogni lunedì.","I'm on call this weekend.|Questo weekend sono reperibile.","Are you busy right now?|Sei impegnato in questo momento?"],
+ dialogue:["Responsabile|Are you busy right now?|Sei impegnato in questo momento?","Tu|I'm finishing a report, but I can help in five minutes.|Sto finendo un rapporto, ma posso aiutare tra cinque minuti.","Responsabile|Great. We usually do the team huddle at ten.|Ottimo. Di solito facciamo il briefing alle dieci.","Tu|No problem, I'll be there.|Nessun problema, ci sarò."],
+ tip:{title:"Simple o continuous?",html:`<table><tr><td><b>present simple</b></td><td>abitudini, fatti: I <b>work</b> at a hospital.</td></tr><tr><td><b>present continuous</b></td><td>adesso o temporaneo: I'm <b>working</b> nights this month.</td></tr></table>
+ <p>Verbi «di stato» non si usano al continuous: know, like, want, need, believe → I <b>know</b> (non «I'm knowing»).</p>`}},
+{id:"a2u6",title:"Phone calls",sub:"will per decisioni e richieste cortesi",
+ words:["call|chiamare / chiamata","call back|richiamare","leave a message|lasciare un messaggio","hold on|resti in linea","available|disponibile","reschedule|spostare (un appuntamento)","cancel|annullare","voicemail|segreteria telefonica","speak up|parlare più forte","spell|fare lo spelling"],
+ sentences:["Could you spell your last name, please?|Può fare lo spelling del cognome, per favore?","I'll call you back in ten minutes.|Ti richiamo tra dieci minuti.","Can I reschedule my appointment?|Posso spostare il mio appuntamento?","Hold on, please.|Resti in linea, per favore.","Could you speak up a bit?|Può parlare un po' più forte?"],
+ dialogue:["Segreteria|Dr. Patel's office, how can I help you?|Studio del dott. Patel, come posso aiutarla?","Tu|Hi, I'd like to reschedule my appointment on Thursday.|Salve, vorrei spostare il mio appuntamento di giovedì.","Segreteria|Sure. Can you spell your last name?|Certo. Può fare lo spelling del cognome?","Tu|C-O-R-I-C-A. I'll take any time on Friday.|C-O-R-I-C-A. Va bene qualsiasi orario venerdì."],
+ tip:{title:"will e could",html:`<p><b>will</b> per decisioni prese sul momento e promesse: I<b>'ll</b> call you back. I<b>'ll</b> have the soup.</p>
+ <p><b>Could you … ?</b> è più cortese di <b>Can you … ?</b></p>
+ <div class="ca"><b>In Canada</b> la lettera Z si chiama <b>«zed»</b> (come in Gran Bretagna), non «zee» come negli Stati Uniti. Utile quando fai lo spelling!</div>`}},
+{id:"a2u7",title:"Neighbours",sub:"much / many, a lot of e i pronomi oggetto",
+ words:["neighbour|vicino di casa","noise|rumore","quiet|tranquillo","garbage|spazzatura","recycling|riciclo / raccolta differenziata","green bin|bidone dell'umido (Canada)","shovel|pala / spalare","sidewalk|marciapiede","borrow|prendere in prestito","lend|prestare"],
+ sentences:["How much snow did we get last night?|Quanta neve è scesa stanotte?","There are a lot of kids in our building.|Nel nostro palazzo ci sono tanti bambini.","Could you lend me your shovel?|Mi presti la pala?","Garbage day is Tuesday.|Il giorno della spazzatura è martedì.","I don't know them very well.|Non li conosco molto bene."],
+ dialogue:["Vicino|Morning! We got a lot of snow, eh?|Buongiorno! È venuta un sacco di neve, eh?","Tu|Yes! Could you lend me your shovel? I don't have one yet.|Sì! Mi presterebbe la pala? Non ne ho ancora una.","Vicino|Sure, here you go. You have to clear the sidewalk by noon.|Certo, ecco. Devi pulire il marciapiede entro mezzogiorno.","Tu|Thanks, I'll bring it back soon.|Grazie, la riporto presto."],
+ tip:{title:"Quantità e pronomi oggetto",html:`<table><tr><td><b>much</b></td><td>non numerabili: how much snow, not much time</td></tr><tr><td><b>many</b></td><td>numerabili: how many kids</td></tr><tr><td><b>a lot of</b></td><td>tutti, soprattutto in frasi affermative</td></tr></table>
+ <table><tr><td>I → <b>me</b></td><td>you → <b>you</b></td><td>he → <b>him</b></td><td>she → <b>her</b></td></tr><tr><td>it → <b>it</b></td><td>we → <b>us</b></td><td>they → <b>them</b></td><td></td></tr></table>
+ <div class="ca"><b>In Canada</b> si scrive <b>neighbour</b>, <b>colour</b>, <b>favourite</b> (con la u, come in Gran Bretagna). In molte città il proprietario deve spalare il marciapiede davanti a casa entro poche ore dalla nevicata. «Eh?» alla fine della frase chiede conferma, come il nostro «no?».</div>`}},
+{id:"a2u8",title:"Hockey night",sub:"Il present perfect: ever / never",
+ words:["team|squadra","player|giocatore","score|segnare / punteggio","win – won|vincere – vinto","lose – lost|perdere – perso","fan|tifoso","arena|palazzetto","ever|mai (nelle domande)","never|mai","already|già"],
+ sentences:["Have you ever been to a hockey game?|Sei mai stato a una partita di hockey?","I've never tried poutine.|Non ho mai assaggiato la poutine.","The Leafs have already scored twice.|I Leafs hanno già segnato due volte.","We've won three games in a row.|Abbiamo vinto tre partite di fila.","Has she ever skated?|Ha mai pattinato?"],
+ dialogue:["Ryan|Have you ever been to a Leafs game?|Sei mai stato a una partita dei Leafs?","Tu|No, never. I've only watched hockey on TV.|No, mai. Ho visto l'hockey solo in TV.","Ryan|I have two tickets for Saturday. Want to come?|Ho due biglietti per sabato. Vuoi venire?","Tu|Absolutely! I've always wanted to go.|Assolutamente! Ho sempre voluto andarci."],
+ tip:{title:"Present perfect: esperienze",html:`<p><b>have / has + participio passato</b>: esperienze nella vita, senza un momento preciso.</p>
+ <table><tr><td>Have you <b>ever</b> been …?</td><td>Sei mai stato …?</td></tr><tr><td>I've <b>never</b> tried …</td><td>Non ho mai provato …</td></tr><tr><td>She's <b>already</b> left.</td><td>È già andata via.</td></tr></table>
+ <p>Con un momento preciso nel passato si usa il past simple: I <b>went</b> to a game <b>last year</b>.</p>
+ <div class="ca"><b>In Canada</b> l'hockey è quasi una religione. La <b>poutine</b> (patatine, formaggio a fiocchi e gravy) è nata in Québec.</div>`}},
+{id:"a2u9",title:"Holidays",sub:"Present perfect con for e since",
+ words:["holiday|festività / vacanza","Thanksgiving|Festa del Ringraziamento","Canada Day|festa nazionale (1° luglio)","long weekend|ponte (weekend lungo)","fireworks|fuochi d'artificio","turkey|tacchino","celebrate|festeggiare","since|da (un momento)","for|da (una durata)","move|trasferirsi"],
+ sentences:["I've lived in Canada since March.|Vivo in Canada da marzo.","She's worked here for two years.|Lavora qui da due anni.","Canadian Thanksgiving is in October.|Il Thanksgiving canadese è a ottobre.","We watched the fireworks on Canada Day.|Abbiamo guardato i fuochi il giorno del Canada Day.","How long have you been here?|Da quanto tempo sei qui?"],
+ dialogue:["Collega|How long have you lived in Canada?|Da quanto vivi in Canada?","Tu|I've lived here since September, so for about three months.|Vivo qui da settembre, quindi da circa tre mesi.","Collega|Then you haven't seen a Canadian Thanksgiving yet!|Allora non hai ancora visto un Thanksgiving canadese!","Tu|No, I missed it. It's in October here, right?|No, me lo sono perso. Qui è a ottobre, giusto?"],
+ tip:{title:"for e since",html:`<p>Per azioni iniziate nel passato e che continuano: <b>present perfect</b> (in italiano il presente!).</p>
+ <table><tr><td><b>for</b> + durata</td><td>for two years, for a week</td></tr><tr><td><b>since</b> + momento d'inizio</td><td>since March, since 2024, since I arrived</td></tr><tr><td><b>How long</b> have you …?</td><td>Da quanto tempo …?</td></tr></table>
+ <p>Errore tipico degli italiani: «I live here since March» ✗ → I<b>'ve lived</b> here since March ✓</p>
+ <div class="ca"><b>In Canada</b> il Thanksgiving è il secondo lunedì di ottobre (negli USA a novembre). Altri long weekend: Victoria Day (maggio), Canada Day (1° luglio), Labour Day (settembre).</div>`}},
+{id:"a2u10",title:"Bank and paperwork",sub:"have to / don't have to",
+ words:["bank account|conto in banca","SIN|numero di previdenza sociale (Canada)","form|modulo","fill out|compilare","sign|firmare","ID|documento d'identità","proof of address|prova di residenza","deadline|scadenza","apply|fare domanda","wait|aspettare"],
+ sentences:["You have to bring two pieces of ID.|Deve portare due documenti d'identità.","You don't have to pay for this service.|Non deve pagare per questo servizio.","Please fill out this form.|Compili questo modulo, per favore.","Do I have to make an appointment?|Devo prendere un appuntamento?","Sign here, please.|Firmi qui, per favore."],
+ dialogue:["Impiegato|Hi, how can I help you today?|Salve, come posso aiutarla oggi?","Tu|I'd like to open a bank account. Do I have to have a SIN?|Vorrei aprire un conto. Devo avere il SIN?","Impiegato|No, you don't have to, but you have to show two pieces of ID.|No, non è obbligatorio, ma deve mostrare due documenti.","Tu|Here's my passport and my work permit.|Ecco il mio passaporto e il permesso di lavoro."],
+ tip:{title:"have to / don't have to / mustn't",html:`<table><tr><td><b>have to</b></td><td>obbligo (regole esterne): You have to sign.</td></tr><tr><td><b>don't have to</b></td><td>non è necessario: You don't have to pay.</td></tr><tr><td><b>mustn't</b></td><td>è vietato: You mustn't smoke here.</td></tr></table>
+ <p>Attenzione: <b>don't have to</b> ≠ <b>mustn't</b>!</p>
+ <div class="ca"><b>In Canada</b> il <b>SIN</b> (Social Insurance Number) serve per lavorare e per le tasse: si richiede a Service Canada ed è riservato, va dato solo a datore di lavoro, banca e fisco.</div>`}},
+{id:"a2r",title:"Review and A2 test",sub:"Tutto il livello A2",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+/* Maple English – unità B1 e B2 */
+LV.B1=[
+{id:"b1u1",title:"Telling stories",sub:"Past continuous e past simple",
+ words:["suddenly|all'improvviso","while|mentre","when|quando","happen|succedere","accident|incidente","slip|scivolare","icy|ghiacciato","ambulance|ambulanza","break – broke|rompere – ruppe","fall – fell|cadere – cadde"],
+ sentences:["I was walking to work when I slipped on the ice.|Stavo andando al lavoro quando sono scivolato sul ghiaccio.","While we were having dinner, the power went out.|Mentre cenavamo, è saltata la corrente.","What were you doing at midnight?|Cosa stavi facendo a mezzanotte?","She fell and broke her wrist.|È caduta e si è rotta il polso.","It was snowing heavily.|Nevicava forte."],
+ dialogue:["Collega|What happened to your arm?|Cosa ti è successo al braccio?","Tu|I was running for the streetcar when I slipped on some black ice.|Stavo correndo per prendere il tram quando sono scivolato su una lastra di ghiaccio.","Collega|Ouch! Did you break it?|Ahi! L'hai rotto?","Tu|Just a sprain, luckily. A nurse was waiting at the stop and helped me.|Solo una distorsione, per fortuna. Un'infermiera aspettava alla fermata e mi ha aiutato."],
+ tip:{title:"Past continuous",html:`<p><b>was / were + -ing</b>: un'azione in corso nel passato, spesso interrotta da un'altra (past simple).</p>
+ <table><tr><td>I <b>was walking</b> … when I <b>slipped</b>.</td><td>Stavo camminando … quando sono scivolato.</td></tr><tr><td><b>While</b> we <b>were eating</b>, …</td><td>Mentre mangiavamo, …</td></tr></table>
+ <div class="ca"><b>In Canada</b> il «black ice» è il ghiaccio trasparente e invisibile su strade e marciapiedi: è la prima causa di fratture di polso in inverno.</div>`}},
+{id:"b1u2",title:"Job interview",sub:"Gerundio o infinito?",
+ words:["résumé|curriculum (Canada/USA)|Please send your résumé.|Mandi il suo curriculum, per favore.","cover letter|lettera di presentazione","position|posizione / posto","experience|esperienza","skills|competenze","strength|punto di forza","weakness|punto debole","reference|referenza","hire|assumere","salary|stipendio"],
+ sentences:["I enjoy working in a team.|Mi piace lavorare in squadra.","I decided to move to Canada for new challenges.|Ho deciso di trasferirmi in Canada per nuove sfide.","I'm good at staying calm under pressure.|Sono bravo a restare calmo sotto pressione.","I'd like to learn more about the position.|Vorrei sapere di più sulla posizione.","Can you give me two references?|Può darmi due referenze?"],
+ dialogue:["Selezionatrice|Tell me about yourself.|Mi parli di lei.","Tu|I'm an anesthesia resident from Italy. I enjoy working in fast-paced environments.|Sono uno specializzando in anestesia italiano. Mi piace lavorare in ambienti dinamici.","Selezionatrice|Why did you decide to apply here?|Perché ha deciso di candidarsi qui?","Tu|I want to improve my skills in regional anesthesia, and your program is excellent.|Voglio migliorare le mie competenze in anestesia locoregionale, e il vostro programma è eccellente."],
+ tip:{title:"verbo + -ing o verbo + to",html:`<table><tr><td>+ <b>-ing</b></td><td>enjoy, finish, mind, avoid, keep, suggest: I enjoy <b>working</b>.</td></tr><tr><td>+ <b>to</b></td><td>decide, want, hope, plan, need, would like: I decided <b>to move</b>.</td></tr><tr><td>dopo preposizione</td><td>sempre -ing: good <b>at staying</b>, interested <b>in learning</b>.</td></tr></table>
+ <div class="ca"><b>In Canada</b> il curriculum si chiama <b>résumé</b>: senza foto, data di nascita né stato civile (sono informazioni che non si chiedono per evitare discriminazioni), al massimo 2 pagine.</div>`}},
+{id:"b1u3",title:"What would you do?",sub:"Primo e secondo condizionale",
+ words:["if|se","unless|a meno che","advice|consiglio (non numerabile)","suggest|suggerire","option|opzione","choice|scelta","afford|permettersi","risk|rischio / rischiare","decide|decidere","worth it|ne vale la pena"],
+ sentences:["If it snows tomorrow, I'll take the subway.|Se domani nevica, prenderò la metro.","If I were you, I'd talk to the manager.|Se fossi in te, parlerei con il responsabile.","If I had more time, I would learn French.|Se avessi più tempo, imparerei il francese.","Unless you hurry, you'll miss the bus.|Se non ti sbrighi, perderai l'autobus.","Is it worth it?|Ne vale la pena?"],
+ dialogue:["Amica|I got a job offer in Vancouver, but rent there is crazy.|Ho un'offerta di lavoro a Vancouver, ma l'affitto lì è folle.","Tu|If I were you, I'd negotiate a higher salary.|Se fossi in te, negozierei uno stipendio più alto.","Amica|And if they say no?|E se dicono di no?","Tu|If they say no, you'll still have your job here. You can't lose.|Se dicono di no, avrai ancora il tuo lavoro qui. Non hai niente da perdere."],
+ tip:{title:"Condizionali",html:`<table><tr><td>1° (reale)</td><td>If + presente, <b>will</b> + verbo</td><td>If it snows, I'll stay home.</td></tr><tr><td>2° (ipotetico)</td><td>If + past, <b>would</b> + verbo</td><td>If I had time, I'd learn French.</td></tr></table>
+ <p>Nel 2° condizionale si dice <b>If I were you</b> (anche con I e he/she).</p>
+ <p>Mai <b>will</b> dopo if: «If it will snow» ✗</p>`}},
+{id:"b1u4",title:"Taking a history",sub:"Domande dirette e indirette (lato medico)",
+ words:["medical history|anamnesi","symptom|sintomo","onset|esordio","shortness of breath|dispnea / fiato corto","chest pain|dolore toracico","medication|farmaco / terapia","blood thinner|anticoagulante","surgery|intervento chirurgico","anesthesia|anestesia (Canada/USA)","fasting|digiuno"],
+ sentences:["When did the pain start?|Quando è iniziato il dolore?","Could you tell me what medications you take?|Può dirmi quali farmaci prende?","Do you know if you're allergic to anything?|Sa se è allergico a qualcosa?","Have you ever had anesthesia before?|Ha mai fatto un'anestesia?","Please don't eat anything after midnight.|Non mangi niente dopo mezzanotte, per favore."],
+ dialogue:["Tu|Good morning, I'm Dr. Rossi from anesthesia. Could you tell me what medications you take?|Buongiorno, sono il dott. Rossi dell'anestesia. Può dirmi quali farmaci prende?","Paziente|Just one for blood pressure and a blood thinner.|Solo uno per la pressione e un anticoagulante.","Tu|Do you remember when you took the last dose of the blood thinner?|Si ricorda quando ha preso l'ultima dose di anticoagulante?","Paziente|Two days ago, like the surgeon told me.|Due giorni fa, come mi ha detto il chirurgo."],
+ tip:{title:"Domande indirette",html:`<p>Più cortesi: l'ordine diventa quello di una frase affermativa (niente do/does/did).</p>
+ <table><tr><td>diretta</td><td>What medications <b>do you take</b>?</td></tr><tr><td>indiretta</td><td>Could you tell me what medications <b>you take</b>?</td></tr><tr><td>sì/no</td><td>Do you know <b>if</b> you're allergic?</td></tr></table>
+ <div class="ca"><b>In Canada</b> si scrive <b>anesthesia</b> e <b>anesthesiologist</b> (come negli USA); nel Regno Unito «anaesthesia». La società scientifica è la Canadian Anesthesiologists' Society (CAS).</div>`}},
+{id:"b1u5",title:"In the news",sub:"Il passivo",
+ words:["news|notizie (singolare!)","headline|titolo","article|articolo","government|governo","election|elezione","report|riportare / servizio","announce|annunciare","build|costruire","close|chiudere","delay|ritardo / ritardare"],
+ sentences:["The new subway line was announced yesterday.|La nuova linea della metro è stata annunciata ieri.","Schools are closed because of the storm.|Le scuole sono chiuse a causa della tempesta.","The hospital is being renovated.|L'ospedale è in ristrutturazione.","Flights have been delayed.|I voli sono stati ritardati.","The news is on at six.|Il telegiornale è alle sei."],
+ dialogue:["Coinquilina|Did you hear? All flights from Pearson were cancelled.|Hai sentito? Tutti i voli da Pearson sono stati cancellati.","Tu|Because of the snowstorm?|Per la tempesta di neve?","Coinquilina|Yes, it was reported on CBC this morning.|Sì, l'hanno detto alla CBC stamattina.","Tu|My sister's flight is supposed to land tonight!|Il volo di mia sorella dovrebbe atterrare stasera!"],
+ tip:{title:"Il passivo",html:`<p><b>be + participio passato</b>. Il tempo lo dà «be».</p>
+ <table><tr><td>presente</td><td>Schools <b>are closed</b>.</td></tr><tr><td>passato</td><td>It <b>was announced</b>.</td></tr><tr><td>present perfect</td><td>Flights <b>have been delayed</b>.</td></tr><tr><td>continuous</td><td>It <b>is being renovated</b>.</td></tr></table>
+ <p>Chi fa l'azione (se serve) con <b>by</b>: It was built <b>by</b> the city.</p>
+ <div class="ca"><b>In Canada</b> la radiotelevisione pubblica è la <b>CBC</b> (in francese Radio-Canada): ottima per l'ascolto, con accento canadese standard.</div>`}},
+{id:"b1u6",title:"People in my life",sub:"Le frasi relative",
+ words:["partner|compagno / compagna","roommate|coinquilino","boss|capo","get along|andare d'accordo","trust|fiducia / fidarsi","support|sostegno / sostenere","rely on|contare su","close|intimo / vicino","friendly|cordiale","honest|onesto"],
+ sentences:["She's the nurse who helped me on my first day.|È l'infermiera che mi ha aiutato il primo giorno.","This is the café where we met.|Questo è il caffè dove ci siamo conosciuti.","The book that you lent me was great.|Il libro che mi hai prestato era bellissimo.","I have a roommate whose brother is a paramedic.|Ho un coinquilino il cui fratello fa il paramedico.","We get along really well.|Andiamo molto d'accordo."],
+ dialogue:["Fidanzata|Who was the woman you were talking to?|Chi era la donna con cui parlavi?","Tu|That's Sarah, the charge nurse who showed me around on my first day.|È Sarah, la coordinatrice infermieristica che mi ha fatto fare il giro il primo giorno.","Fidanzata|The one you said was so funny?|Quella che dicevi essere così simpatica?","Tu|Exactly. She's someone you can really rely on.|Esatto. È una persona su cui puoi davvero contare."],
+ tip:{title:"who, which, that, where, whose",html:`<table><tr><td><b>who</b></td><td>persone</td></tr><tr><td><b>which</b></td><td>cose</td></tr><tr><td><b>that</b></td><td>persone o cose (informale)</td></tr><tr><td><b>where</b></td><td>luoghi</td></tr><tr><td><b>whose</b></td><td>il cui / la cui</td></tr></table>
+ <p>Se il pronome è complemento oggetto si può omettere: the book (that) you lent me. La preposizione va spesso in fondo: the woman you were talking <b>to</b>.</p>`}},
+{id:"b1u7",title:"Winter and the environment",sub:"used to e would",
+ words:["climate|clima","environment|ambiente","pollution|inquinamento","waste|rifiuti / sprecare","save energy|risparmiare energia","wildfire|incendio boschivo","heat wave|ondata di caldo","snowstorm|tempesta di neve","melt|sciogliersi","used to|ero solito (passato)"],
+ sentences:["Winters used to be much colder.|Gli inverni una volta erano molto più freddi.","When I was a kid, we would build snowmen every day.|Da bambino facevamo pupazzi di neve tutti i giorni.","I didn't use to recycle.|Prima non facevo la differenziata.","Wildfire smoke reached the city.|Il fumo degli incendi ha raggiunto la città.","We're trying to waste less food.|Cerchiamo di sprecare meno cibo."],
+ dialogue:["Vicina|Winters used to be way worse when I was young.|Da giovane gli inverni erano molto peggio.","Tu|Really? This one feels pretty cold to me!|Davvero? Questo a me sembra bello freddo!","Vicina|Ha! We would get snow from November to April.|Ah! Avevamo neve da novembre ad aprile.","Tu|And now the summers have wildfires and heat waves.|E adesso d'estate ci sono incendi e ondate di caldo."],
+ tip:{title:"used to / would",html:`<table><tr><td><b>used to</b> + verbo</td><td>abitudini o stati del passato che non ci sono più: I used to live in Bergamo.</td></tr><tr><td><b>would</b> + verbo</td><td>solo azioni ripetute (non stati): We would play outside.</td></tr><tr><td>negativa / domanda</td><td>I didn't <b>use</b> to … / Did you <b>use</b> to …?</td></tr></table>
+ <p>Non confondere con <b>be used to</b> + -ing = essere abituato: I'm used to the cold.</p>`}},
+{id:"b1u8",title:"Complaints",sub:"Il discorso indiretto",
+ words:["complaint|reclamo","refund|rimborso","exchange|cambio / cambiare","damaged|danneggiato","delivery|consegna","customer service|servizio clienti","manager|responsabile","apologize|scusarsi","promise|promettere","fix|aggiustare / risolvere"],
+ sentences:["They said the package would arrive on Monday.|Hanno detto che il pacco sarebbe arrivato lunedì.","She told me she was sorry.|Mi ha detto che le dispiaceva.","He asked if I had the receipt.|Mi ha chiesto se avevo lo scontrino.","I'd like a refund, please.|Vorrei un rimborso, per favore.","Can I speak to a manager?|Posso parlare con un responsabile?"],
+ dialogue:["Servizio clienti|How can I help you today?|Come posso aiutarla oggi?","Tu|I ordered a laptop last week. You said it would arrive in two days, but it hasn't come.|Ho ordinato un portatile la settimana scorsa. Avevate detto che sarebbe arrivato in due giorni, ma non è arrivato.","Servizio clienti|I'm so sorry. I'll check the tracking for you.|Mi dispiace molto. Controllo la spedizione.","Tu|Thank you. If it's lost, I'd like a full refund.|Grazie. Se è andato perso, vorrei un rimborso completo."],
+ tip:{title:"Reported speech",html:`<p>Dopo said / told / asked al passato, il tempo «arretra»:</p>
+ <table><tr><td>«It <b>will</b> arrive.»</td><td>They said it <b>would</b> arrive.</td></tr><tr><td>«I <b>am</b> sorry.»</td><td>She said she <b>was</b> sorry.</td></tr><tr><td>«Do you have …?»</td><td>He asked <b>if</b> I <b>had</b> …</td></tr></table>
+ <p><b>say</b> something / <b>tell</b> someone something: She <b>told me</b> (non «said me»).</p>`}},
+{id:"b1u9",title:"Stress and feelings",sub:"I phrasal verbs più comuni",
+ words:["burnout|esaurimento da lavoro","stressed out|stressato","calm down|calmarsi","cheer up|tirarsi su","give up|arrendersi / smettere","look forward to|non vedere l'ora di","deal with|affrontare / gestire","break down|crollare / guastarsi","figure out|capire / risolvere","take care of|prendersi cura di"],
+ sentences:["I'm really stressed out this week.|Sono davvero stressato questa settimana.","Don't give up, you're almost there!|Non mollare, ci sei quasi!","I'm looking forward to the holidays.|Non vedo l'ora delle vacanze.","How do you deal with night shifts?|Come gestisci i turni di notte?","Take care of yourself.|Abbi cura di te."],
+ dialogue:["Collega|You look exhausted. Are you OK?|Sembri distrutto. Tutto bene?","Tu|Not really. Four night shifts in a row. I'm totally burnt out.|Non proprio. Quattro notti di fila. Sono completamente esaurito.","Collega|You need to take care of yourself. Talk to the scheduler.|Devi prenderti cura di te. Parla con chi fa i turni.","Tu|You're right. I'll figure something out.|Hai ragione. Troverò una soluzione."],
+ tip:{title:"Phrasal verbs",html:`<p>Verbo + particella: il significato spesso cambia del tutto. Imparali come parole nuove (vedi la scheda <b>Verbi → Phrasal verbs</b>).</p>
+ <table><tr><td>give up</td><td>arrendersi</td></tr><tr><td>look forward <b>to</b> + -ing</td><td>non vedere l'ora di</td></tr><tr><td>figure <b>it</b> out</td><td>capirlo (il pronome va in mezzo)</td></tr></table>
+ <p>Nel parlato canadese e americano i phrasal verbs sono più frequenti dei sinonimi «latini»: «find out» più di «discover».</p>`}},
+{id:"b1u10",title:"Canadian healthcare",sub:"Modali di deduzione: must, might, can't",
+ words:["coverage|copertura","provincial plan|assicurazione sanitaria provinciale","waitlist|lista d'attesa","emergency room|pronto soccorso (ER)","triage|triage","specialist|specialista","referral|invio dallo specialista","out-of-pocket|a proprie spese","dental|dentistico","must be|deve essere (deduzione)"],
+ sentences:["You need a referral to see a specialist.|Serve l'invio del medico per vedere uno specialista.","He must be the new resident.|Dev'essere il nuovo specializzando.","She might be in the OR.|Potrebbe essere in sala operatoria.","That can't be right.|Non può essere giusto.","Dental care isn't usually covered.|Le cure dentistiche di solito non sono coperte."],
+ dialogue:["Collega italiana|Is everything free here, like in Italy?|Qui è tutto gratis, come in Italia?","Tu|Doctor and hospital visits are covered by the provincial plan, but prescriptions and dental usually aren't.|Visite mediche e ospedale sono coperte dall'assicurazione provinciale, ma farmaci e dentista di solito no.","Collega italiana|So people must have private insurance too.|Quindi le persone devono avere anche un'assicurazione privata.","Tu|Many do, often through their employer.|Molti sì, spesso tramite il datore di lavoro."],
+ tip:{title:"must / might / can't per dedurre",html:`<table><tr><td><b>must</b></td><td>sono quasi certo che sì: He must be tired.</td></tr><tr><td><b>might / may / could</b></td><td>è possibile: She might be in the OR.</td></tr><tr><td><b>can't</b></td><td>sono quasi certo che no: That can't be true.</td></tr></table>
+ <div class="ca"><b>In Canada</b> le visite mediche necessarie e i ricoveri sono pagati dal sistema pubblico provinciale; farmaci da prescrizione, dentista e oculista spesso no (e variano da provincia a provincia). Molti lavoratori hanno un'assicurazione integrativa aziendale («benefits»).</div>`}},
+{id:"b1r",title:"Review and B1 test",sub:"Tutto il livello B1",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+LV.B2=[
+{id:"b2u1",title:"Making your case",sub:"Connettivi: although, whereas, however",
+ words:["argue|sostenere / litigare","point of view|punto di vista","on the one hand|da un lato","on the other hand|dall'altro","although|sebbene","whereas|mentre (contrasto)","however|tuttavia","therefore|quindi","nevertheless|ciononostante","drawback|svantaggio"],
+ sentences:["Although night shifts are hard, they pay better.|Anche se i turni di notte sono duri, sono pagati meglio.","Toronto is expensive, whereas Halifax is more affordable.|Toronto è cara, mentre Halifax è più abbordabile.","However, there are some drawbacks.|Tuttavia, ci sono alcuni svantaggi.","On the one hand it's safer; on the other hand it's slower.|Da un lato è più sicuro, dall'altro più lento.","I see your point, but I disagree.|Capisco il tuo punto di vista, ma non sono d'accordo."],
+ dialogue:["Collega|I think twelve-hour shifts are better. Fewer handovers.|Penso che i turni da dodici ore siano meglio. Meno consegne.","Tu|I see your point. However, fatigue increases the risk of errors.|Capisco. Tuttavia la stanchezza aumenta il rischio di errori.","Collega|True, although eight-hour shifts mean more transitions.|Vero, anche se i turni da otto ore significano più passaggi.","Tu|Maybe ten hours would be a good compromise.|Forse dieci ore sarebbero un buon compromesso."],
+ tip:{title:"Connettivi di contrasto",html:`<table><tr><td><b>although / even though</b> + frase</td><td>Although it's hard, …</td></tr><tr><td><b>despite / in spite of</b> + nome o -ing</td><td>Despite the cold, … / Despite being tired, …</td></tr><tr><td><b>however / nevertheless</b></td><td>all'inizio di frase, con virgola</td></tr><tr><td><b>whereas / while</b></td><td>confronto tra due cose</td></tr></table>
+ <p>Errore tipico: «Despite it was cold» ✗ → Despite <b>the cold</b> / Although it was cold ✓</p>`}},
+{id:"b2u2",title:"Handover and teamwork",sub:"Comunicazione clinica strutturata (SBAR)",
+ words:["handover|consegna (passaggio di turno)","SBAR|Situazione, Background, Valutazione, Raccomandazione","vital signs|parametri vitali","stable|stabile","deteriorating|in peggioramento","escalate|segnalare a un livello superiore","code blue|emergenza cardiaca intraospedaliera","rapid response team|team di risposta rapida","charge nurse|coordinatore infermieristico","follow up|monitorare / ricontrollare"],
+ sentences:["I'm calling about Mr. Singh in bed twelve.|Chiamo per il sig. Singh, letto dodici.","His blood pressure has dropped to eighty over fifty.|La pressione è scesa a ottanta su cinquanta.","I think he's deteriorating.|Penso che stia peggiorando.","I'd like you to come and assess him now.|Vorrei che venisse a valutarlo subito.","Can you read that back to me?|Può ripetermelo per conferma?"],
+ dialogue:["Infermiera|Dr. Rossi, I'm calling about Mrs. Lee in PACU. Her sats have dropped to eighty-eight percent.|Dott. Rossi, chiamo per la sig.ra Lee in sala risveglio. La saturazione è scesa all'88 per cento.","Tu|Is she awake? What's her respiratory rate?|È sveglia? Qual è la frequenza respiratoria?","Infermiera|She's drowsy, rate is eight. She had morphine twenty minutes ago.|È sonnolenta, frequenza otto. Ha avuto morfina venti minuti fa.","Tu|OK, give her oxygen, I'm coming now. Get naloxone ready, please.|Ok, dalle ossigeno, arrivo subito. Prepara il naloxone, per favore."],
+ tip:{title:"SBAR: consegne chiare",html:`<table><tr><td><b>S</b>ituation</td><td>I'm calling about … because …</td></tr><tr><td><b>B</b>ackground</td><td>She's a 72-year-old post-op day one …</td></tr><tr><td><b>A</b>ssessment</td><td>I think she's …</td></tr><tr><td><b>R</b>ecommendation</td><td>I'd like you to … / Could you …?</td></tr></table>
+ <p>Closed-loop communication: chi riceve un ordine lo ripete («Naloxone 0.1 mg IV, giving now»).</p>
+ <div class="ca"><b>In Canada</b> la sala risveglio si chiama <b>PACU</b> (Post-Anesthesia Care Unit) e la sala operatoria <b>OR</b>. Le chiamate d'emergenza hanno colori: Code Blue (arresto), Code Red (incendio).</div>`}},
+{id:"b2u3",title:"Research and evidence",sub:"Hedging: esprimere cautela",
+ words:["study|studio","evidence|evidenza / prove (non numerabile)","findings|risultati","suggest|suggerire / indicare","appear to|sembrare","likely|probabile","significant|significativo","sample size|dimensione del campione","bias|distorsione / bias","outcome|esito"],
+ sentences:["The findings suggest a lower risk of bleeding.|I risultati indicano un rischio di sanguinamento più basso.","This appears to reduce transfusion rates.|Questo sembra ridurre il tasso di trasfusioni.","The evidence is still limited.|Le evidenze sono ancora limitate.","It is likely that further studies are needed.|È probabile che servano altri studi.","The sample size was relatively small.|Il campione era relativamente piccolo."],
+ dialogue:["Primario|What does the meta-analysis show?|Cosa mostra la metanalisi?","Tu|Tranexamic acid appears to reduce blood loss, but the evidence for mortality is less clear.|L'acido tranexamico sembra ridurre le perdite ematiche, ma le evidenze sulla mortalità sono meno chiare.","Primario|Any concerns about bias?|Preoccupazioni sul bias?","Tu|Some trials were small and unblinded, so we should interpret the results with caution.|Alcuni studi erano piccoli e non in cieco, quindi dovremmo interpretare i risultati con cautela."],
+ tip:{title:"Hedging",html:`<p>Nell'inglese accademico e clinico si evitano affermazioni assolute:</p>
+ <table><tr><td>verbi</td><td>suggest, indicate, appear to, seem to, tend to</td></tr><tr><td>modali</td><td>may, might, could</td></tr><tr><td>avverbi</td><td>likely, possibly, generally, relatively</td></tr><tr><td>formule</td><td>It is possible that … / To some extent …</td></tr></table>
+ <p><b>evidence</b> e <b>research</b> non hanno plurale: «evidences» ✗</p>`}},
+{id:"b2u4",title:"Difficult conversations",sub:"Terzo condizionale e condizionali misti",
+ words:["bad news|brutta notizia","prognosis|prognosi","complication|complicazione","unfortunately|purtroppo","regret|rimpiangere / rammarico","condolences|condoglianze","comfort care|cure di comfort","goals of care|obiettivi di cura","substitute decision-maker|rappresentante legale per le decisioni","DNR|ordine di non rianimare"],
+ sentences:["I'm afraid I have some bad news.|Temo di avere una brutta notizia.","If we had known earlier, we would have changed the plan.|Se l'avessimo saputo prima, avremmo cambiato il piano.","If she hadn't fallen, she would be home now.|Se non fosse caduta, ora sarebbe a casa.","I'm so sorry for your loss.|Sono profondamente dispiaciuto per la sua perdita.","What matters most to your father?|Cosa conta di più per suo padre?"],
+ dialogue:["Figlia|Is he going to wake up?|Si sveglierà?","Tu|I'm afraid the injury is very serious, and he's unlikely to recover.|Temo che la lesione sia molto grave, ed è improbabile che si riprenda.","Figlia|If we'd called the ambulance sooner, would it have made a difference?|Se avessimo chiamato prima l'ambulanza, sarebbe cambiato qualcosa?","Tu|You did everything right. Can we talk about what he would want now?|Avete fatto tutto bene. Possiamo parlare di cosa vorrebbe lui adesso?"],
+ tip:{title:"Condizionali nel passato",html:`<table><tr><td>3°</td><td>If + past perfect, <b>would have</b> + participio</td><td>If we had known, we would have acted.</td></tr><tr><td>misto</td><td>If + past perfect, <b>would</b> + verbo</td><td>If she hadn't fallen, she would be home now.</td></tr></table>
+ <p>Formule per dare cattive notizie: <i>I'm afraid …</i>, <i>I wish I had better news</i>, pause, poi domande aperte.</p>
+ <div class="ca"><b>In Canada</b> quando il paziente non può decidere parla il <b>substitute decision-maker</b> (SDM), di solito un familiare indicato dalla legge provinciale.</div>`}},
+{id:"b2u5",title:"Getting licensed in Canada",sub:"Il passivo avanzato e have something done",
+ words:["licence|abilitazione (Canada: licence nome, license verbo)","credential|titolo / credenziale","assessment|valutazione","residency|specializzazione (training)","match|abbinamento (assegnazione dei posti)","eligible|idoneo","requirement|requisito","verify|verificare","sponsor|garante / sponsorizzare","work permit|permesso di lavoro"],
+ sentences:["My degree needs to be verified first.|Prima la mia laurea deve essere verificata.","International graduates are required to pass the MCCQE Part I.|Ai laureati all'estero è richiesto di superare l'MCCQE parte I.","I had my documents translated.|Ho fatto tradurre i miei documenti.","She got her credentials assessed through physiciansapply.ca.|Ha fatto valutare i suoi titoli tramite physiciansapply.ca.","Am I eligible for a practice-ready assessment?|Sono idoneo a una practice-ready assessment?"],
+ dialogue:["Consulente|Have you had your medical degree verified yet?|Ha già fatto verificare la sua laurea?","Tu|Yes, it was verified last month. Now I'm preparing for the MCCQE Part I.|Sì, è stata verificata il mese scorso. Ora mi preparo per l'MCCQE parte I.","Consulente|Good. Are you planning to apply through CaRMS or a practice-ready program?|Bene. Pensa di candidarsi tramite CaRMS o un programma practice-ready?","Tu|I'd like to be considered for both, depending on the province.|Vorrei essere considerato per entrambi, a seconda della provincia."],
+ tip:{title:"Passivo con modali · have something done",html:`<table><tr><td>modale + <b>be</b> + participio</td><td>It <b>needs to be verified</b>. It <b>must be signed</b>.</td></tr><tr><td><b>be required to</b></td><td>You are required to pass …</td></tr><tr><td><b>have / get something done</b></td><td>far fare qualcosa a qualcuno: I had my documents translated.</td></tr></table>
+ <div class="ca"><b>In Canada</b> un medico laureato all'estero di solito: fa verificare i titoli tramite il Medical Council of Canada (physiciansapply.ca), supera gli esami MCC, poi entra in specializzazione tramite <b>CaRMS</b> oppure, se già specialista e la provincia lo prevede, segue un percorso <b>practice-ready assessment</b>; l'abilitazione la rilascia il College della provincia (es. CPSO in Ontario). I requisiti cambiano: verifica sempre sui siti ufficiali.</div>`}},
+{id:"b2u6",title:"Canadian workplace culture",sub:"Question tags e frasi «ammorbidite»",
+ words:["small talk|chiacchiere di cortesia","polite|educato","direct|diretto","feedback|riscontro","heads-up|preavviso","touch base|risentirsi / fare il punto","on the same page|d'accordo / allineati","no worries|figurati / nessun problema","I was wondering|mi chiedevo (richiesta cortese)","eh?|vero? / no? (Canada)"],
+ sentences:["Cold today, isn't it?|Fa freddo oggi, vero?","I was wondering if you could cover my shift.|Mi chiedevo se potessi coprire il mio turno.","Just a heads-up: the OR list has changed.|Ti avviso: la lista operatoria è cambiata.","Let's touch base after the meeting.|Facciamo il punto dopo la riunione.","No worries, eh!|Figurati, eh!"],
+ dialogue:["Collega|Nice weather for ducks, eh?|Tempo da lupi (da anatre), eh?","Tu|Ha, it is! Hey, I was wondering if you could swap shifts with me on Friday.|Ah, sì! Senti, mi chiedevo se potessi scambiare il turno con me venerdì.","Collega|Sure, no worries. You'll cover my Sunday, won't you?|Certo, nessun problema. Mi copri tu la domenica, vero?","Tu|Absolutely. I'll give the charge nurse a heads-up.|Certamente. Avviso la coordinatrice."],
+ tip:{title:"Question tags e cortesia",html:`<p>Affermativa → tag negativo, negativa → tag positivo:</p>
+ <table><tr><td>It's cold, <b>isn't it</b>?</td><td>You'll come, <b>won't you</b>?</td></tr><tr><td>You don't smoke, <b>do you</b>?</td><td>She left, <b>didn't she</b>?</td></tr></table>
+ <p>Ammorbidire: <i>I was wondering if …</i>, <i>Would you mind …ing?</i>, <i>Maybe we could …</i>, <i>Just a thought, but …</i></p>
+ <div class="ca"><b>In Canada</b> la comunicazione è molto indiretta e cortese: le critiche si fanno con giri di parole («It might be worth considering …»). Un italiano diretto può sembrare brusco senza volerlo.</div>`}},
+{id:"b2u7",title:"Money and taxes",sub:"wish / if only",
+ words:["income tax|imposta sul reddito","tax return|dichiarazione dei redditi","CRA|agenzia delle entrate canadese","RRSP|piano pensionistico agevolato (Canada)","TFSA|conto di risparmio esentasse (Canada)","mortgage|mutuo","interest rate|tasso d'interesse","pay stub|busta paga","deduction|detrazione / trattenuta","budget|bilancio / budget"],
+ sentences:["I wish I had started saving earlier.|Vorrei aver cominciato a risparmiare prima.","If only rent were cheaper!|Se solo l'affitto fosse più economico!","The deadline for tax returns is usually April 30.|La scadenza per la dichiarazione dei redditi di solito è il 30 aprile.","Contributions to an RRSP reduce your taxable income.|I versamenti in un RRSP riducono il reddito imponibile.","Check the deductions on your pay stub.|Controlla le trattenute sulla busta paga."],
+ dialogue:["Amica|Have you filed your tax return yet?|Hai già fatto la dichiarazione dei redditi?","Tu|Not yet. I wish I understood the Canadian system better.|Non ancora. Vorrei capire meglio il sistema canadese.","Amica|Open a TFSA and an RRSP. They save you a lot.|Apri un TFSA e un RRSP. Ti fanno risparmiare parecchio.","Tu|If only someone had told me that in January!|Se solo qualcuno me l'avesse detto a gennaio!"],
+ tip:{title:"wish e if only",html:`<table><tr><td>desiderio sul presente</td><td>wish + <b>past</b></td><td>I wish I <b>understood</b>.</td></tr><tr><td>rimpianto sul passato</td><td>wish + <b>past perfect</b></td><td>I wish I <b>had started</b>.</td></tr><tr><td>lamentela su altri</td><td>wish + <b>would</b></td><td>I wish he <b>would</b> stop.</td></tr></table>
+ <div class="ca"><b>In Canada</b> le tasse si gestiscono con la <b>CRA</b> (Canada Revenue Agency). <b>RRSP</b> e <b>TFSA</b> sono i due strumenti di risparmio agevolato più diffusi; regole e limiti cambiano ogni anno.</div>`}},
+{id:"b2u8",title:"Presenting a case",sub:"Collocazioni e stile clinico",
+ words:["present with|presentarsi con","past medical history|anamnesi patologica remota","on examination|all'esame obiettivo","unremarkable|nella norma","rule out|escludere","workup|accertamenti","differential diagnosis|diagnosi differenziale","uneventful|senza complicazioni","discharge|dimettere / dimissione","follow-up|controllo successivo"],
+ sentences:["A 68-year-old woman presented with sudden shortness of breath.|Una donna di 68 anni si è presentata con dispnea improvvisa.","Her past medical history is significant for diabetes.|Nell'anamnesi remota risulta diabete.","On examination, she was tachycardic.|All'esame obiettivo era tachicardica.","We ruled out a pulmonary embolism.|Abbiamo escluso un'embolia polmonare.","Her post-operative course was uneventful.|Il decorso post-operatorio è stato regolare."],
+ dialogue:["Tu|Today I'd like to present a case from last week's call.|Oggi vorrei presentare un caso del turno della settimana scorsa.","Primario|Go ahead.|Prego.","Tu|A 74-year-old man presented for a hip fracture repair. His history is significant for aortic stenosis.|Un uomo di 74 anni si è presentato per la riparazione di una frattura d'anca. In anamnesi stenosi aortica.","Tu|We opted for a general anesthetic with an arterial line, and the course was uneventful.|Abbiamo optato per un'anestesia generale con catetere arterioso, e il decorso è stato regolare."],
+ tip:{title:"Collocazioni del linguaggio clinico",html:`<table><tr><td>present <b>with</b> symptoms</td><td>presentarsi con sintomi</td></tr><tr><td>history <b>is significant for</b></td><td>in anamnesi risulta</td></tr><tr><td><b>rule out</b> a diagnosis</td><td>escludere</td></tr><tr><td><b>opt for</b> / <b>proceed with</b></td><td>optare per / procedere con</td></tr><tr><td>course <b>was uneventful</b></td><td>decorso regolare</td></tr></table>
+ <p>Le collocazioni (parole che «vanno insieme») si imparano in blocco, come i Funktionsverbgefüge in tedesco.</p>`}},
+{id:"b2r",title:"Review and B2 test",sub:"Tutto il livello B2",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+/* Maple English – unità C1 e C2 */
+LV.C1=[
+{id:"c1u1",title:"Academic writing",sub:"Nominalizzazione e registro formale",
+ words:["approach|approccio","framework|quadro di riferimento","implication|implicazione","limitation|limite","robust|solido / affidabile","comprehensive|completo / esaustivo","address|affrontare (un problema)","underscore|sottolineare","whereby|per cui / in base al quale","notably|in particolare"],
+ sentences:["The reduction in transfusion rates was notable.|La riduzione del tasso di trasfusioni è stata notevole.","This study addresses a significant gap in the literature.|Questo studio affronta una lacuna importante nella letteratura.","These findings underscore the need for further research.|Questi risultati sottolineano la necessità di ulteriori ricerche.","Notably, no adverse events were reported.|In particolare, non sono stati segnalati eventi avversi.","A key limitation is the retrospective design.|Un limite importante è il disegno retrospettivo."],
+ dialogue:["Revisore|Your introduction is a bit wordy. Could you tighten it?|L'introduzione è un po' prolissa. Potrebbe asciugarla?","Tu|Of course. I'll replace some clauses with noun phrases.|Certo. Sostituirò alcune subordinate con sintagmi nominali.","Revisore|And address the limitations more explicitly.|E affronti i limiti in modo più esplicito.","Tu|Agreed. The heterogeneity of the included trials deserves its own paragraph.|D'accordo. L'eterogeneità degli studi inclusi merita un paragrafo a sé."],
+ tip:{title:"Nominalizzazione",html:`<table><tr><td>verbale</td><td>Transfusion rates <b>decreased</b> significantly, which <b>suggests</b> …</td></tr><tr><td>nominale</td><td>The significant <b>decrease</b> in transfusion rates <b>suggests</b> …</td></tr></table>
+ <p>Registro formale: niente contrazioni (do not, it is), verbi «latini» (obtain, require, demonstrate) invece dei phrasal verbs (get, need, show).</p>
+ <div class="ca"><b>In Canada</b> nei testi accademici si usa l'ortografia canadese: <i>behaviour, centre, travelled</i> ma <i>analyze, organize</i> (con la z). Scegli uno stile e resta coerente.</div>`}},
+{id:"c1u2",title:"Nuance in conversation",sub:"Discourse markers",
+ words:["mind you|però / bada bene","as it happens|guarda caso","by the way|a proposito","to be fair|a dire il vero / per onestà","having said that|detto questo","fair enough|giusto / ci sta","I mean|voglio dire","anyway|comunque","come to think of it|a pensarci bene","in a way|in un certo senso"],
+ sentences:["The food was great. Mind you, it was expensive.|Il cibo era ottimo. Però era caro.","To be fair, she warned us.|A dire il vero, ci aveva avvisati.","Having said that, I'd still go.|Detto questo, ci andrei comunque.","Come to think of it, I haven't seen him today.|A pensarci bene, oggi non l'ho visto.","Fair enough, let's do it your way.|Giusto, facciamo a modo tuo."],
+ dialogue:["Collega|The new scheduling system is a disaster.|Il nuovo sistema dei turni è un disastro.","Tu|To be fair, it's only been a week. Mind you, the app is pretty slow.|Per onestà, è passata solo una settimana. Però l'app è piuttosto lenta.","Collega|Fair enough. Having said that, I lost two days off!|Giusto. Detto questo, ho perso due giorni liberi!","Tu|Come to think of it, so did I. Let's raise it at the meeting.|A pensarci bene, anch'io. Parliamone alla riunione."],
+ tip:{title:"Discourse markers",html:`<p>Danno al parlato naturalezza e sfumature (come le particelle modali tedesche):</p>
+ <table><tr><td>ammettere</td><td>to be fair, admittedly, granted</td></tr><tr><td>contrastare</td><td>mind you, having said that, then again</td></tr><tr><td>riformulare</td><td>I mean, in other words, that is</td></tr><tr><td>cambiare argomento</td><td>by the way, anyway, speaking of which</td></tr></table>`}},
+{id:"c1u3",title:"Ethics and consent",sub:"Modali al passato: should have, needn't have",
+ words:["informed consent|consenso informato","capacity|capacità di intendere e volere","disclose|rivelare / comunicare","withhold|negare / non somministrare","withdraw|sospendere / ritirare","autonomy|autonomia","beneficence|beneficialità","liability|responsabilità legale","negligence|negligenza","advance directive|direttive anticipate"],
+ sentences:["We should have discussed the risks in more detail.|Avremmo dovuto discutere i rischi più nel dettaglio.","You needn't have stayed so late.|Non c'era bisogno che restassi così tardi.","He might have misunderstood the instructions.|Potrebbe aver frainteso le istruzioni.","She can't have signed the form already.|Non può aver già firmato il modulo.","The patient lacks capacity to consent.|Il paziente non ha la capacità di dare il consenso."],
+ dialogue:["Collega|Do you think we did the right thing with Mr. Ahmed?|Pensi che abbiamo fatto la cosa giusta con il sig. Ahmed?","Tu|Medically, yes. But we should have involved his family sooner.|Dal punto di vista medico sì. Ma avremmo dovuto coinvolgere prima la famiglia.","Collega|He might have wanted to go home for his last days.|Forse avrebbe voluto tornare a casa per i suoi ultimi giorni.","Tu|Exactly. Let's bring it up at the ethics rounds.|Esatto. Parliamone al giro etico."],
+ tip:{title:"Modali + have + participio",html:`<table><tr><td><b>should have</b> done</td><td>avrei dovuto (critica, rimpianto)</td></tr><tr><td><b>needn't have</b> done</td><td>l'ho fatto ma non era necessario</td></tr><tr><td><b>didn't need to</b> do</td><td>non era necessario (e forse non l'ho fatto)</td></tr><tr><td><b>might / may have</b> done</td><td>forse ha fatto</td></tr><tr><td><b>must have / can't have</b> done</td><td>deve aver fatto / non può aver fatto</td></tr></table>`}},
+{id:"c1u4",title:"Leading the team",sub:"Inversione per enfasi",
+ words:["delegate|delegare","prioritize|dare priorità","accountability|responsabilità (rendere conto)","debrief|debriefing / fare il punto dopo","constructive|costruttivo","morale|morale (del gruppo)","bottleneck|collo di bottiglia","workload|carico di lavoro","step in|intervenire / subentrare","rise to the occasion|essere all'altezza"],
+ sentences:["Not only did the team stay calm, but they also anticipated every step.|Non solo il team è rimasto calmo, ma ha anche anticipato ogni passaggio.","Rarely have I seen such good teamwork.|Raramente ho visto un lavoro di squadra così buono.","Under no circumstances should the checklist be skipped.|In nessun caso si deve saltare la checklist.","Let's do a quick debrief.|Facciamo un breve debriefing.","Who can step in for Dr. Wong?|Chi può sostituire la dott.ssa Wong?"],
+ dialogue:["Tu|Quick debrief, everyone. That was a tough case.|Breve debriefing, tutti. È stato un caso difficile.","Infermiere|The massive transfusion protocol took too long to activate.|Il protocollo di trasfusione massiva ha richiesto troppo tempo per essere attivato.","Tu|Agreed. Not only was the call delayed, but the blood bank didn't get the right info.|D'accordo. Non solo la chiamata è partita in ritardo, ma la banca del sangue non ha ricevuto le informazioni giuste.","Tu|That said, rarely have I seen a team rise to the occasion like this. Well done.|Detto questo, raramente ho visto un team essere così all'altezza. Bravi."],
+ tip:{title:"Inversione",html:`<p>Con espressioni negative o restrittive all'inizio, si inverte soggetto e ausiliare (registro formale ed enfatico):</p>
+ <table><tr><td><b>Not only did</b> they …, but …</td></tr><tr><td><b>Rarely / Seldom have</b> I seen …</td></tr><tr><td><b>Never before had</b> we …</td></tr><tr><td><b>Under no circumstances should</b> you …</td></tr><tr><td><b>Only after</b> the scan <b>did</b> we realize …</td></tr></table>`}},
+{id:"c1u5",title:"Canada: politics and society",sub:"Cleft sentences",
+ words:["federal|federale","provincial|provinciale","riding|collegio elettorale (Canada)","MP|deputato federale","premier|presidente di una provincia","bilingualism|bilinguismo","Indigenous peoples|popoli indigeni","reconciliation|riconciliazione","multiculturalism|multiculturalismo","jurisdiction|competenza / giurisdizione"],
+ sentences:["What surprises newcomers is how multicultural Toronto is.|Ciò che sorprende i nuovi arrivati è quanto Toronto sia multiculturale.","It's the provinces that run the health system.|Sono le province a gestire il sistema sanitario.","Health care falls under provincial jurisdiction.|La sanità è di competenza provinciale.","Canada has two official languages.|Il Canada ha due lingue ufficiali.","Many events begin with a land acknowledgement.|Molti eventi cominciano con un riconoscimento del territorio indigeno."],
+ dialogue:["Amico|Why does every province have its own health card?|Perché ogni provincia ha la sua tessera sanitaria?","Tu|Because it's the provinces that are responsible for health care, not Ottawa.|Perché sono le province a essere responsabili della sanità, non Ottawa.","Amico|And what's a land acknowledgement? They did one before the conference.|E cos'è un land acknowledgement? Ne hanno fatto uno prima del convegno.","Tu|It's a statement recognizing the Indigenous peoples whose traditional territory you're on.|È una dichiarazione che riconosce i popoli indigeni sul cui territorio tradizionale ci si trova."],
+ tip:{title:"Cleft sentences: mettere in rilievo",html:`<table><tr><td><b>It is/was … that/who …</b></td><td>It's the provinces <b>that</b> run health care.</td></tr><tr><td><b>What … is/was …</b></td><td><b>What</b> surprised me <b>was</b> the politeness.</td></tr><tr><td><b>All … is …</b></td><td><b>All</b> I need <b>is</b> a coffee.</td></tr></table>
+ <div class="ca"><b>In Canada</b> il governo federale ha sede a <b>Ottawa</b>; ogni provincia ha un <b>premier</b>. Inglese e francese sono lingue ufficiali; il Québec è francofono e il New Brunswick è ufficialmente bilingue.</div>`}},
+{id:"c1u6",title:"Idioms at work",sub:"Espressioni idiomatiche del lavoro",
+ words:["on the ball|sveglio / sul pezzo","cut corners|fare le cose in modo approssimativo","the bottom line|il punto fondamentale","get the ball rolling|avviare le cose","a steep learning curve|un apprendimento ripido","go the extra mile|fare di più del dovuto","back to square one|di nuovo al punto di partenza","touch and go|in bilico / incerto","call it a day|chiudere per oggi","in the loop|aggiornato / informato"],
+ sentences:["The new resident is really on the ball.|Il nuovo specializzando è davvero sul pezzo.","We can't afford to cut corners with sterility.|Non possiamo permetterci approssimazioni con la sterilità.","It was touch and go for a while.|Per un po' la situazione è stata in bilico.","Keep me in the loop, please.|Tienimi aggiornato, per favore.","Let's call it a day.|Per oggi chiudiamo."],
+ dialogue:["Collega|How was your first month?|Com'è andato il primo mese?","Tu|A steep learning curve, but everyone goes the extra mile to help.|Un apprendimento ripido, ma tutti fanno di più per aiutare.","Collega|And that patient last night?|E il paziente di stanotte?","Tu|Touch and go for a couple of hours, but he's stable now. I'll keep you in the loop.|In bilico per un paio d'ore, ma ora è stabile. Ti tengo aggiornato."],
+ tip:{title:"Idiomi: quando usarli",html:`<p>Gli idiomi rendono naturale il parlato, ma vanno usati con misura e mai nei documenti formali.</p>
+ <table><tr><td>the bottom line is …</td><td>il punto è …</td></tr><tr><td>get the ball rolling</td><td>dare il via</td></tr><tr><td>back to square one</td><td>punto e a capo</td></tr><tr><td>a ballpark figure</td><td>una cifra approssimativa</td></tr></table>`}},
+{id:"c1u7",title:"Negotiating a contract",sub:"Condizionali avanzati: provided that, should you …",
+ words:["offer|offerta","counter-offer|controproposta","terms|condizioni","benefits|benefit / assicurazioni aziendali","relocation package|pacchetto di trasferimento","signing bonus|bonus d'ingresso","full-time equivalent|equivalente a tempo pieno (FTE)","negotiable|negoziabile","provided that|a condizione che","non-compete clause|patto di non concorrenza"],
+ sentences:["I'd accept, provided that the call schedule is shared fairly.|Accetterei, a condizione che le reperibilità siano distribuite equamente.","Should you need more information, please let me know.|Qualora le servissero altre informazioni, me lo faccia sapere.","Had I known about the bonus, I would have asked earlier.|Se avessi saputo del bonus, l'avrei chiesto prima.","Is the start date negotiable?|La data d'inizio è negoziabile?","Does the offer include a relocation package?|L'offerta include un pacchetto di trasferimento?"],
+ dialogue:["Direttrice|We'd like to offer you a full-time position with our department.|Vorremmo offrirle una posizione a tempo pieno nel nostro dipartimento.","Tu|Thank you, I'm very interested. Would the offer include relocation support?|Grazie, sono molto interessato. L'offerta includerebbe un supporto per il trasferimento?","Direttrice|We can cover moving costs, provided that you commit to two years.|Possiamo coprire le spese di trasloco, a condizione che si impegni per due anni.","Tu|That sounds fair. Should the call schedule change, could we revisit the terms?|Mi sembra giusto. Se cambiassero le reperibilità, potremmo rivedere le condizioni?"],
+ tip:{title:"Condizionali formali",html:`<table><tr><td><b>provided / providing (that)</b></td><td>a condizione che</td></tr><tr><td><b>as long as</b></td><td>purché</td></tr><tr><td><b>unless</b></td><td>a meno che</td></tr><tr><td><b>Should</b> you need …</td><td>= If you need … (formale)</td></tr><tr><td><b>Had</b> I known …</td><td>= If I had known …</td></tr><tr><td><b>Were</b> it possible …</td><td>= If it were possible …</td></tr></table>`}},
+{id:"c1r",title:"Review and C1 test",sub:"Tutto il livello C1",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+LV.C2=[
+{id:"c2u1",title:"Canadianisms",sub:"Il lessico e la voce del Canada",
+ words:["eh|vero? / no? (intercalare canadese)","toque|berretto di lana","chesterfield|divano (antiquato)","two-four|cassa da 24 birre","keener|secchione / zelante","give'r|dacci dentro (colloquiale)","washroom|bagno pubblico","parkade|parcheggio multipiano (ovest)","Canuck|canadese (colloquiale)","rink|pista di pattinaggio"],
+ sentences:["It's cold out there, eh?|Fa freddo là fuori, eh?","He's such a keener, he finished the readings in a day.|È un tale secchione, ha finito le letture in un giorno.","We're heading to the rink after supper.|Andiamo alla pista dopo cena.","Park in the parkade on Fourth Avenue.|Parcheggia nel multipiano sulla Quarta Avenue.","Grab a two-four for the long weekend.|Prendi una cassa di birre per il ponte."],
+ dialogue:["Amico|Comin' to the rink tonight? Pickup hockey at eight.|Vieni alla pista stasera? Partitella di hockey alle otto.","Tu|For sure! Should I bring my own stick?|Certo! Devo portare la mia mazza?","Amico|Yeah, and a toque. It's an outdoor rink, eh.|Sì, e un berretto. È una pista all'aperto, eh.","Tu|Got it. I'll give'r!|Ricevuto. Ci darò dentro!"],
+ tip:{title:"Il Canada in una parola",html:`<p>L'inglese canadese mescola ortografia britannica, lessico americano e parole proprie.</p>
+ <table><tr><td>ortografia</td><td>colour, centre, cheque, travelled · ma realize, organize</td></tr><tr><td>pronuncia</td><td>«Canadian raising»: in <i>about, house, write</i> la vocale si alza (agli americani sembra «a-boat»)</td></tr><tr><td>misure</td><td>sistema metrico ufficiale, ma piedi, pollici e libbre nel parlato</td></tr><tr><td>regioni</td><td>Terranova (Newfoundland) ha un inglese molto particolare; in Québec entrano parole francesi (dépanneur = minimarket)</td></tr></table>`}},
+{id:"c2u2",title:"Humour and irony",sub:"Understatement e sarcasmo",
+ words:["understatement|eufemismo (dire meno)","tongue-in-cheek|ironico / scherzoso","deadpan|impassibile (umorismo)","dry humour|umorismo asciutto","self-deprecating|autoironico","to take the mickey|prendere in giro (UK/CA)","banter|battibecco scherzoso","pun|gioco di parole","not bad at all|niente male (= ottimo)","a bit of a|un po' (spesso = molto)"],
+ sentences:["It's a bit chilly. – It's minus forty!|Fa un po' freschino. – Ci sono meno quaranta!","That went well, said the surgeon, deadpan, as the alarm went off.|È andata bene, disse il chirurgo impassibile, mentre suonava l'allarme.","Her self-deprecating humour put everyone at ease.|Il suo umorismo autoironico mise tutti a proprio agio.","I'm not entirely convinced.|Non sono del tutto convinto (= per niente).","There was a bit of a delay.|C'è stato un piccolo ritardo (= enorme)."],
+ dialogue:["Collega|How was your night?|Com'è andata la notte?","Tu|Oh, a bit busy. Three traumas and a code.|Oh, un po' movimentata. Tre traumi e un arresto.","Collega|So, a quiet one, then.|Quindi una notte tranquilla.","Tu|Absolutely. I might even get some sleep next week.|Assolutamente. Magari la settimana prossima dormo pure."],
+ tip:{title:"Understatement",html:`<p>Dire meno per intendere di più: tipico dell'umorismo canadese e britannico.</p>
+ <table><tr><td>not bad</td><td>molto buono</td></tr><tr><td>a bit of a problem</td><td>un problema serio</td></tr><tr><td>I'm not sure that's ideal</td><td>è una pessima idea</td></tr><tr><td>quite interesting</td><td>(a volte) noioso</td></tr></table>
+ <p>Il tono e il contesto decidono: in un meeting «that's an interesting idea» può essere un rifiuto gentile.</p>`}},
+{id:"c2u3",title:"Literature and style",sub:"Dispositivi stilistici",
+ words:["narrator|narratore","prose|prosa","imagery|immagini (letterarie)","foreshadowing|anticipazione","understated|sobrio / sottotono","evocative|evocativo","bleak|desolato / cupo","lyrical|lirico","ambiguity|ambiguità","resonate|risuonare / colpire"],
+ sentences:["Munro's stories are deceptively simple.|I racconti di Munro sono solo apparentemente semplici.","Atwood's prose is sharp and often ironic.|La prosa di Atwood è tagliente e spesso ironica.","The landscape is described in bleak, evocative imagery.|Il paesaggio è descritto con immagini cupe ed evocative.","The ending is deliberately ambiguous.|Il finale è volutamente ambiguo.","The novel really resonated with me.|Il romanzo mi ha davvero colpito."],
+ dialogue:["Amica|What are you reading?|Cosa stai leggendo?","Tu|A collection of Alice Munro stories. The prose is so understated.|Una raccolta di racconti di Alice Munro. La prosa è così sobria.","Amica|I find her endings frustrating. Nothing gets resolved!|I suoi finali mi frustrano. Non si risolve niente!","Tu|That's the point, though. The ambiguity is what stays with you.|Ma è proprio quello il punto. È l'ambiguità che ti resta dentro."],
+ tip:{title:"Leggere da C2",html:`<p>Autori canadesi da provare: <b>Alice Munro</b> (Nobel 2013, racconti), <b>Margaret Atwood</b>, <b>Michael Ondaatje</b>, <b>Lucy Maud Montgomery</b> (Anne of Green Gables, facile e classico).</p>
+ <table><tr><td>deceptively + aggettivo</td><td>solo in apparenza (deceptively simple)</td></tr><tr><td>what stays with you</td><td>ciò che ti rimane</td></tr></table>`}},
+{id:"c2u4",title:"Public speaking",sub:"Retorica e struttura",
+ words:["opening remarks|parole d'apertura","key takeaway|messaggio chiave","rhetorical question|domanda retorica","the rule of three|la regola del tre","anecdote|aneddoto","compelling|convincente","segue|passaggio / transizione","in a nutshell|in poche parole","to wrap up|per concludere","call to action|invito all'azione"],
+ sentences:["Let me start with a question: when did you last check a fibrinogen level?|Comincio con una domanda: quando avete controllato l'ultima volta il fibrinogeno?","The key takeaway is simple.|Il messaggio chiave è semplice.","In a nutshell, measure, treat, and reassess.|In poche parole: misurare, trattare, rivalutare.","That brings me to my next point.|Questo mi porta al punto successivo.","To wrap up, I'd like to thank my co-authors.|Per concludere, vorrei ringraziare i coautori."],
+ dialogue:["Moderatrice|You have five minutes for your closing remarks.|Ha cinque minuti per le conclusioni.","Tu|Thank you. In a nutshell: goal-directed coagulation management saves blood products.|Grazie. In poche parole: la gestione mirata della coagulazione fa risparmiare emoderivati.","Tu|It's faster, it's cheaper, and above all, it's safer.|È più rapida, più economica e soprattutto più sicura.","Moderatrice|A compelling case. Thank you, Dr. Rossi.|Una tesi convincente. Grazie, dott. Rossi."],
+ tip:{title:"Strutture per parlare in pubblico",html:`<table><tr><td>aprire</td><td>Let me start with … / Picture this: …</td></tr><tr><td>passare</td><td>That brings me to … / Moving on to …</td></tr><tr><td>enfatizzare</td><td>What really matters is … / Above all, …</td></tr><tr><td>chiudere</td><td>To wrap up … / If you remember one thing, …</td></tr></table>
+ <p><b>Rule of three</b>: tre aggettivi o tre argomenti rendono il messaggio memorabile (faster, cheaper, safer).</p>`}},
+{id:"c2u5",title:"Legal and bureaucratic English",sub:"Il linguaggio dei documenti ufficiali",
+ words:["hereby|con la presente","pursuant to|ai sensi di","notwithstanding|nonostante","in lieu of|al posto di","thereof|di esso / di ciò","the undersigned|il sottoscritto","binding|vincolante","terminate|risolvere / porre fine","void|nullo","due diligence|dovuta diligenza"],
+ sentences:["I hereby confirm that the information is accurate.|Con la presente confermo che le informazioni sono esatte.","Pursuant to section 4, the contract may be terminated.|Ai sensi dell'articolo 4, il contratto può essere risolto.","Notwithstanding the above, the employer may extend the deadline.|Nonostante quanto sopra, il datore di lavoro può prorogare la scadenza.","Vacation pay is provided in lieu of benefits.|L'indennità di ferie è corrisposta al posto dei benefit.","This agreement is legally binding.|Questo accordo è legalmente vincolante."],
+ dialogue:["Amica|Can you explain this clause? «Notwithstanding the foregoing, either party may terminate this agreement with thirty days' notice.»|Puoi spiegarmi questa clausola?","Tu|It means: despite what was said before, either of you can end the contract if you give a month's notice.|Significa: nonostante quanto detto prima, ciascuno di voi può chiudere il contratto con un mese di preavviso.","Amica|And «in lieu of notice»?|E «in lieu of notice»?","Tu|Instead of notice. They can pay you for those thirty days instead of letting you work them.|Al posto del preavviso. Possono pagarti quei trenta giorni invece di farteli lavorare."],
+ tip:{title:"Tradurre il «legalese»",html:`<table><tr><td>hereby</td><td>con questo documento</td></tr><tr><td>pursuant to</td><td>secondo / ai sensi di</td></tr><tr><td>notwithstanding</td><td>nonostante</td></tr><tr><td>in lieu of</td><td>al posto di</td></tr><tr><td>the foregoing</td><td>quanto sopra</td></tr></table>
+ <p>Leggendo un contratto: individua soggetto e verbo principale, poi riformula in inglese semplice (plain language).</p>`}},
+{id:"c2u6",title:"Explaining to anyone",sub:"Cambiare registro: collega, paziente, bambino",
+ words:["lay terms|parole semplici (per non esperti)","jargon|gergo tecnico","analogy|analogia","reassure|rassicurare","in other words|in altre parole","put simply|detto in modo semplice","think of it as|pensalo come","sleepy medicine|medicina per dormire (con i bambini)","breathing tube|tubo per respirare","numb|intorpidito / anestetizzato"],
+ sentences:["Put simply, the anesthetic keeps you asleep and pain-free.|Detto in modo semplice, l'anestetico la tiene addormentata e senza dolore.","Think of it as a very deep, safe sleep.|Lo immagini come un sonno molto profondo e sicuro.","We'll numb the area so you won't feel the needle.|Addormenteremo la zona così non sentirà l'ago.","In other words, the risk is very low.|In altre parole, il rischio è molto basso.","You'll get some sleepy medicine through this little straw.|Ti daremo la medicina per dormire con questa cannuccia."],
+ dialogue:["Bambino|Will it hurt?|Farà male?","Tu|Not at all. You'll breathe some special air that smells like strawberries, and you'll fall asleep.|Per niente. Respirerai un'aria speciale che sa di fragola e ti addormenterai.","Bambino|Will you stay with me?|Resti con me?","Tu|The whole time. I'm like a guardian who watches you while you sleep.|Tutto il tempo. Sono come un guardiano che ti sorveglia mentre dormi."],
+ tip:{title:"Tre registri",html:`<table><tr><td>collega</td><td>We'll do an inhalational induction, then secure the airway with an LMA.</td></tr><tr><td>adulto</td><td>You'll breathe a gas that puts you to sleep; then we help you breathe.</td></tr><tr><td>bambino</td><td>You'll blow into a balloon with strawberry air and have a nice nap.</td></tr></table>
+ <p>Strumenti: <i>put simply, in other words, think of it as, it's a bit like</i>. Evita il gergo o spiegalo subito.</p>`}},
+{id:"c2r",title:"Review and C2 test",sub:"Tutto il livello C2",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+/* Maple English – frasario, verbi irregolari, phrasal verbs, risorse */
+const PHRASES={
+"Conversazione":["How's it going?|Come va?","Not bad, you?|Non male, e tu?","What do you do for a living?|Che lavoro fai?","How long have you been in Canada?|Da quanto sei in Canada?","Sorry, could you say that again?|Scusa, puoi ripetere?","Could you speak a bit slower, please?|Puoi parlare un po' più lentamente, per favore?","What does that mean?|Cosa vuol dire?","How do you say … in English?|Come si dice … in inglese?","That sounds great!|Sembra fantastico!","I'm not sure I follow.|Non sono sicuro di aver capito.","Let's grab a coffee sometime.|Prendiamo un caffè qualche volta.","See you later!|Ci vediamo!"],
+"Vita in Canada":["Is tax included?|Le tasse sono incluse?","Can I get a receipt?|Posso avere lo scontrino?","Where's the washroom?|Dov'è il bagno?","Is this seat taken?|Questo posto è occupato?","I'd like to top up my PRESTO card.|Vorrei ricaricare la carta PRESTO.","When is garbage day?|Quando passa la spazzatura?","Is hydro included?|La luce è inclusa?","Do you take debit?|Accettate il bancomat (debit)?","Can I get a double-double?|Mi dà un double-double?","Where can I get a health card?|Dove posso fare la tessera sanitaria?","I need to apply for a SIN.|Devo richiedere il SIN.","What's the tip usually?|Di solito quanto si lascia di mancia?"],
+"Canadese (espressioni)":["…, eh?|…, vero? / no?","Give'r!|Dacci dentro!","Beauty, eh!|Fantastico!","Sorry!|Scusa! (anche per passare)","Out for a rip|Fare un giro (in auto, moto, slitta)","Grab a Timmies|Prendere un caffè da Tim Hortons","Loonie / toonie|Moneta da 1 / 2 dollari","Double-double|Caffè con 2 panne e 2 zuccheri","Toque|Berretto di lana","Two-four|Cassa da 24 birre","Keener|Secchione","Hoser|Zoticone (scherzoso)","The States|Gli Stati Uniti","May two-four|Il weekend lungo del Victoria Day"],
+"Dal medico (paziente)":["I'd like to book an appointment.|Vorrei prenotare un appuntamento.","I don't have a family doctor.|Non ho un medico di famiglia.","Is there a walk-in clinic nearby?|C'è una walk-in clinic qui vicino?","It hurts here.|Mi fa male qui.","It started three days ago.|È cominciato tre giorni fa.","I'm allergic to penicillin.|Sono allergico alla penicillina.","Do I need a prescription for this?|Mi serve la ricetta per questo?","How often should I take it?|Ogni quanto devo prenderlo?","Is it covered by OHIP?|È coperto da OHIP?","I need a sick note for work.|Mi serve un certificato per il lavoro."],
+"Anestesia":["Have you had anesthesia before?|Ha già fatto un'anestesia?","Did you have any problems with it?|Ha avuto problemi?","When did you last eat or drink?|Quando ha mangiato o bevuto l'ultima volta?","Do you have any loose teeth or dentures?|Ha denti che si muovono o dentiere?","Do you take any blood thinners?|Prende anticoagulanti?","I'm going to put in an IV.|Le metto una flebo (accesso venoso).","You'll feel a small pinch.|Sentirà un piccolo pizzico.","Take some deep breaths for me.|Faccia qualche respiro profondo.","You're going to feel sleepy now.|Ora si sentirà assonnato.","The surgery is over, you're in recovery.|L'intervento è finito, è in sala risveglio.","Are you in any pain?|Ha dolore?","On a scale from zero to ten, how bad is the pain?|Da zero a dieci, quanto è forte il dolore?","Do you feel sick to your stomach?|Ha nausea?","Wiggle your toes for me.|Muova le dita dei piedi."],
+"In reparto e in sala":["Can I get a hand here?|Mi date una mano qui?","Call a code blue!|Chiamate un codice blu!","What's the patient's weight?|Quanto pesa il paziente?","Can you read back the order?|Puoi ripetere la prescrizione?","Let's do a time-out.|Facciamo il time-out (checklist).","Any allergies?|Allergie?","Two units of packed red cells, please.|Due unità di globuli rossi concentrati, per favore.","Blood pressure is dropping.|La pressione sta scendendo.","Sats are ninety-two.|La saturazione è 92.","I'm handing over to Dr. Smith.|Passo la consegna al dott. Smith.","Page the attending.|Chiama lo strutturato (cercapersone).","Let's debrief after the case.|Facciamo il debriefing dopo il caso."],
+"Lavoro in Canada":["I'm an international medical graduate.|Sono un medico laureato all'estero (IMG).","I'm preparing for the MCCQE Part I.|Mi preparo per l'MCCQE parte I.","I'd like to apply for this position.|Vorrei candidarmi per questa posizione.","Could you tell me more about the call schedule?|Può dirmi di più sulle reperibilità?","What are the benefits like?|Come sono i benefit?","When would the start date be?|Quale sarebbe la data d'inizio?","I'll send you my résumé and references.|Le invio il curriculum e le referenze.","Thank you for your time.|Grazie per il suo tempo.","I'm looking forward to hearing from you.|Resto in attesa di una sua risposta.","Is the position open to work permit holders?|La posizione è aperta a chi ha un permesso di lavoro?"],
+"Emergenze":["Call 911!|Chiamate il 911!","I need an ambulance.|Mi serve un'ambulanza.","Someone collapsed.|Qualcuno è svenuto / crollato.","He's not breathing.|Non respira.","Is there a defibrillator (AED) here?|C'è un defibrillatore qui?","I'm a doctor, can I help?|Sono medico, posso aiutare?","My address is …|Il mio indirizzo è …","There's a fire.|C'è un incendio."]
+};
+
+/* Verbi irregolari: base|past|participio|it|esempio|traduzione (rank = ordine di frequenza) */
+const IRR=[
+"be|was/were|been|essere|I've been here for a year.|Sono qui da un anno.","have|had|had|avere|We had a busy night.|Abbiamo avuto una notte intensa.","do|did|done|fare|I did my best.|Ho fatto del mio meglio.","say|said|said|dire|She said yes.|Ha detto di sì.","go|went|gone|andare|He's gone home.|È andato a casa.","get|got|got (gotten)|ottenere / diventare / arrivare|I got the job!|Ho ottenuto il lavoro!","make|made|made|fare / produrre|I made a mistake.|Ho fatto un errore.","know|knew|known|sapere / conoscere|I've known her for years.|La conosco da anni.","think|thought|thought|pensare|I thought so.|Lo pensavo.","take|took|taken|prendere|Take two pills.|Prenda due compresse.","see|saw|seen|vedere|Have you seen my pager?|Hai visto il mio cercapersone?","come|came|come|venire|She came late.|È arrivata tardi.","give|gave|given|dare|We gave him fluids.|Gli abbiamo dato liquidi.","find|found|found|trovare|I found a nice apartment.|Ho trovato un bell'appartamento.","tell|told|told|dire / raccontare|He told me the truth.|Mi ha detto la verità.","become|became|become|diventare|She became a surgeon.|È diventata chirurgo.","leave|left|left|partire / lasciare|The bus left early.|L'autobus è partito presto.","feel|felt|felt|sentire / sentirsi|I felt dizzy.|Mi girava la testa.","put|put|put|mettere|Put it on the table.|Mettilo sul tavolo.","bring|brought|brought|portare|Bring your health card.|Porti la tessera sanitaria.","begin|began|begun|cominciare|The surgery began at eight.|L'intervento è cominciato alle otto.","keep|kept|kept|tenere / continuare|Keep pressing!|Continua a premere!","hold|held|held|tenere|Hold your breath.|Trattenga il respiro.","write|wrote|written|scrivere|I wrote the discharge summary.|Ho scritto la lettera di dimissione.","stand|stood|stood|stare in piedi|We stood for hours.|Siamo stati in piedi per ore.","hear|heard|heard|sentire (udire)|Did you hear that?|Hai sentito?","let|let|let|lasciare / permettere|Let me help.|Lascia che ti aiuti.","mean|meant|meant|significare / intendere|I meant tomorrow.|Intendevo domani.","set|set|set|impostare / fissare|Set the alarm for six.|Metti la sveglia alle sei.","meet|met|met|incontrare / conoscere|We met in Toronto.|Ci siamo conosciuti a Toronto.","run|ran|run|correre / gestire|She runs the ICU.|Dirige la terapia intensiva.","pay|paid|paid|pagare|I paid the rent.|Ho pagato l'affitto.","sit|sat|sat|sedersi|Please sit down.|Si sieda, per favore.","speak|spoke|spoken|parlare|Do you speak French?|Parli francese?","lie|lay|lain|giacere / sdraiarsi|Lie on your back.|Si sdrai sulla schiena.","lead|led|led|guidare / portare|She led the code.|Ha guidato la rianimazione.","read|read|read|leggere|I read the report.|Ho letto il referto.","grow|grew|grown|crescere|The city has grown a lot.|La città è cresciuta molto.","lose|lost|lost|perdere|I lost my keys.|Ho perso le chiavi.","fall|fell|fallen|cadere|She fell on the ice.|È caduta sul ghiaccio.","send|sent|sent|mandare|I sent you an email.|Ti ho mandato un'e-mail.","build|built|built|costruire|They built a new wing.|Hanno costruito una nuova ala.","understand|understood|understood|capire|I understood everything.|Ho capito tutto.","draw|drew|drawn|disegnare / prelevare|We drew blood.|Abbiamo fatto un prelievo.","break|broke|broken|rompere|He broke his hip.|Si è rotto l'anca.","spend|spent|spent|spendere / trascorrere|I spent the weekend at home.|Ho passato il weekend a casa.","cut|cut|cut|tagliare|I cut my finger.|Mi sono tagliato un dito.","rise|rose|risen|salire / sorgere|Prices have risen.|I prezzi sono saliti.","drive|drove|driven|guidare|I drove to Ottawa.|Ho guidato fino a Ottawa.","buy|bought|bought|comprare|I bought winter boots.|Ho comprato stivali invernali.","wear|wore|worn|indossare|Wear a mask.|Indossi la mascherina.","choose|chose|chosen|scegliere|I chose anesthesia.|Ho scelto anestesia.","seek|sought|sought|cercare (formale)|Seek medical advice.|Chieda un parere medico.","throw|threw|thrown|lanciare|He threw the ball.|Ha lanciato la palla.","catch|caught|caught|prendere / afferrare|I caught a cold.|Ho preso il raffreddore.","deal|dealt|dealt|trattare / gestire|I dealt with it.|Me ne sono occupato.","win|won|won|vincere|The Oilers won!|Gli Oilers hanno vinto!","forget|forgot|forgotten|dimenticare|I forgot my badge.|Ho dimenticato il badge.","sell|sold|sold|vendere|They sold the house.|Hanno venduto la casa.","fight|fought|fought|combattere / litigare|We fought the infection.|Abbiamo combattuto l'infezione.","teach|taught|taught|insegnare|She taught me a lot.|Mi ha insegnato molto.","eat|ate|eaten|mangiare|Have you eaten?|Hai mangiato?","drink|drank|drunk|bere|Nothing to eat or drink after midnight.|Niente cibo né bevande dopo mezzanotte.","sleep|slept|slept|dormire|I slept badly.|Ho dormito male.","wake|woke|woken|svegliare / svegliarsi|She woke up in recovery.|Si è svegliata in sala risveglio.","swim|swam|swum|nuotare|We swam in the lake.|Abbiamo nuotato nel lago.","fly|flew|flown|volare|I flew to Vancouver.|Sono volato a Vancouver.","ride|rode|ridden|andare (in bici, a cavallo)|I rode my bike to work.|Sono andato al lavoro in bici.","forgive|forgave|forgiven|perdonare|Forgive me.|Perdonami.","hurt|hurt|hurt|fare male / ferire|My back hurts.|Mi fa male la schiena.","shut|shut|shut|chiudere|Shut the door.|Chiudi la porta.","hide|hid|hidden|nascondere|The fracture was hidden.|La frattura era nascosta.","bleed|bled|bled|sanguinare|The wound bled a lot.|La ferita ha sanguinato molto.","freeze|froze|frozen|gelare|The lake froze.|Il lago è gelato.","feed|fed|fed|nutrire|We fed him through a tube.|L'abbiamo nutrito con un sondino.","sing|sang|sung|cantare|They sang the anthem.|Hanno cantato l'inno.","ring|rang|rung|squillare / suonare|The phone rang.|Il telefono ha squillato.","shake|shook|shaken|scuotere / tremare|His hands were shaking.|Gli tremavano le mani.","steal|stole|stolen|rubare|My bike was stolen.|Mi hanno rubato la bici.","swing|swung|swung|oscillare|His mood swung.|Il suo umore oscillava.","bite|bit|bitten|mordere|A dog bit him.|Un cane l'ha morso.","blow|blew|blown|soffiare|Blow into the tube.|Soffi nel tubo.","dig|dug|dug|scavare|We dug out the car.|Abbiamo liberato l'auto dalla neve.","hang|hung|hung|appendere|Hang your coat here.|Appendi il cappotto qui.","lend|lent|lent|prestare|Can you lend me a pen?|Mi presti una penna?","lay|laid|laid|posare / stendere|Lay the patient flat.|Stenda il paziente.","light|lit|lit|accendere|We lit a fire.|Abbiamo acceso un fuoco.","quit|quit|quit|smettere / licenziarsi|He quit smoking.|Ha smesso di fumare.","spread|spread|spread|diffondere|The infection spread.|L'infezione si è diffusa.","strike|struck|struck|colpire|Lightning struck the tree.|Un fulmine ha colpito l'albero.","sweep|swept|swept|spazzare|I swept the snow.|Ho spazzato la neve.","tear|tore|torn|strappare|He tore a ligament.|Si è rotto un legamento.","burn|burnt/burned|burnt/burned|bruciare|I burnt my hand.|Mi sono bruciato la mano.","learn|learnt/learned|learnt/learned|imparare|I've learned a lot.|Ho imparato molto.","dream|dreamt/dreamed|dreamt/dreamed|sognare|I dreamt about work.|Ho sognato il lavoro.","show|showed|shown|mostrare|Show me where it hurts.|Mi mostri dove fa male.","prove|proved|proven|dimostrare|It's a proven treatment.|È un trattamento dimostrato.","undergo|underwent|undergone|sottoporsi a|She underwent surgery.|Si è sottoposta a un intervento.","withdraw|withdrew|withdrawn|ritirare / sospendere|We withdrew treatment.|Abbiamo sospeso le cure.","overcome|overcame|overcome|superare|She overcame her fears.|Ha superato le sue paure.","mislead|misled|misled|fuorviare|The data were misleading.|I dati erano fuorvianti.","foresee|foresaw|foreseen|prevedere|Nobody foresaw it.|Nessuno l'aveva previsto."
+];
+
+/* Phrasal verbs: verbo|it|esempio|traduzione */
+const PHRASAL=[
+"get up|alzarsi|I get up at six.|Mi alzo alle sei.","wake up|svegliarsi|She woke up in recovery.|Si è svegliata in sala risveglio.","find out|scoprire|We found out the cause.|Abbiamo scoperto la causa.","look for|cercare|I'm looking for an apartment.|Cerco un appartamento.","look after|prendersi cura di|Nurses look after patients.|Gli infermieri si prendono cura dei pazienti.","look up|cercare (un'informazione)|Look up the dose.|Cerca la dose.","look forward to|non vedere l'ora di|I look forward to meeting you.|Non vedo l'ora di conoscerla.","give up|arrendersi / smettere|Don't give up!|Non mollare!","carry on|continuare|Carry on with compressions.|Continuate con le compressioni.","turn up|presentarsi / alzare|He turned up late.|Si è presentato tardi.","turn down|rifiutare / abbassare|She turned down the offer.|Ha rifiutato l'offerta.","set up|organizzare / preparare|Set up the OR for a C-section.|Prepara la sala per un cesareo.","pick up|prendere / passare a prendere|I'll pick you up at eight.|Passo a prenderti alle otto.","drop off|lasciare (qualcuno/qualcosa)|Drop me off at the hospital.|Lasciami all'ospedale.","fill out|compilare|Fill out this form.|Compili questo modulo.","figure out|capire / risolvere|I can't figure it out.|Non riesco a capirlo.","run out of|finire / esaurire|We ran out of gloves.|Abbiamo finito i guanti.","come up with|ideare / proporre|She came up with a plan.|Ha proposto un piano.","put off|rimandare|Don't put it off.|Non rimandarlo.","call off|annullare|They called off the surgery.|Hanno annullato l'intervento.","call back|richiamare|I'll call you back.|Ti richiamo.","check in|fare il check-in / farsi vivo|I'll check in on her later.|Passo a vedere come sta più tardi.","get along with|andare d'accordo con|I get along with my team.|Vado d'accordo con il mio team.","get over|riprendersi da|He got over the flu.|Si è ripreso dall'influenza.","pass out|svenire|She passed out in the hallway.|È svenuta nel corridoio.","come to|riprendere conoscenza|He came to after a minute.|Ha ripreso conoscenza dopo un minuto.","throw up|vomitare|He threw up twice.|Ha vomitato due volte.","break down|guastarsi / crollare|The car broke down.|L'auto si è guastata.","calm down|calmarsi|Try to calm down.|Cerchi di calmarsi.","cheer up|tirarsi su|Cheer up!|Su con la vita!","deal with|gestire / affrontare|How do you deal with stress?|Come gestisci lo stress?","work out|allenarsi / funzionare|It all worked out.|Alla fine tutto ha funzionato.","sort out|sistemare / risolvere|Let's sort it out.|Sistemiamolo.","hand over|passare la consegna / consegnare|I'm handing over to the night team.|Passo la consegna al team di notte.","back up|supportare / fare un backup|Can you back me up?|Mi dai supporto?","rule out|escludere|We ruled out a stroke.|Abbiamo escluso un ictus.","wean off|svezzare / scalare gradualmente|We're weaning him off the ventilator.|Lo stiamo svezzando dal ventilatore.","shovel out|liberare dalla neve|We shovelled out the driveway.|Abbiamo spalato il vialetto.","bundle up|coprirsi bene (per il freddo)|Bundle up, it's freezing!|Copriti bene, si gela!","plug in|collegare alla presa|Plug in the car overnight.|Collega l'auto alla presa per la notte."
+];
+
+const RES=[
+{t:"CBC Listen",lv:"B1–C2",d:"Radio e podcast della radiotelevisione pubblica canadese, con l'accento canadese standard.",l:[["Apri","https://www.cbc.ca/listen"]]},
+{t:"Simple English News (CBC Kids News)",lv:"A2–B1",d:"Notizie canadesi spiegate in modo semplice, pensate per i ragazzi.",l:[["Apri","https://www.cbc.ca/kidsnews"]]},
+{t:"VOA Learning English",lv:"A2–B2",d:"Notizie lette lentamente con testo e vocabolario (inglese americano, molto vicino al canadese).",l:[["Apri","https://learningenglish.voanews.com/"]]},
+{t:"BBC Learning English",lv:"A1–C1",d:"Lezioni brevi di grammatica, pronuncia e lessico.",l:[["Apri","https://www.bbc.co.uk/learningenglish/"]]},
+{t:"Medical Council of Canada",lv:"Lavoro",d:"Requisiti ufficiali, esami MCCQE e verifica dei titoli per medici laureati all'estero.",l:[["Apri","https://mcc.ca/"]]},
+{t:"Government of Canada – Immigration",lv:"Lavoro",d:"Permessi di lavoro, residenza e servizi per nuovi arrivati (IRCC).",l:[["Apri","https://www.canada.ca/en/services/immigration-citizenship.html"]]}
+];
+
+</script>
+<script>
+{
+/* ================= utilità ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const pad=n=>(n<10?"0":"")+n;
+const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dkey(new Date());
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const norm=s=>fold(s).replace(/[’‘`´]/g,"'").replace(/[.,!?;:"«»()¿¡…]/g," ").replace(/\s+/g," ").trim();
+const us=s=>s.replace(/our\b/g,"or").replace(/ours\b/g,"ors").replace(/centre/g,"center").replace(/travell/g,"travel").replace(/ise\b/g,"ize");
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 9;const d=[...Array(n+1).keys()];for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[n];}
+const MESI=["gen","feb","mar","apr","mag","giu","lug","ago","set","ott","nov","dic"];
+const IC={
+ learn:'<path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z M20 5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z"/>',
+ plan:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+ rev:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>',
+ phr:'<path d="M5 5h14v10H9l-4 4z"/>',
+ verb:'<path d="M4 7h16M4 12h10M4 17h13"/>',
+ find:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+ me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+ spk:'<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const svg=(k,cls="icon")=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2400);}
+function modal(html){$("#sheet").innerHTML=html;$("#modal").classList.add("on");}
+function closeModal(){$("#modal").classList.remove("on");}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+function ring(p,label,size){const r=40,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p));return `<div class="ring"${size?` style="width:${size}px;height:${size}px"`:""}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--red)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-v)}"/></svg><div class="v">${label}</div></div>`;}
+
+/* ================= dati ================= */
+const LVS=["A1","A2","B1","B2","C1","C2"];
+const LVN={A1:"principiante",A2:"elementare",B1:"intermedio",B2:"intermedio superiore",C1:"avanzato",C2:"padronanza"};
+const PL_LV=["Da zero","A1","A2","B1","B2","C1","C2"], PL_H=[0,100,250,450,700,1000,1300];
+const ITEMS={}; const add=it=>ITEMS[it.key]||(ITEMS[it.key]=it);
+const UBY={};
+LVS.forEach(lv=>(LV[lv]||[]).forEach((u,i)=>{u.lv=lv;u.n=i+1;UBY[u.id]=u;
+ u.W=u.words.map(s=>{const [en,it,ex,exIt]=s.split("|");return add({key:"w:"+en,kind:"w",en,it,ex:ex||"",exIt:exIt||"",unit:u.id,lv});});
+ u.S=u.sentences.map(s=>{const [en,it]=s.split("|");return add({key:"s:"+en,kind:"s",en,it,unit:u.id,lv});});
+ u.D=u.dialogue.map(s=>{const [who,en,it]=s.split("|");return {who,en,it,me:who==="Tu"};});}));
+const VERBS=IRR.map((s,i)=>{const [base,past,pp,it,ex,exIt]=s.split("|");return {base,past,pp,it,ex,exIt,rank:i};});
+const VBY={};VERBS.forEach(v=>{VBY[v.base]=v;add({key:"v:"+v.base,kind:"v",en:v.base,it:v.it,ex:v.ex,exIt:v.exIt,verb:v,lv:"verbi"});});
+const PHV=PHRASAL.map(s=>{const [en,it,ex,exIt]=s.split("|");return add({key:"w:"+en,kind:"w",en,it,ex,exIt,phr:true,lv:"phrasal"});});
+Object.entries(PHRASES).forEach(([cat,arr])=>arr.forEach(s=>{const [en,it]=s.split("|");add({key:"s:"+en,kind:"s",en,it,cat,lv:"frasi"});}));
+const ALL=Object.values(ITEMS);
+
+/* ================= stato ================= */
+const KEY="maple-english-v1";
+const defState=()=>({v:1,t:0,xp:{},streak:0,last:"",goal:30,done:{},srs:{},plan:{s:0,t:3,m:6,start:"",ticks:{}},act:{},set:{voice:"",rate:0.95},pathLv:null,total:0});
+let S=defState();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(defState(),JSON.parse(raw));}catch(e){}
+let DB=null,UID=null,syncState="locale",writing=false,dirty=false,lastSent="";
+function save(){S.t=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(KEY,j);}catch(e){}dirty=true;clearTimeout(save.h);save.h=setTimeout(push,1500);}
+async function push(){if(!DB||!UID||writing||!dirty)return;const j=JSON.stringify(S);if(j===lastSent){dirty=false;return;}writing=true;dirty=false;
+ try{await DB.doc("data/users/"+UID+"/state").set({s:j,t:S.t});lastSent=j;syncState="account";}catch(e){syncState="locale";if(e&&e.code==="invalid_argument")DB=null;}
+ writing=false;if(dirty)push();}
+(async()=>{try{if(!window.claude||!claude.use)return;const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;DB=db;UID=id;
+ const timer=setTimeout(()=>{},10000);
+ const snap=await DB.doc("data/users/"+UID+"/state").get();clearTimeout(timer);
+ if(snap.exists){const d=snap.data();if(d&&d.s&&(+d.t||0)>(+S.t||0)){try{S=Object.assign(defState(),JSON.parse(d.s));localStorage.setItem(KEY,d.s);lastSent=d.s;render();}catch(e){}}else{dirty=true;push();}}
+ else{dirty=true;push();}
+ syncState="account";if(TAB==="me")render();}catch(e){}})();
+
+/* ================= XP, serie, SRS ================= */
+const INT=[0,1,2,4,7,14,30,60,120];
+const xpToday=()=>S.xp[today()]||0;
+function addXP(n){const t=today();if(!S.xp[t]){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===dkey(y)?S.streak+1:(S.last===t?S.streak:1);S.last=t;}
+ S.xp[t]=(S.xp[t]||0)+n;S.total=(S.total||0)+n;}
+function streakNow(){const y=new Date();y.setDate(y.getDate()-1);return (S.last===today()||S.last===dkey(y))?S.streak:0;}
+const learned=()=>Object.keys(S.srs).filter(k=>ITEMS[k]);
+const dueKeys=()=>{const n=Date.now();return learned().filter(k=>S.srs[k].d<=n).sort((a,b)=>S.srs[a].d-S.srs[b].d);};
+const mastered=k=>S.srs[k]&&S.srs[k].b>=5;
+function grade(it,ok){if(!it||!it.key)return;const r=S.srs[it.key]||(S.srs[it.key]={b:0,d:0});
+ if(ok){r.b=Math.min(8,r.b+1);r.d=Date.now()+INT[r.b]*864e5;}else{r.b=Math.max(0,r.b-2);r.d=Date.now()+10*60e3;}}
+function addToStudy(k){if(S.srs[k])return false;S.srs[k]={b:0,d:Date.now()};save();return true;}
+
+/* ================= voce ================= */
+let VOICES=[];
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang));}catch(e){VOICES=[];}}
+try{loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(TAB==="me")render();};}catch(e){}
+function bestVoice(){if(S.set.voice){const v=VOICES.find(v=>v.name===S.set.voice);if(v)return v;}
+ const sc=v=>(/en[-_]CA/i.test(v.lang)?50:/en[-_]US/i.test(v.lang)?30:0)+(/enhanced|premium|neural|natural/i.test(v.name)?20:0)+(v.localService?5:0);
+ return VOICES.slice().sort((a,b)=>sc(b)-sc(a))[0]||null;}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/–/g,","));const v=bestVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang="en-CA";u.rate=+S.set.rate||0.95;speechSynthesis.speak(u);}catch(e){toast("La voce non è disponibile su questo dispositivo");}}
+
+/* ================= piano e percorso ================= */
+function plCalc(P){const W=Math.max(1,Math.round(P.m*4.33)),tot=PL_H[P.t]-PL_H[P.s],hw=tot/W,segs=[];let used=0;
+ for(let i=P.s+1;i<=P.t;i++)segs.push({lv:PL_LV[i],h:PL_H[i]-PL_H[i-1]});
+ segs.forEach((g,k)=>{let w=k===segs.length-1?W-used:Math.max(1,Math.round(W*g.h/tot));if(used+w>W-(segs.length-1-k))w=Math.max(1,W-(segs.length-1-k)-used);g.w0=used+1;g.w1=used+w;used+=w;});
+ const v=hw<=5?["Sostenibile","var(--ok)"]:hw<=9?["Impegnativo","var(--sun)"]:hw<=14?["Molto intenso","var(--bad)"]:["Non realistico","var(--bad)"];
+ return {W,hw,segs,v};}
+function plWeek(P){if(!P.start)return 0;const d=Math.floor((new Date(today()+"T12:00:00")-new Date(P.start+"T12:00:00"))/864e5);return Math.max(1,Math.floor(d/7)+1);}
+function weekRange(P,w){const a=new Date(P.start+"T12:00:00");a.setDate(a.getDate()+(w-1)*7);const b=new Date(a);b.setDate(a.getDate()+6);
+ const f=d=>d.getDate()+" "+MESI[d.getMonth()];return a.getMonth()===b.getMonth()?a.getDate()+"–"+f(b):f(a)+" – "+f(b);}
+function wDate(P,w,end){const a=new Date(P.start+"T12:00:00");a.setDate(a.getDate()+(w-1)*7+(end?6:0));return a.getDate()+" "+MESI[a.getMonth()];}
+function sched(){const P=S.plan,o={plan:false,P,map:{},inPlan:{}};
+ if(P.start&&P.t>P.s){const C=plCalc(P),wk=plWeek(P);o.plan=true;o.C=C;o.wk=wk;
+  C.segs.forEach(g=>{const us=LV[g.lv]||[],n=us.length||1,len=g.w1-g.w0+1;o.inPlan[g.lv]=g;us.forEach((u,k)=>{o.map[u.id]=g.w0+Math.floor(k*len/n);});});
+  const cur=C.segs.find(g=>wk>=g.w0&&wk<=g.w1)||(wk>C.W?C.segs[C.segs.length-1]:C.segs[0]);o.curLv=cur.lv;o.done=wk>C.W;}
+ else o.curLv=LVS[Math.min(5,Math.max(0,P.s||0))];
+ return o;}
+const anyLeft=u=>[0,1,2].some(i=>!S.done[u.id+":"+i]);
+function pathNext(){const o=sched(),us=LV[o.curLv]||[];let u=o.plan?us.find(x=>o.map[x.id]<=o.wk&&anyLeft(x))||us.find(anyLeft):us.find(anyLeft);
+ if(u)return u;for(let i=LVS.indexOf(o.curLv)+1;i<LVS.length;i++){u=(LV[LVS[i]]||[]).find(anyLeft);if(u)return u;}return null;}
+function unitProgress(u){if(u.review)return [0,1,2].filter(i=>S.done[u.id+":"+i]).length/3;const its=u.W.concat(u.S);return its.length?its.filter(i=>S.srs[i.key]).length/its.length:0;}
+
+/* ================= esercizi ================= */
+const typable=it=>it.en.length<=40&&!/[–…]/.test(it.en)&&!/^\W/.test(it.en);
+function pool(it,field){let p=ALL.filter(x=>x.kind===it.kind&&x.key!==it.key&&x[field]!==it[field]);const same=p.filter(x=>x.lv===it.lv);if(same.length>=6)p=same;return p;}
+function opts(it,field){return shuffle([it[field]].concat(shuffle(pool(it,field)).slice(0,3).map(x=>x[field])));}
+function exFor(it,types){let ok=types.filter(t=>{if(t==="type")return typable(it);if(t==="arrange"||t==="gap")return it.kind==="s"&&it.en.split(" ").length>=3&&it.en.split(" ").length<=14;if(t==="verb")return it.kind==="v";return true;});
+ if(!ok.length)ok=["mc_it"];return {t:pick(ok),item:it};}
+function buildVocab(u){const ws=u.W,st=[];for(let g=0;g<ws.length;g+=3){const grp=ws.slice(g,g+3);grp.forEach(w=>st.push({t:"intro",item:w}));shuffle(grp).forEach(w=>st.push(exFor(w,["mc_it","mc_en","listen"])));}
+ const sh=shuffle(ws);for(let i=0;i+3<=sh.length;i+=5)st.push({t:"match",items:sh.slice(i,i+5)});
+ shuffle(ws).slice(0,5).forEach(w=>st.push(exFor(w,["type","mc_en"])));return st;}
+function buildPhrases(u){const st=[{t:"dialogue",unit:u}];u.S.forEach(s=>st.push({t:"intro",item:s}));
+ shuffle(u.S).forEach(s=>st.push(exFor(s,["arrange","gap","listen","mc_it"])));shuffle(u.S).slice(0,2).forEach(s=>st.push(exFor(s,["type","arrange"])));return st;}
+function levelPool(lv,studiedOnly){const us=(LV[lv]||[]).filter(x=>!x.review),st=us.filter(x=>S.done[x.id+":0"]||S.done[x.id+":1"]);return studiedOnly&&st.length>=3?st:us;}
+function openLesson(u,l){if(!u)return;
+ if(u.review){const src=levelPool(u.lv,l<2),W=src.flatMap(x=>x.W),Ss=src.flatMap(x=>x.S);
+  if(l===0)return startSession(shuffle(W).slice(0,15).map(w=>exFor(w,["mc_it","mc_en","type","listen"])),{key:u.id+":0",title:"Ripasso parole "+u.lv,bonus:20});
+  if(l===1)return startSession(shuffle(Ss).slice(0,10).map(s=>exFor(s,["arrange","gap","listen","type"])),{key:u.id+":1",title:"Ripasso frasi "+u.lv,bonus:20});
+  const st=shuffle(shuffle(W).slice(0,14).map(w=>exFor(w,["mc_it","mc_en","type"])).concat(shuffle(Ss).slice(0,10).map(s=>exFor(s,["arrange","gap","mc_it"]))));
+  return startSession(st.map(x=>Object.assign(x,{noretry:true})),{key:u.id+":2",title:"Prova finale "+u.lv,bonus:40,test:true});}
+ if(l===0)return startSession(buildVocab(u),{key:u.id+":0",title:u.title,bonus:20});
+ if(l===1)return startSession(buildPhrases(u),{key:u.id+":1",title:u.title,bonus:20});
+ showTip(u);}
+function showTip(u){modal(`<div class="mute small">Grammatica · ${u.lv} · unità ${u.n}</div><h2 style="margin:4px 0 10px">${esc(u.tip.title)}</h2><div class="tip">${u.tip.html}</div><button class="btn" id="tipOk" style="margin-top:14px">Ho capito</button>`);
+ $("#tipOk").onclick=()=>{if(!S.done[u.id+":2"]){S.done[u.id+":2"]=1;addXP(5);save();}closeModal();render();};}
+function verbStep(v,item){const f=pick(["past","pp"]);const r=S.srs["v:"+v.base];return {t:"verb",v,f,mc:!r||r.b<2||Math.random()<.35,item:item||ITEMS["v:"+v.base]};}
+function startReview(){let keys=dueKeys();if(!keys.length){keys=shuffle(learned());if(!keys.length){toast("Completa prima una lezione");return;}toast("Niente in scadenza: ti alleni comunque");}
+ const st=keys.slice(0,20).map(k=>{const it=ITEMS[k];if(it.kind==="v")return Math.random()<.6?verbStep(it.verb,it):exFor(it,["mc_it","mc_en","listen"]);
+  return it.kind==="s"?exFor(it,["arrange","gap","listen","type","mc_it"]):exFor(it,["mc_it","mc_en","type","listen","type"]);});
+ startSession(st,{title:"Ripasso",review:true});}
+function startQuick(){let p=learned().map(k=>ITEMS[k]);if(p.length<4){const u=pathNext()||LV.A1[0];p=u.W.length?u.W.concat(u.S):LV.A1[0].W;}
+ startSession(shuffle(p).slice(0,8).map(it=>it.kind==="v"?verbStep(it.verb,it):exFor(it,it.kind==="s"?["arrange","gap","mc_it"]:["mc_it","mc_en","listen"])),{title:"2 minuti"});}
+function startVerbs(list){if(!list.length){toast("Nessun verbo da allenare");return;}startSession(shuffle(list).slice(0,12).map(v=>verbStep(v)),{title:"Verbi irregolari"});}
+
+/* ---------- sessione ---------- */
+let SES=null,t0=null;
+function act(k){S.act=S.act||{};return S.act[k]||(S.act[k]={ms:0,z:0});}
+function flush(){if(t0){const n=Date.now();act(today()).ms+=Math.min(n-t0,20*60e3);t0=SES?n:null;}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();t0=null;save();}else if(SES)t0=Date.now();});
+function startSession(steps,opts){steps=steps.filter(Boolean);if(!steps.length){toast("Niente da esercitare qui");return;}
+ SES={steps,i:0,ok:0,tot:0,xp:0,opts:opts||{},retry:[]};t0=Date.now();$("#ses").classList.add("on");document.body.style.overflow="hidden";renderStep();}
+function endSession(){flush();t0=null;SES=null;$("#ses").classList.remove("on");document.body.style.overflow="";save();render();}
+$("#sesX").onclick=()=>{if(!SES)return;if(SES.i===0||confirmExit())endSession();};
+function confirmExit(){if(SES.askExit){return true;}SES.askExit=true;toast("Tocca di nuovo × per uscire: i progressi della sessione si perdono");setTimeout(()=>{if(SES)SES.askExit=false;},2500);return false;}
+function foot(html){$("#sesFoot").innerHTML=html;}
+function prompt(it){return `<div class="big">${esc(it.en)}</div><button class="ib" data-say="${esc(it.en)}" aria-label="Ascolta">${svg("spk")}</button>`;}
+function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
+ $("#sesBar").style.width=(SES.i/SES.steps.length*100)+"%";$("#sesN").textContent=(SES.i+1)+"/"+SES.steps.length;
+ const B=$("#sesBody");SES.answered=false;SES.sel=null;let h="";
+ if(s.t==="intro"){const it=s.item;h=`<div class="q">${it.kind==="s"?"Nuova frase":"Nuova parola"}</div>${prompt(it)}<div style="font-size:19px;margin-top:10px">${esc(it.it)}</div>${it.ex?`<div class="card" style="margin-top:16px"><b>${esc(it.ex)}</b> <button class="ib" data-say="${esc(it.ex)}" aria-label="Ascolta l'esempio" style="width:34px;height:34px;vertical-align:middle">${svg("spk")}</button><div class="mute small">${esc(it.exIt)}</div></div>`:""}`;
+  B.innerHTML=h;foot(`<button class="btn" id="nx">Avanti</button>`);$("#nx").onclick=next;speak(it.en);if(!S.srs[it.key]&&!SES.opts.review)S.srs[it.key]={b:0,d:Date.now()};}
+ else if(s.t==="dialogue"){const u=s.unit;h=`<div class="q">Dialogo · tocca una battuta per ascoltarla</div>${u.D.map(d=>`<div class="dl ${d.me?"me":""}" data-say="${esc(d.en)}" style="cursor:pointer"><div class="who">${esc(d.me?"Tu":d.who)}</div><div>${esc(d.en)}</div><div class="mute small">${esc(d.it)}</div></div>`).join("")}`;
+  B.innerHTML=h;foot(`<button class="btn" id="nx">Avanti</button>`);$("#nx").onclick=next;}
+ else if(s.t==="mc_it"||s.t==="mc_en"||s.t==="listen"){const it=s.item,f=s.t==="mc_it"?"it":"en";s.o=s.o||opts(it,f);
+  h=s.t==="mc_it"?`<div class="q">Che cosa significa?</div>${prompt(it)}`:s.t==="mc_en"?`<div class="q">Come si dice in inglese?</div><div class="big">${esc(it.it)}</div>`:`<div class="q">Ascolta e scegli</div><button class="play" data-say="${esc(it.en)}" aria-label="Riascolta">${svg("spk","icon")}</button>`;
+  h+=`<div style="margin-top:12px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;B.innerHTML=h;
+  if(s.t!=="mc_en")speak(it.en);
+  $$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+  foot(`<button class="btn" id="ck" disabled>Controlla</button>`);$("#ck").onclick=()=>{const ok=s.o[SES.sel]===it[f];$$("[data-o]").forEach((b,i)=>{if(s.o[i]===it[f])b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});answer(ok,it.en+" = "+it.it);};}
+ else if(s.t==="type"){const it=s.item;h=`<div class="q">Scrivi in inglese</div><div class="big">${esc(it.it)}</div><input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scrivi qui…" style="margin-top:14px"><div class="mute small" style="margin-top:8px">Suggerimento: inizia con «${esc(it.en.slice(0,1))}»</div>`;
+  B.innerHTML=h;const I=$("#inp");setTimeout(()=>I.focus(),50);foot(`<button class="btn" id="ck">Controlla</button>`);
+  const go=()=>{if(SES.answered)return;const a=norm(I.value),t=norm(it.en);if(!a)return;let ok=a===t||us(a)===us(t)||it.en.split("/").some(x=>norm(x)===a);let near=false;if(!ok&&t.length>=6&&lev(a,t)<=1){ok=true;near=true;}
+   I.disabled=true;answer(ok,(near?"Quasi perfetto: ":"")+it.en);speak(it.en);};
+  $("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}
+ else if(s.t==="arrange"){const it=s.item,w=it.en.split(" ");s.sh=s.sh||shuffle(w.map((x,i)=>({x,i})));SES.built=[];
+  h=`<div class="q">Metti in ordine</div><div style="font-size:19px">${esc(it.it)}</div><div class="ans" id="ans"></div><div id="toks">${s.sh.map((o,k)=>`<button class="tok" data-k="${k}">${esc(o.x)}</button>`).join("")}</div>`;B.innerHTML=h;
+  const draw=()=>{$("#ans").innerHTML=SES.built.map((k,j)=>`<button class="tok" data-b="${j}">${esc(s.sh[k].x)}</button>`).join("");$$("[data-k]").forEach(b=>b.classList.toggle("used",SES.built.includes(+b.dataset.k)));
+   $$("[data-b]").forEach(b=>b.onclick=()=>{if(SES.answered)return;SES.built.splice(+b.dataset.b,1);draw();});$("#ck").disabled=SES.built.length!==w.length;};
+  $$("[data-k]").forEach(b=>b.onclick=()=>{if(SES.answered)return;SES.built.push(+b.dataset.k);draw();});
+  foot(`<button class="btn" id="ck" disabled>Controlla</button>`);draw();
+  $("#ck").onclick=()=>{const a=SES.built.map(k=>s.sh[k].x).join(" ");const ok=norm(a)===norm(it.en);answer(ok,it.en);speak(it.en);};}
+ else if(s.t==="gap"){const it=s.item,w=it.en.split(" ");if(s.gi==null){const cand=w.map((x,i)=>[x.replace(/[^A-Za-z'’-]/g,""),i]).filter(c=>c[0].length>=3);const c=cand.length?pick(cand):[w[0],0];s.gi=c[1];s.ans=c[0];
+   const others=shuffle(ALL.filter(x=>x.kind==="s"&&x.key!==it.key).flatMap(x=>x.en.split(" ")).map(x=>x.replace(/[^A-Za-z'’-]/g,"")).filter(x=>x.length>=3&&x.toLowerCase()!==s.ans.toLowerCase()));
+   s.o=shuffle([s.ans].concat([...new Set(others)].slice(0,3)));}
+  const shown=w.map((x,i)=>i===s.gi?x.replace(s.ans,"_____"):x).join(" ");
+  h=`<div class="q">Completa la frase</div><div class="big" style="font-size:22px">${esc(shown)}</div><div class="mute">${esc(it.it)}</div><div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;B.innerHTML=h;
+  $$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+  foot(`<button class="btn" id="ck" disabled>Controlla</button>`);$("#ck").onclick=()=>{const ok=s.o[SES.sel]===s.ans;$$("[data-o]").forEach((b,i)=>{if(s.o[i]===s.ans)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});answer(ok,it.en);speak(it.en);};}
+ else if(s.t==="match"){const L=shuffle(s.items),R=shuffle(s.items);SES.m={l:null,done:0,err:0};
+  h=`<div class="q">Abbina le coppie</div><div class="mt">${L.map((it,i)=>`<button class="opt" data-ml="${esc(it.key)}">${esc(it.en)}</button><button class="opt" data-mr="${esc(R[i].key)}">${esc(R[i].it)}</button>`).join("")}</div>`;B.innerHTML=h;foot(`<div class="mute small" style="text-align:center">Tocca una parola inglese e poi la sua traduzione</div>`);
+  $$("[data-ml]").forEach(b=>b.onclick=()=>{if(b.disabled)return;$$("[data-ml]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.m.l=b.dataset.ml;speak(ITEMS[b.dataset.ml].en);});
+  $$("[data-mr]").forEach(b=>b.onclick=()=>{if(b.disabled||!SES.m.l)return;const l=$$("[data-ml]").find(x=>x.dataset.ml===SES.m.l);
+   if(b.dataset.mr===SES.m.l){b.classList.add("ok");l.classList.add("ok");b.disabled=l.disabled=true;l.classList.remove("sel");SES.m.done++;SES.m.l=null;
+    if(SES.m.done===s.items.length){const ok=SES.m.err<=1;SES.tot++;if(ok){SES.ok++;SES.xp+=10;}s.items.forEach(it=>grade(it,ok));foot(`<button class="btn" id="nx">Avanti</button>`);$("#nx").onclick=next;}}
+   else{SES.m.err++;b.classList.add("no");setTimeout(()=>b.classList.remove("no"),500);}});}
+ else if(s.t==="verb"){const v=s.v,lab=s.f==="past"?"il passato (past simple)":"il participio passato",target=v[s.f];
+  h=`<div class="q">Scrivi ${lab} di</div><div class="big">${esc(v.base)}</div><div class="mute">${esc(v.it)}</div>`;
+  if(s.mc){s.o=s.o||shuffle([target].concat(shuffle(VERBS.filter(x=>x.base!==v.base)).slice(0,3).map(x=>x[s.f])));h+=`<div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;}
+  else h+=`<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Scrivi qui…" style="margin-top:14px">`;
+  B.innerHTML=h;foot(`<button class="btn" id="ck" ${s.mc?"disabled":""}>Controlla</button>`);
+  const fin=a=>{const okv=target.split("/").map(x=>norm(x.replace(/\(.*?\)/g,""))).concat((target.match(/\((.*?)\)/)||[]).slice(1).map(norm));const ok=okv.includes(norm(a));answer(ok,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);return ok;};
+  if(s.mc){$$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+   $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
+  else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
+ B.scrollTop=0;bindSay(B);}
+function answer(ok,sol){SES.answered=true;const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
+ if(s.item&&!s.nograde)grade(s.item,ok);if(!ok&&!s.noretry&&!s.retried)SES.steps.push(Object.assign({},s,{retried:true,o:null,sh:null,gi:null}));
+ foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Giusto!":"Non proprio."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"pine":""}" id="nx">Continua</button>`);$("#nx").onclick=next;$("#nx").focus();}
+function next(){SES.i++;renderStep();}
+function finish(){const acc=SES.tot?SES.ok/SES.tot:1,o=SES.opts;let bonus=0;
+ if(o.key){const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;if(!o.test||acc>=.6){S.done[o.key]=Math.max(S.done[o.key]||0,1+stars);bonus=o.bonus||0;}}
+ addXP(SES.xp+bonus);const tot=SES.xp+bonus;flush();
+ $("#sesBar").style.width="100%";$("#sesN").textContent="";
+ $("#sesBody").innerHTML=`<div style="text-align:center;padding-top:30px">${ring(acc,Math.round(acc*100)+"%",120)}<h2 style="margin-top:16px">${acc>=.9?"Excellent!":acc>=.7?"Great job!":"Keep going!"}</h2><div class="mute">${esc(o.title||"")}</div><div style="font-size:22px;font-weight:800;margin-top:14px">+${tot} XP</div>${o.test&&acc<.6?`<div class="mute small" style="margin-top:8px">Serve almeno il 60% per superare la prova.</div>`:""}</div>`;
+ foot(`<button class="btn" id="nx">Fine</button>`);$("#nx").onclick=endSession;save();}
+function bindSay(root){(root||document).querySelectorAll("[data-say]").forEach(b=>{if(b.dataset.bs)return;b.dataset.bs=1;b.addEventListener("click",e=>{e.stopPropagation();speak(b.dataset.say);});});}
+
+/* ================= viste ================= */
+let TAB="learn",PHC=Object.keys(PHRASES)[0],VF="rec",VQ="",FQ="";
+const TABS=[["learn","Impara"],["plan","Piano"],["rev","Ripassa"],["phr","Frasi"],["verb","Verbi"],["find","Cerca"],["me","Profilo"]];
+$("#tabs").innerHTML=TABS.map(([k,n])=>`<button class="tab" data-tab="${k}">${svg(k)}<span>${n}</span></button>`).join("");
+$$("[data-tab]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;if(location.hash!=="#"+TAB)history.replaceState(null,"","#"+TAB);render();window.scrollTo(0,0);});
+if(/^#(learn|plan|rev|phr|verb|find|me)$/.test(location.hash))TAB=location.hash.slice(1);
+function render(){$("#pStreak").textContent=streakNow()+(streakNow()===1?" giorno":" giorni");$("#pXp").textContent=(S.total||0)+" XP";
+ $$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
+ ({learn:vLearn,plan:vPlan,rev:vRev,phr:vPhr,verb:vVerb,find:vFind,me:vMe})[TAB]();bindSay($("#view"));}
+function addBtn(k){const on=!!S.srs[k];return `<button class="ib ${on?"on":""}" data-add="${esc(k)}" aria-label="${on?"Già nello studio":"Aggiungi allo studio"}">${svg(on?"check":"plus")}</button>`;}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-add]");if(!b)return;e.stopPropagation();const k=b.dataset.add;
+ if(addToStudy(k)){b.classList.add("on");b.innerHTML=svg("check");toast("Aggiunto allo studio: lo trovi nel ripasso");}else toast("Già nello studio");},true);
+function itemRow(it,extra){return `<div class="row"><button class="ib" data-say="${esc(it.en)}" aria-label="Ascolta">${svg("spk")}</button><div class="t" data-say="${esc(it.en)}"><b>${esc(it.en)}</b><span class="mute small">${esc(it.it)}${extra?" · "+extra:""}</span></div>${addBtn(it.key)}</div>`;}
+
+function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched();
+ let lv=S.pathLv&&LVS.includes(S.pathLv)?S.pathLv:o.curLv;const us=LV[lv]||[],g=o.plan?o.inPlan[lv]:null;
+ let h=`<div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening"}, eh!</div><div class="mh2">${streakNow()?streakNow()+" giorni di fila · continua così":"Comincia oggi la tua serie"}</div></div><svg viewBox="0 0 40 20" class="mhflag" aria-hidden="true"><rect width="40" height="20" fill="#fff"/><rect width="10" height="20" fill="#d52b1e"/><rect x="30" width="10" height="20" fill="#d52b1e"/><path transform="translate(14.1 2.2) scale(.49)" fill="#d52b1e" d="M12 2l1.6 3.6 2.4-1-.6 4 3-2.2.4 2.8 2.7.3-2.2 3 1.2.9-4.9 1.6.4 1.5-3.6-.5V21h-1v-4.9l-3.6.5.4-1.5L3.5 13.5l1.2-.9-2.2-3 2.7-.3.4-2.8 3 2.2-.6-4 2.4 1z"/></svg></div>
+ <div class="card hero">${ring(x/S.goal,Math.min(x,999))}<div style="flex:1"><h2 style="margin:0 0 4px;font-size:19px">${x>=S.goal?"Obiettivo di oggi raggiunto!":"Obiettivo di oggi: "+S.goal+" XP"}</h2><div class="mute small">${x>=S.goal?"Ottimo. Un ripasso in più non fa mai male.":"Ti mancano "+(S.goal-x)+" XP: circa "+Math.max(1,Math.ceil((S.goal-x)/10))+" esercizi."}</div></div></div>
+ <div class="grid3"><button class="btn sec" id="goQ">2 minuti</button><button class="btn sec" id="goR">Ripasso${due?" · "+due:""}</button><button class="btn" id="goN">Continua</button></div>
+ ${nu?`<div class="mute small" style="margin:8px 4px 0">Prossima unità: <b>${esc(nu.lv)} · ${esc(nu.title)}</b></div>`:""}`;
+ const title=o.plan&&g?(o.done?"Il tuo percorso · piano concluso":`Il tuo percorso · settimana ${Math.min(o.wk,o.C.W)} di ${o.C.W}`):`Il tuo percorso · ${lv}`;
+ const plTxt=o.plan?`${PL_LV[o.P.s]} → ${PL_LV[o.P.t]} in ${o.P.m} mesi`:"";
+ const sub=o.plan&&g?`Piano: <b>${plTxt}</b>. ${lv} va dalla settimana ${g.w0} alla ${g.w1}: ${us.length} unità.`:o.plan?`${lv} non fa parte del tuo piano (<b>${plTxt}</b>): puoi comunque fare queste lezioni al tuo ritmo.`:`Imposta il piano: le unità verranno distribuite nelle settimane fino al livello che vuoi raggiungere.`;
+ h+=`<h2>${title}</h2><div class="card"><label class="f" for="lvSel" style="margin-top:0">Livello</label><select id="lvSel">${LVS.map(l=>`<option value="${l}" ${l===lv?"selected":""}>${l} · ${LVN[l]}${l===o.curLv?" · adesso":o.inPlan[l]?" · nel piano":""}</option>`).join("")}</select>
+  <div class="mute small" style="margin-top:10px">${sub}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${S.pathLv&&S.pathLv!==o.curLv?`<button class="btn ghost auto" id="lvBack">Torna a ${o.curLv}</button>`:""}<button class="btn ghost auto" id="lvPlan">${o.plan?"Modifica il piano":"Imposta il piano"}</button></div></div>`;
+ us.forEach((u,k)=>{const p=unitProgress(u),w=o.plan&&o.map[u.id]!=null?o.map[u.id]:null,now=o.plan&&w===o.wk,late=o.plan&&g&&w<o.wk&&anyLeft(u);
+  const names=u.review?["Parole","Frasi","Prova finale"]:["Parole","Frasi e dialogo","Grammatica"],ic=u.review?["↻","“”","★"]:["Aa","“”","§"];
+  h+=`<div class="card unit ${now?"now":""}"><div class="head">${ring(p,Math.round(p*100)+"%")}<div style="flex:1"><div>${now?'<span class="badge">Questa settimana</span> ':late?'<span class="badge">Da recuperare</span> ':""}<span class="mute tiny">${w?`Settimana ${w} · ${weekRange(o.P,w)}`:`Unità ${k+1}`}</span></div><h3>${esc(u.title)}</h3><div class="mute small">${esc(u.sub)}</div></div></div>
+  <div class="lessons">${names.map((n,i)=>{const d=S.done[u.id+":"+i];return `<button class="lesson ${d?"done":""}" data-u="${u.id}" data-l="${i}"><span class="ic">${d?"✓":ic[i]}</span>${n}${d>1?`<span class="tiny">${"★".repeat(Math.min(3,d-1))}</span>`:""}</button>`;}).join("")}</div></div>`;});
+ $("#view").innerHTML=h;
+ $("#goQ").onclick=startQuick;$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Hai completato tutto il percorso!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
+ $("#lvSel").onchange=e=>{S.pathLv=e.target.value===o.curLv?null:e.target.value;save();render();};
+ const bk=$("#lvBack");if(bk)bk.onclick=()=>{S.pathLv=null;save();render();};$("#lvPlan").onclick=()=>{TAB="plan";render();window.scrollTo(0,0);};
+ $$(".lesson").forEach(b=>b.onclick=()=>openLesson(UBY[b.dataset.u],+b.dataset.l));}
+
+/* ---------- Piano ---------- */
+const PL_TASKS={
+ A:["Ascolta 3 volte un audio lento (VOA Learning English o CBC Kids News) prima senza e poi con il testo","Parla in inglese per 20 minuti (tandem, insegnante o chiamata con un amico)","Scrivi 5 frasi sulla tua giornata e leggile ad alta voce","Etichetta 10 oggetti di casa o del reparto in inglese e ripetili"],
+ B:["Guarda un episodio di una serie canadese (Kim's Convenience, Schitt's Creek) con i sottotitoli in inglese","Leggi un articolo della CBC e riassumilo a voce in un minuto","Registrati mentre presenti un paziente in 2 minuti, poi riascoltati","Fai una chiacchierata di 30 minuti solo in inglese"],
+ C:["Leggi un articolo scientifico in inglese e scrivine l'abstract in 5 righe","Ascolta un episodio di un podcast CBC (The Current, Ideas) senza testo","Simula un colloquio di lavoro o una consegna SBAR con qualcuno","Scrivi una e-mail formale e falla correggere"]};
+function weekDays(P,wk){const out=[],d0=new Date(P.start+"T12:00:00");d0.setDate(d0.getDate()+(wk-1)*7);for(let i=0;i<7;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);const k=dkey(d);if(k<=today())out.push(k);}return out;}
+const minutes=k=>Math.max(((S.act||{})[k]||{ms:0}).ms/60000,((S.xp||{})[k]||0)*2/60);
+function zcheck(){if(learned().length&&!dueKeys().length){const a=act(today());if(!a.z){a.z=1;return true;}}return false;}
+function vPlan(){const P=S.plan,o=sched();let h=`<h2>Il tuo piano</h2>`;
+ if(!o.plan||S.editPlan){const sOpts=PL_LV.slice(0,6).map((l,i)=>`<option value="${i}" ${i===P.s?"selected":""}>${l}</option>`).join(""),tOpts=PL_LV.slice(1).map((l,i)=>`<option value="${i+1}" ${i+1===P.t?"selected":""}>${l}</option>`).join("");
+  h+=`<div class="card"><div class="mute small">Scegli da dove parti, dove vuoi arrivare e in quanto tempo: il percorso della scheda Impara si adatta da solo.</div>
+  <div class="grid2"><div><label class="f" for="pS">Livello attuale</label><select id="pS">${sOpts}</select></div><div><label class="f" for="pT">Obiettivo</label><select id="pT">${tOpts}</select></div></div>
+  <div class="grid2"><div><label class="f" for="pM">Mesi</label><input type="number" id="pM" min="1" max="36" value="${P.m}"></div><div><label class="f" for="pD">Inizio</label><input type="date" id="pD" value="${P.start||today()}"></div></div>
+  <div id="pPrev" class="mute small" style="margin:12px 0"></div><button class="btn" id="pGo">${o.plan?"Salva il piano":"Avvia il piano"}</button>${o.plan?`<button class="btn ghost" id="pCancel" style="margin-top:8px">Annulla</button>`:""}</div>`;
+  $("#view").innerHTML=h;
+  const prev=()=>{const s=+$("#pS").value,t=+$("#pT").value,m=Math.max(1,Math.min(36,+$("#pM").value||1));if(t<=s){$("#pPrev").innerHTML=`<span style="color:var(--bad)">L'obiettivo deve essere più alto del livello attuale.</span>`;$("#pGo").disabled=true;return;}
+   const C=plCalc({s,t,m});$("#pGo").disabled=false;$("#pPrev").innerHTML=`Circa <b>${C.hw.toFixed(1).replace(".",",")} ore a settimana</b> per ${C.W} settimane · <b style="color:${C.v[1]}">${C.v[0]}</b><br>Ore indicative per livello: A1 100, A2 150, B1 200, B2 250, C1 300, C2 300 (app + ascolto + conversazione + lettura).`;};
+  ["pS","pT","pM"].forEach(id=>$("#"+id).oninput=prev);prev();
+  $("#pGo").onclick=()=>{const s=+$("#pS").value,t=+$("#pT").value;if(t<=s)return;S.plan={s,t,m:Math.max(1,Math.min(36,+$("#pM").value||1)),start:$("#pD").value||today(),ticks:(o.plan?P.ticks:{})||{}};S.pathLv=null;S.editPlan=false;save();toast("Piano salvato: il percorso è stato aggiornato");render();};
+  const c=$("#pCancel");if(c)c.onclick=()=>{S.editPlan=false;render();};return;}
+ const C=o.C,wk=Math.min(o.wk,C.W),cur=C.segs.find(g=>wk>=g.w0&&wk<=g.w1)||C.segs[0],cols=["#d52b1e","#9e1b12","#e8574c","#6e140d","#f08a80","#4a0d08"];
+ h+=`<div class="card"><b>${PL_LV[P.s]} → ${PL_LV[P.t]} in ${P.m} mesi</b><div class="mute small">Dal ${wDate(P,1)} al ${wDate(P,C.W,true)} · ${C.hw.toFixed(1).replace(".",",")} ore a settimana · <span style="color:${C.v[1]};font-weight:700">${C.v[0]}</span></div>
+  <div class="seg">${C.segs.map((g,i)=>`<div style="flex:${g.w1-g.w0+1};background:${cols[i%cols.length]}">${g.lv}</div>`).join("")}</div>
+  <div class="bar"><i style="width:${Math.min(100,wk/C.W*100)}%"></i></div><div class="mute small" style="margin-top:6px">${o.done?"Piano concluso: complimenti!":`Settimana ${wk} di ${C.W} · fase ${cur.lv} (settimane ${cur.w0}–${cur.w1})`}</div>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="pEdit">Modifica</button><button class="btn ghost" id="pLearn">Vai al percorso</button></div></div>`;
+ if(zcheck())save();
+ const days=weekDays(P,wk),tm=days.reduce((s,k)=>s+minutes(k),0),share=cur.lv<"B1"?.3:cur.lv<"C1"?.25:.2,need=Math.max(2,Math.round(Math.min(C.hw,15)*share*60/15));
+ const zd=days.filter(k=>(S.act||{})[k]&&S.act[k].z).length,wu=(LV[cur.lv]||[]).filter(u=>o.map[u.id]===wk),wd=wu.filter(u=>!anyLeft(u)).length;
+ const auto=[[`${need} × sessione nell'app da 15 minuti`,Math.floor(tm/15),need,Math.round(tm)+" min questa settimana"],["Ripasso azzerato almeno 5 giorni su 7",zd,5,""]];
+ if(wu.length)auto.unshift([`Unità della settimana: ${wu.map(u=>u.title).join(", ")}`,wd,wu.length,""]);
+ const man=PL_TASKS[cur.lv<"B1"?"A":cur.lv<"C1"?"B":"C"],tk=P.ticks[wk]||(P.ticks[wk]=[]);
+ const done=auto.filter(a=>a[1]>=a[2]).length+man.filter((m,i)=>tk[i]).length;
+ h+=`<h2>Obiettivi della settimana ${wk}</h2><div class="card"><div class="mute small" style="margin-bottom:6px">Fatti: <b>${done} su ${auto.length+man.length}</b>. Quelli fatti nell'app si spuntano da soli.</div>
+  ${auto.map(a=>`<div class="ck"><input type="checkbox" disabled ${a[1]>=a[2]?"checked":""} aria-label="automatico"><div style="flex:1"><div>${esc(a[0])}</div><div class="mute tiny">Si aggiorna da solo · ${Math.min(a[1],a[2])}/${a[2]}${a[3]?" · "+a[3]:""}</div><div class="bar" style="margin-top:6px;height:6px"><i style="width:${Math.min(100,a[1]/a[2]*100)}%;background:var(--pine)"></i></div></div></div>`).join("")}
+  ${man.map((m,i)=>`<label class="ck"><input type="checkbox" data-tk="${i}" ${tk[i]?"checked":""}><span>${esc(m)}</span></label>`).join("")}</div>
+  <h2>Le fasi del piano</h2><div class="card">${C.segs.map(g=>`<div class="row"><div class="t"><b>${g.lv} · ${LVN[g.lv]}</b><span class="mute small">Settimane ${g.w0}–${g.w1} · ${wDate(P,g.w0)} → ${wDate(P,g.w1,true)} · ${(LV[g.lv]||[]).length} unità</span></div></div>`).join("")}</div>`;
+ $("#view").innerHTML=h;
+ $("#pEdit").onclick=()=>{S.editPlan=true;render();};$("#pLearn").onclick=()=>{TAB="learn";render();};
+ $$("[data-tk]").forEach(c=>c.onchange=()=>{tk[+c.dataset.tk]=c.checked?1:0;save();render();});}
+
+/* ---------- Ripassa ---------- */
+function vRev(){const L=learned(),due=dueKeys().length,box=b=>L.filter(k=>S.srs[k].b>=b[0]&&S.srs[k].b<=b[1]).length;
+ const weak=L.filter(k=>S.srs[k].b<=1).slice(0,8).map(k=>ITEMS[k]);
+ $("#view").innerHTML=`<h2>Ripasso</h2><div class="card hero">${ring(L.length?1-due/L.length:1,due)}<div style="flex:1"><b>${due?due+" voci da ripassare":"Niente in scadenza"}</b><div class="mute small">Il ripasso a intervalli fa tornare ogni parola proprio quando stai per dimenticarla.</div></div></div>
+ <button class="btn" id="rGo">${due?"Ripassa ora ("+Math.min(due,20)+")":"Allenati comunque"}</button>
+ <div class="grid2" style="margin-top:10px"><button class="btn sec" id="rQ">2 minuti</button><button class="btn sec" id="rV">Verbi irregolari</button></div>
+ <h2>I tuoi progressi</h2><div class="card"><div class="grid3" style="text-align:center"><div><div class="big" style="font-size:24px">${box([0,1])}</div><div class="mute tiny">da consolidare</div></div><div><div class="big" style="font-size:24px">${box([2,4])}</div><div class="mute tiny">in corso</div></div><div><div class="big" style="font-size:24px;color:var(--pine)">${box([5,8])}</div><div class="mute tiny">acquisite</div></div></div></div>
+ ${weak.length?`<h2>Da rinforzare</h2><div class="card">${weak.map(it=>itemRow(it)).join("")}</div>`:""}`;
+ $("#rGo").onclick=startReview;$("#rQ").onclick=startQuick;$("#rV").onclick=()=>startVerbs(recVerbs().slice(0,12));}
+
+/* ---------- Frasi ---------- */
+function vPhr(){const list=PHRASES[PHC].map(s=>ITEMS["s:"+s.split("|")[0]]);
+ $("#view").innerHTML=`<h2>Frasi utili</h2><div class="chips">${Object.keys(PHRASES).map(c=>`<button class="chip ${c===PHC?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+ <div class="card">${list.map(it=>itemRow(it)).join("")}</div><button class="btn sec" id="phAll">Aggiungi tutta la categoria allo studio</button>`;
+ $$("[data-c]").forEach(b=>b.onclick=()=>{PHC=b.dataset.c;render();});
+ $("#phAll").onclick=()=>{let n=0;list.forEach(it=>{if(!S.srs[it.key]){S.srs[it.key]={b:0,d:Date.now()};n++;}});save();toast(n?n+" frasi aggiunte allo studio":"Sono già tutte nello studio");render();};}
+
+/* ---------- Verbi ---------- */
+const recVerbs=()=>VERBS.filter(v=>!mastered("v:"+v.base)).slice(0,30);
+function verbDetail(v){const k="v:"+v.base,on=!!S.srs[k];
+ modal(`<div class="mute small">Verbo irregolare</div><h2 style="margin:2px 0 4px">${esc(v.base)}</h2><div class="mute">${esc(v.it)}</div>
+ <div class="card" style="margin-top:12px">${[["Base",v.base],["Past simple",v.past],["Participio passato",v.pp],["3ª persona",v.base==="be"?"is":v.base==="have"?"has":/(s|sh|ch|x|o)$/.test(v.base)?v.base+"es":/[^aeiou]y$/.test(v.base)?v.base.slice(0,-1)+"ies":v.base+"s"],["-ing",v.base==="be"?"being":v.base==="lie"?"lying":v.base.endsWith("ie")?v.base.slice(0,-2)+"ying":/[^e]e$/.test(v.base)&&v.base!=="see"?v.base.slice(0,-1)+"ing":/^(run|swim|sit|cut|put|get|let|set|begin|forget|hit|shut|dig|win|quit|spit|split|upset)$/.test(v.base)?v.base+v.base.slice(-1)+"ing":v.base+"ing"]].map(([a,b])=>`<div class="row"><div class="t" data-say="${esc(b)}"><span class="mute small">${a}</span><b>${esc(b)}</b></div><button class="ib" data-say="${esc(b)}" aria-label="Ascolta">${svg("spk")}</button></div>`).join("")}</div>
+ <div class="card"><b>${esc(v.ex)}</b> <span class="mute small">${esc(v.exIt)}</span></div>
+ <div class="grid2"><button class="btn ${on?"ghost":""}" id="vdA">${on?"✓ Nello studio":"Aggiungi allo studio"}</button><button class="btn sec" id="vdT">Allena</button></div><button class="btn ghost" id="vdX" style="margin-top:8px">Chiudi</button>`);
+ bindSay($("#sheet"));$("#vdA").onclick=()=>{if(addToStudy(k)){toast("Aggiunto allo studio");$("#vdA").textContent="✓ Nello studio";$("#vdA").className="btn ghost";render();}};
+ $("#vdT").onclick=()=>{closeModal();startSession([0,1,2,3].map(()=>verbStep(v)),{title:"Verbo "+v.base});};$("#vdX").onclick=closeModal;}
+function vVerb(){const q=fold(VQ.trim());let list,h="";
+ const F=[["rec","Consigliati"],["all","Tutti gli irregolari"],["phr","Phrasal verbs"],["mine","Nel mio studio"]];
+ if(VF==="phr"){list=PHV.filter(it=>!q||fold(it.en).includes(q)||fold(it.it).includes(q));}
+ else{list=VF==="rec"?recVerbs():VF==="mine"?VERBS.filter(v=>S.srs["v:"+v.base]):VERBS.slice().sort((a,b)=>a.base.localeCompare(b.base));if(q)list=VERBS.filter(v=>fold(v.base+" "+v.past+" "+v.pp).includes(q)||fold(v.it).includes(q));}
+ h=`<h2>Verbi</h2><input type="search" id="vq" placeholder="Cerca un verbo (inglese o italiano)" value="${esc(VQ)}"><div class="chips" style="margin-top:10px">${F.map(([k,n])=>`<button class="chip ${VF===k?"on":""}" data-f="${k}">${n}${k==="mine"?" ("+VERBS.filter(v=>S.srs["v:"+v.base]).length+")":""}</button>`).join("")}</div>`;
+ if(VF==="rec"&&!q){const m=VERBS.filter(v=>mastered("v:"+v.base)).length,toAdd=list.filter(v=>!S.srs["v:"+v.base]).slice(0,10);
+  h+=`<div class="card"><b>I verbi più importanti per te</b><div class="mute small" style="margin:4px 0 10px">I 30 verbi irregolari più usati che non padroneggi ancora, dal più frequente. Quando uno arriva al livello 5 nel ripasso esce da qui e sale il successivo.${m?" Già padroneggiati: <b>"+m+"</b>.":""}</div><div class="grid2">${toAdd.length?`<button class="btn" id="vAdd">Aggiungi i primi ${toAdd.length}</button>`:`<button class="btn" id="vRev">Ripassa</button>`}<button class="btn sec" id="vTr">Allena</button></div></div>`;
+  setTimeout(()=>{const a=$("#vAdd");if(a)a.onclick=()=>{toAdd.forEach(v=>{if(!S.srs["v:"+v.base])S.srs["v:"+v.base]={b:0,d:Date.now()};});save();toast(toAdd.length+" verbi aggiunti allo studio");render();};const r=$("#vRev");if(r)r.onclick=startReview;$("#vTr").onclick=()=>startVerbs(list.slice(0,12));},0);}
+ if(VF==="mine"&&!q)h+=list.length?`<button class="btn" id="vMine" style="margin-bottom:12px">Allena i miei verbi (${list.length})</button>`:`<div class="empty">Non hai ancora verbi nel tuo studio.<br>Tocca il <b>+</b> accanto a un verbo per aggiungerlo.</div>`;
+ h+=`<div class="card">${VF==="phr"?list.map(it=>itemRow(it,esc(it.ex))).join(""):list.map((v,i)=>{const k="v:"+v.base,r=S.srs[k];return `<div class="row"><button class="ib" data-say="${esc(v.base+", "+v.past+", "+v.pp)}" aria-label="Ascolta">${svg("spk")}</button><div class="t" data-vd="${esc(v.base)}"><b>${VF==="rec"&&!q?`<span class="mute">${i+1}.</span> `:""}${esc(v.base)} – ${esc(v.past)} – ${esc(v.pp)}</b><span class="mute small">${esc(v.it)}${r?` · <span class="badge p">livello ${Math.min(r.b,5)}/5</span>`:""}</span></div>${addBtn(k)}</div>`;}).join("")||'<div class="empty">Nessun risultato</div>'}</div>`;
+ $("#view").innerHTML=h;
+ const I=$("#vq");I.oninput=()=>{VQ=I.value;clearTimeout(vVerb.h);vVerb.h=setTimeout(()=>{render();const J=$("#vq");J.focus();J.setSelectionRange(J.value.length,J.value.length);},250);};
+ $$("[data-f]").forEach(b=>b.onclick=()=>{VF=b.dataset.f;render();});$$("[data-vd]").forEach(b=>b.onclick=()=>verbDetail(VBY[b.dataset.vd]));
+ const mn=$("#vMine");if(mn)mn.onclick=()=>startVerbs(list);}
+
+/* ---------- Cerca ---------- */
+function vFind(){const q=fold(FQ.trim());let res=[];
+ if(q.length>=2){res=ALL.filter(it=>fold(it.en).includes(q)||fold(it.it).includes(q)).sort((a,b)=>{const sa=fold(a.en).startsWith(q)||fold(a.it).startsWith(q)?0:1,sb=fold(b.en).startsWith(q)||fold(b.it).startsWith(q)?0:1;return sa-sb||a.en.length-b.en.length;}).slice(0,60);}
+ const lab=it=>it.kind==="v"?"verbo · "+it.verb.past+" – "+it.verb.pp:it.phr?"phrasal verb":it.cat?"frase · "+it.cat:it.unit?(it.kind==="s"?"frase · ":"parola · ")+it.lv:"";
+ $("#view").innerHTML=`<h2>Cerca</h2><input type="search" id="fq" placeholder="Parola o frase, in inglese o in italiano" value="${esc(FQ)}"><div class="mute small" style="margin:8px 4px">Cerca tra ${ALL.length} parole, frasi e verbi dell'app. Tocca il + per aggiungerli allo studio.</div>
+ ${q.length>=2?`<div class="card">${res.map(it=>itemRow(it,esc(lab(it)))).join("")||'<div class="empty">Nessun risultato. Prova con un\'altra parola.</div>'}</div>`:""}`;
+ const I=$("#fq");I.oninput=()=>{FQ=I.value;clearTimeout(vFind.h);vFind.h=setTimeout(()=>{render();const J=$("#fq");J.focus();J.setSelectionRange(J.value.length,J.value.length);},250);};}
+
+/* ---------- Profilo ---------- */
+function vMe(){const L=learned(),m=L.filter(mastered).length,days=Object.keys(S.xp).length,v=bestVoice();
+ const vo=VOICES.slice().sort((a,b)=>(/CA/.test(b.lang)-/CA/.test(a.lang))||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+ $("#view").innerHTML=`<h2>Il tuo profilo</h2><div class="card"><div class="grid3" style="text-align:center"><div><div class="big" style="font-size:24px">${S.total||0}</div><div class="mute tiny">XP totali</div></div><div><div class="big" style="font-size:24px">${streakNow()}</div><div class="mute tiny">giorni di fila</div></div><div><div class="big" style="font-size:24px">${m}</div><div class="mute tiny">voci acquisite</div></div></div><div class="mute small" style="margin-top:10px;text-align:center">${L.length} voci nello studio · ${days} giorni di studio</div></div>
+ <div class="card"><label class="f" for="goal" style="margin-top:0">Obiettivo giornaliero</label><select id="goal">${[10,20,30,50,80].map(g=>`<option value="${g}" ${g===S.goal?"selected":""}>${g} XP · ${g<=10?"leggero":g<=30?"regolare":g<=50?"serio":"intenso"}</option>`).join("")}</select></div>
+ <h2>Voce e pronuncia</h2><div class="card"><label class="f" for="voice" style="margin-top:0">Voce inglese</label><select id="voice"><option value="">Automatica${v?" ("+esc(v.name)+" · "+esc(v.lang)+")":""}</option>${vo.map(x=>`<option value="${esc(x.name)}" ${x.name===S.set.voice?"selected":""}>${esc(x.name)} · ${esc(x.lang)}${/CA/.test(x.lang)?" · Canada":""}</option>`).join("")}</select>
+  <label class="f" for="rate">Velocità: <b id="rv">${(+S.set.rate).toFixed(2)}</b></label><input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${S.set.rate}" style="width:100%;accent-color:var(--red)">
+  <button class="btn sec" id="vTest" style="margin-top:10px">Prova la voce</button>
+  <div class="mute small" style="margin-top:10px">${VOICES.length?"":"Nessuna voce inglese trovata: su iPhone vai in Impostazioni → Accessibilità → Contenuto letto ad alta voce → Voci → Inglese. "}Per una pronuncia più naturale su iPhone scarica una voce «Avanzata» o «Premium» in Impostazioni → Accessibilità → Contenuto letto ad alta voce → Voci → Inglese; le voci canadesi, se il tuo iPhone le offre, compaiono come «Canada».</div></div>
+ <h2>Usarla su iPhone</h2><div class="card"><ol style="margin:0;padding-left:20px"><li>Apri questa pagina in <b>Safari</b>.</li><li>Tocca il pulsante <b>Condividi</b> (il quadrato con la freccia).</li><li>Scegli <b>Aggiungi a Home</b> e conferma: l'app compare con la sua icona.</li></ol><div class="mute small" style="margin-top:8px">Salvataggio: ${syncState==="account"?"<b style='color:var(--pine)'>progressi salvati nel tuo account</b>, li ritrovi su ogni dispositivo.":"progressi salvati su questo dispositivo. Accedi con l'account a cui è condivisa la pagina per salvarli online, e fai ogni tanto una copia qui sotto."}</div></div>
+ <h2>Copia di sicurezza</h2><div class="card"><div class="mute small">Copia il codice e conservalo (per esempio in Note). Per ripristinare incollalo qui e tocca Importa.</div><textarea id="bk" rows="3" style="margin-top:10px" placeholder="Incolla qui un codice di backup"></textarea><div class="grid2" style="margin-top:10px"><button class="btn sec" id="bkC">Copia il codice</button><button class="btn ghost" id="bkI">Importa</button></div></div>
+ <h2>Podcast e risorse</h2><div class="card">${RES.map(r=>`<div class="row"><div class="t"><b>${esc(r.t)} <span class="badge p">${esc(r.lv)}</span></b><span class="mute small">${esc(r.d)}</span></div>${r.l.map(x=>`<a class="btn ghost auto" href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join("")}</div>`).join("")}</div>
+ <h2>Azzera</h2><div class="card"><div class="mute small">Cancella tutti i progressi su questo dispositivo e nell'account.</div><button class="btn ghost" id="rst" style="margin-top:10px;color:var(--bad)">Azzera i progressi</button></div>`;
+ $("#goal").onchange=e=>{S.goal=+e.target.value;save();render();};
+ $("#voice").onchange=e=>{S.set.voice=e.target.value;save();speak("Hello! Welcome to Canada, eh?");};
+ $("#rate").oninput=e=>{S.set.rate=+e.target.value;$("#rv").textContent=S.set.rate.toFixed(2);};$("#rate").onchange=()=>save();
+ $("#vTest").onclick=()=>speak("Hi there! How's it going? Grab a double-double and let's get started.");
+ $("#bkC").onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$("#bk").value=code;try{await navigator.clipboard.writeText(code);toast("Codice copiato");}catch(e){$("#bk").select();toast("Codice pronto: selezionalo e copialo");}};
+ $("#bkI").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("#bk").value.trim()))));if(!o||typeof o!=="object"||!o.srs)throw 0;S=Object.assign(defState(),o);save();toast("Progressi importati");render();}catch(e){toast("Codice non valido");}};
+ $("#rst").onclick=()=>{const b=$("#rst");if(b.dataset.sure){S=defState();save();toast("Progressi azzerati");render();}else{b.dataset.sure=1;b.textContent="Tocca di nuovo per confermare";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Azzera i progressi";}},3000);}};}
+
+if(zcheck())save();
+render();
+window.__maple={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
+}
+
+</script>
+<script>try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}</script>
+</body>
+</html>
