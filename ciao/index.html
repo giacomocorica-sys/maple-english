@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ciao Italiano">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#008C45">
+<title>Ciao Italiano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* FLAG: green–white–red vertical bands of the Italian tricolore lead every surface.
+   VOICE: warm, light study companion for an Austrian learning Italian for life, travel and work in Italy.
+   IDEA: a sunny Italian notebook: white pages, basil-green bands, tomato-red accents.
+   PICTURE: the working app itself — today ring, path of units, exercise cards.
+   COLOUR and TYPE: flag green #008C45 dominant, white, flag red #CD212A support, ink; Figtree throughout.
+   LAYOUT: single column up to 680px, sticky bottom tab bar, full-screen exercise sheet. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbfb,#121214);--card:light-dark(#ffffff,#1d1d21);--ink:light-dark(#1c1c1f,#f1f1f3);--mute:light-dark(#6b6b72,#a3a3ab);
+--line:light-dark(#e6e5e1,#2e2e34);--red:light-dark(#008C45,#3fcf7f);--redsoft:light-dark(#e6f4ec,#12301f);--pine:light-dark(#CD212A,#ff7a80);
+--pinesoft:light-dark(#fdeceb,#3a1618);--flag:#008C45;--flag2:#CD212A;--onred:#fff;--ok:light-dark(#1f7a4d,#5ed39a);--bad:light-dark(#c62828,#ff7b7b);--sun:light-dark(#b7791f,#f2c14e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:#008C45;color:var(--onred);padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))}
+.top .in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.flagsvg{width:38px;height:19px;border-radius:3px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;flex:1}
+.pill{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.18);border-radius:99px;padding:5px 11px;font-weight:700;font-size:14px;white-space:nowrap}
+main{max-width:680px;margin:0 auto;padding:14px 14px calc(96px + env(safe-area-inset-bottom))}
+h2{font-size:20px;line-height:1.2;margin:22px 4px 10px;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.mute{color:var(--mute)}.small{font-size:14px}.tiny{font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:14px;border:0;background:var(--red);color:var(--onred);font-weight:700;cursor:pointer;width:100%;text-align:center}
+.btn.sec{background:var(--card);color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}.btn.pine{background:var(--pine);color:#fff}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.auto{width:auto}.btn:disabled{opacity:.45}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input[type=text],input[type=search],input[type=number],input[type=date],select,textarea{width:100%;font-size:16px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--redsoft);color:var(--red);vertical-align:2px}
+.badge.p{background:var(--pinesoft);color:var(--pine)}
+.icon{width:20px;height:20px;flex:none}
+.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.ib.on{background:var(--pinesoft);color:var(--pine);border-color:transparent}
+.row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1;cursor:pointer}.row b{display:block}
+.empty{text-align:center;color:var(--mute);padding:24px 10px}
+</style>
+<div class="top"><div class="in"><svg class="flagsvg" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg><h1>Ciao Italiano</h1><span class="pill" id="pStreak">0 Tage</span><span class="pill" id="pXp">0 XP</span></div></div>
+<div class="flagbar" aria-hidden="true"><i></i><b></b><u></u></div>
+<style>
+.flagbar{display:flex;height:7px}.flagbar i{flex:1;background:#008C45}.flagbar b{flex:1;background:#fff}.flagbar u{flex:1;background:#CD212A}
+.hero{display:flex;gap:16px;align-items:center}
+.maplehero{display:flex;align-items:center;gap:14px;margin:4px 2px 14px}.maplehero>div{flex:1}.mh1{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}.mh2{color:var(--mute);font-size:15px;margin-top:3px}
+.mhflag{width:84px;height:42px;border-radius:6px;flex:none;box-shadow:0 1px 0 var(--line),0 6px 16px rgba(0,140,69,.18)}
+.ring{position:relative;width:86px;height:86px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.unit{border-left:5px solid var(--line)}.unit.now{border-left-color:var(--flag);box-shadow:inset -5px 0 0 var(--flag2)}
+.unit .head{display:flex;gap:12px;align-items:center}.unit .ring{width:54px;height:54px}.unit .ring .v{font-size:13px}
+.unit h3{margin:2px 0 0;font-size:17px;line-height:1.25}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.lesson{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 4px;font-weight:600;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
+.lesson.done{background:var(--pinesoft);color:var(--pine);border-color:transparent}.lesson .ic{font-size:15px;font-weight:800}
+.ca{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--redsoft);font-size:15px}.ca b:first-child{color:var(--red)}.ca{border-left:4px solid var(--flag2)}
+.tip table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}.tip td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+.seg{display:flex;height:30px;border-radius:10px;overflow:hidden;margin:10px 0}.seg div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px}
+.ck{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.ck:first-of-type{border-top:0}
+.ck input{width:22px;height:22px;margin-top:2px;accent-color:var(--pine);flex:none}
+</style>
+<main id="view" aria-live="polite"><div class="card">Wird geladen…</div></main>
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tabs .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--mute);padding:6px 0;cursor:pointer;min-height:48px}
+.tab.on{color:var(--red)}.tab.on svg{filter:drop-shadow(0 2px 0 var(--redsoft))}.tab{position:relative}.tab.on::before{content:"";position:absolute;top:-6px;left:30%;right:30%;height:3px;border-radius:3px;background:linear-gradient(90deg,#008C45 33%,#fff 33% 66%,#CD212A 66%)}.tab svg{width:22px;height:22px}
+</style>
+<nav class="tabs" aria-label="Bereiche"><div class="in" id="tabs"></div></nav>
+<style>
+.ses{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}.ses.on{display:flex}
+.ses .hd{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.ses .hd .bar{flex:1}.ses .bd{flex:1;overflow-y:auto;padding:8px 16px 16px;max-width:680px;width:100%;margin:0 auto}
+.ses .ft{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
+.ses .ft .in{max-width:680px;margin:0 auto}
+.q{font-size:14px;color:var(--mute);font-weight:600;margin:6px 0 10px}
+.big{font-size:28px;font-weight:800;line-height:1.2;margin:4px 0 6px}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:13px 15px;margin-bottom:9px;font-size:17px;cursor:pointer;min-height:52px}
+.opt.sel{border-color:var(--ink)}.opt.ok{border-color:var(--ok);background:var(--pinesoft)}.opt.no{border-color:var(--bad)}
+.tok{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;margin:4px;font-size:17px;cursor:pointer;min-height:44px}
+.tok.used{opacity:.25;pointer-events:none}.ans{min-height:64px;border-bottom:2px solid var(--line);margin:12px 0;padding-bottom:6px}
+.fb{border-radius:12px;padding:12px 14px;margin-bottom:10px;font-weight:600}.fb.ok{background:var(--pinesoft);color:var(--ok)}.fb.no{background:var(--redsoft);color:var(--bad)}
+.play{width:84px;height:84px;border-radius:50%;border:0;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;margin:14px auto;cursor:pointer}
+.mt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mt .opt{margin:0;font-size:15px;text-align:center}
+.dl{padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;max-width:88%}.dl.me{margin-left:auto;background:var(--pinesoft);border-color:transparent}
+.dl .who{font-size:12px;font-weight:700;color:var(--mute)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:680px;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;display:none;max-width:90vw;text-align:center}
+</style>
+<div class="ses" id="ses" role="dialog" aria-modal="true"><div class="hd"><button class="ib" id="sesX" aria-label="Übung schließen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="sesBar" style="width:0"></i></div><span class="small mute" id="sesN"></span></div><div class="bd" id="sesBody"></div><div class="ft"><div class="in" id="sesFoot"></div></div></div>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* Ciao Italiano – Einheiten A1 und A2. Wörter "it|de|Beispiel|Übersetzung", Sätze "it|de", Dialog "wer|it|de" (Tu = du) */
+const LV={};
+LV.A1=[
+{id:"a1u1",title:"Ciao, piacere!",sub:"Begrüßen und vorstellen · das Verb essere",
+ words:["ciao|hallo / tschüss (informell)|Ciao, come stai?|Hallo, wie geht's?","buongiorno|guten Morgen / guten Tag","buonasera|guten Abend","arrivederci|auf Wiedersehen","grazie|danke|Grazie mille!|Vielen Dank!","prego|bitte (sehr) / gern geschehen","scusi|Entschuldigung (Sie)","per favore|bitte","piacere|freut mich|Piacere, sono Lena.|Freut mich, ich bin Lena.","come ti chiami?|wie heißt du?"],
+ sentences:["Mi chiamo Lena.|Ich heiße Lena.","Sono austriaca, di Vienna.|Ich bin Österreicherin, aus Wien.","Piacere di conoscerti.|Freut mich, dich kennenzulernen.","Come stai? – Bene, grazie.|Wie geht's dir? – Gut, danke.","E tu?|Und du?"],
+ dialogue:["Marco|Ciao! Io sono Marco. E tu, come ti chiami?|Hallo! Ich bin Marco. Und du, wie heißt du?","Tu|Ciao Marco, mi chiamo Lena. Piacere!|Hallo Marco, ich heiße Lena. Freut mich!","Marco|Piacere mio! Di dove sei?|Ganz meinerseits! Woher kommst du?","Tu|Sono di Vienna, ma adesso abito a Bergamo.|Ich bin aus Wien, aber jetzt wohne ich in Bergamo."],
+ tip:{title:"Das Verb essere (sein)",html:`<table><tr><td>io <b>sono</b></td><td>ich bin</td></tr><tr><td>tu <b>sei</b></td><td>du bist</td></tr><tr><td>lui / lei <b>è</b></td><td>er / sie ist</td></tr><tr><td>Lei <b>è</b></td><td>Sie sind (Höflichkeitsform)</td></tr><tr><td>noi <b>siamo</b></td><td>wir sind</td></tr><tr><td>voi <b>siete</b></td><td>ihr seid</td></tr><tr><td>loro <b>sono</b></td><td>sie sind</td></tr></table>
+ <p>Das Subjektpronomen wird meist weggelassen: <b>Sono</b> austriaca. (= Ich bin Österreicherin.)</p>
+ <div class="ca"><b>In Italien</b> sagt man «ciao» zum Begrüßen und zum Verabschieden – aber nur unter Freunden. Im Geschäft oder bei Fremden: «buongiorno» (bis ca. 16–17 Uhr), danach «buonasera».</div>`}},
+{id:"a1u2",title:"Numeri e prezzi",sub:"Zahlen, Preise und quanto costa?",
+ words:["uno, due, tre|eins, zwei, drei","dieci|zehn","venti|zwanzig","cento|hundert","euro|Euro|Sono cinque euro.|Das macht fünf Euro.","il conto|die Rechnung","quanto costa?|wie viel kostet das?","lo scontrino|der Kassenbon","il resto|das Wechselgeld","la carta|die Karte (Bankkarte)"],
+ sentences:["Quanto costa questo?|Wie viel kostet das?","Costa due euro e cinquanta.|Es kostet zwei Euro fünfzig.","Posso pagare con la carta?|Kann ich mit Karte zahlen?","Il conto, per favore.|Die Rechnung, bitte.","Tenga il resto.|Stimmt so."],
+ dialogue:["Barista|Sono tre euro e venti.|Das macht drei Euro zwanzig.","Tu|Posso pagare con la carta?|Kann ich mit Karte zahlen?","Barista|Certo. Ecco lo scontrino.|Natürlich. Hier ist der Kassenbon.","Tu|Grazie, buona giornata!|Danke, schönen Tag noch!"],
+ tip:{title:"Zahlen",html:`<table><tr><td>11 undici</td><td>12 dodici</td><td>13 tredici</td></tr><tr><td>16 sedici</td><td>17 diciassette</td><td>18 diciotto</td></tr><tr><td>20 venti</td><td>21 vent<b>uno</b></td><td>28 vent<b>otto</b></td></tr><tr><td>30 trenta</td><td>100 cento</td><td>1000 mille, 2000 due<b>mila</b></td></tr></table>
+ <p>Anders als im Deutschen: zuerst die Zehner, dann die Einer (ventitré = dreiundzwanzig). Bei uno und otto fällt der Vokal weg: ventuno, ventotto.</p>
+ <div class="ca"><b>In Italien</b> bezahlt man in der Bar oft zuerst an der Kassa und bringt den Bon zur Theke. Trinkgeld ist nicht Pflicht; im Restaurant steht oft ein «coperto» (Gedeck) von 1–3 € auf der Rechnung.</div>`}},
+{id:"a1u3",title:"Famiglia e lavoro",sub:"avere und Possessivpronomen",
+ words:["la madre|die Mutter","il padre|der Vater","il fratello|der Bruder","la sorella|die Schwester","il marito|der Ehemann","la moglie|die Ehefrau","il ragazzo / la ragazza|der Freund / die Freundin (Partner)","il lavoro|die Arbeit|Che lavoro fai?|Was arbeitest du?","l'ufficio|das Büro","studiare|studieren / lernen"],
+ sentences:["Ho un fratello e una sorella.|Ich habe einen Bruder und eine Schwester.","Mia madre è infermiera.|Meine Mutter ist Krankenpflegerin.","Il mio ragazzo è italiano.|Mein Freund ist Italiener.","Che lavoro fai?|Was arbeitest du?","Lavoro in un ufficio.|Ich arbeite in einem Büro."],
+ dialogue:["Giulia|Hai fratelli o sorelle?|Hast du Geschwister?","Tu|Sì, ho una sorella più piccola. Vive a Graz.|Ja, ich habe eine jüngere Schwester. Sie lebt in Graz.","Giulia|E che lavoro fai?|Und was arbeitest du?","Tu|Lavoro in un ufficio, ma studio per un nuovo lavoro.|Ich arbeite in einem Büro, aber ich lerne für einen neuen Beruf."],
+ tip:{title:"avere und mio, tuo …",html:`<table><tr><td>io <b>ho</b></td><td>noi <b>abbiamo</b></td></tr><tr><td>tu <b>hai</b></td><td>voi <b>avete</b></td></tr><tr><td>lui / lei <b>ha</b></td><td>loro <b>hanno</b></td></tr></table>
+ <p>Das h wird nie gesprochen: ho = «o».</p>
+ <p>Possessivpronomen stehen mit Artikel: <b>il mio</b> lavoro, <b>la mia</b> casa. Aber bei Familienmitgliedern im Singular <b>ohne</b> Artikel: <b>mia</b> madre, <b>mio</b> fratello (aber: <b>i miei</b> genitori).</p>`}},
+{id:"a1u4",title:"Al bar",sub:"Artikel und vorrei",
+ words:["il caffè|der Espresso|Un caffè, per favore.|Einen Espresso, bitte.","il cappuccino|der Cappuccino","il cornetto|das Croissant (Kipferl)","l'acqua|das Wasser","frizzante|mit Kohlensäure","naturale|still (Wasser)","il bicchiere|das Glas","lo spritz|der Spritz","al banco|an der Theke","vorrei|ich hätte gern / ich möchte"],
+ sentences:["Vorrei un cappuccino e un cornetto.|Ich hätte gern einen Cappuccino und ein Croissant.","Un bicchiere d'acqua naturale, per favore.|Ein Glas stilles Wasser, bitte.","Prendo un caffè al banco.|Ich nehme einen Espresso an der Theke.","Che cosa prendi?|Was nimmst du?","Per me uno spritz.|Für mich einen Spritz."],
+ dialogue:["Barista|Buongiorno! Cosa le preparo?|Guten Morgen! Was darf's sein?","Tu|Un cappuccino e un cornetto alla crema, per favore.|Einen Cappuccino und ein Croissant mit Vanillecreme, bitte.","Barista|Al banco o al tavolo?|An der Theke oder am Tisch?","Tu|Al banco, grazie.|An der Theke, danke."],
+ tip:{title:"Bestimmte Artikel",html:`<table><tr><td>m</td><td><b>il</b> caffè</td><td><b>lo</b> spritz, lo zucchero (vor s+Konsonant, z)</td><td><b>l'</b>amico</td></tr><tr><td>m Pl.</td><td><b>i</b> caffè</td><td><b>gli</b> spritz</td><td><b>gli</b> amici</td></tr><tr><td>f</td><td><b>la</b> pizza</td><td></td><td><b>l'</b>acqua</td></tr><tr><td>f Pl.</td><td><b>le</b> pizze</td><td></td><td><b>le</b> acque</td></tr></table>
+ <p>Unbestimmt: <b>un</b> caffè, <b>uno</b> spritz, <b>una</b> pizza, <b>un'</b>aranciata.</p>
+ <div class="ca"><b>In Italien</b> ist «un caffè» immer ein Espresso. Cappuccino trinkt man nur am Vormittag – nach dem Mittagessen bestellt man ihn eher nicht. Am Banco ist der Kaffee billiger als am Tisch.</div>`}},
+{id:"a1u5",title:"La mia giornata",sub:"Regelmäßige Verben im Präsens (-are, -ere, -ire)",
+ words:["svegliarsi|aufwachen","alzarsi|aufstehen","fare colazione|frühstücken","pranzare|zu Mittag essen","cenare|zu Abend essen","lavorare|arbeiten","dormire|schlafen","sempre|immer","spesso|oft","di solito|normalerweise"],
+ sentences:["Di solito mi alzo alle sette.|Normalerweise stehe ich um sieben auf.","Faccio colazione al bar.|Ich frühstücke in der Bar.","Pranziamo all'una.|Wir essen um eins zu Mittag.","La sera ceno tardi.|Abends esse ich spät.","Lavori anche il sabato?|Arbeitest du auch am Samstag?"],
+ dialogue:["Collega|A che ora cominci a lavorare?|Um wie viel Uhr fängst du an zu arbeiten?","Tu|Alle otto e mezza. Di solito mi alzo alle sette.|Um halb neun. Normalerweise stehe ich um sieben auf.","Collega|E a che ora ceni?|Und wann isst du zu Abend?","Tu|Verso le otto. In Austria ceniamo prima!|Gegen acht. In Österreich essen wir früher!"],
+ tip:{title:"Präsens: drei Gruppen",html:`<table><tr><td></td><td>parl<b>are</b></td><td>prend<b>ere</b></td><td>dorm<b>ire</b></td></tr><tr><td>io</td><td>parl<b>o</b></td><td>prend<b>o</b></td><td>dorm<b>o</b></td></tr><tr><td>tu</td><td>parl<b>i</b></td><td>prend<b>i</b></td><td>dorm<b>i</b></td></tr><tr><td>lui/lei</td><td>parl<b>a</b></td><td>prend<b>e</b></td><td>dorm<b>e</b></td></tr><tr><td>noi</td><td>parl<b>iamo</b></td><td>prend<b>iamo</b></td><td>dorm<b>iamo</b></td></tr><tr><td>voi</td><td>parl<b>ate</b></td><td>prend<b>ete</b></td><td>dorm<b>ite</b></td></tr><tr><td>loro</td><td>parl<b>ano</b></td><td>prend<b>ono</b></td><td>dorm<b>ono</b></td></tr></table>
+ <p>Reflexive Verben: <b>mi</b> alzo, <b>ti</b> alzi, <b>si</b> alza, <b>ci</b> alziamo, <b>vi</b> alzate, <b>si</b> alzano.</p>
+ <div class="ca"><b>In Italien</b> isst man spät: Mittagessen um 13–14 Uhr, Abendessen oft erst um 20–21 Uhr, im Süden noch später.</div>`}},
+{id:"a1u6",title:"In città",sub:"Wegbeschreibung und Präpositionen",
+ words:["la stazione|der Bahnhof","la fermata|die Haltestelle","il biglietto|die Fahrkarte|Un biglietto per Milano, per favore.|Eine Fahrkarte nach Mailand, bitte.","la tabaccheria|die Trafik","a destra|rechts","a sinistra|links","dritto|geradeaus","vicino|in der Nähe","lontano|weit weg","la piazza|der Platz"],
+ sentences:["Scusi, dov'è la stazione?|Entschuldigung, wo ist der Bahnhof?","Vada dritto e poi giri a destra.|Gehen Sie geradeaus und dann rechts.","È vicino o lontano?|Ist es nah oder weit?","Dove posso comprare il biglietto?|Wo kann ich die Fahrkarte kaufen?","Il bus passa ogni dieci minuti.|Der Bus kommt alle zehn Minuten."],
+ dialogue:["Tu|Scusi, dove posso comprare un biglietto dell'autobus?|Entschuldigung, wo kann ich eine Busfahrkarte kaufen?","Passante|In tabaccheria, qui in piazza.|In der Trafik, hier am Platz.","Tu|Grazie! E la fermata?|Danke! Und die Haltestelle?","Passante|Vada dritto, è davanti alla farmacia.|Gehen Sie geradeaus, sie ist vor der Apotheke."],
+ tip:{title:"Präpositionen + Artikel",html:`<p>Die Präpositionen <b>a, da, di, in, su</b> verschmelzen mit dem Artikel:</p>
+ <table><tr><td>a + il = <b>al</b></td><td>a + la = <b>alla</b></td><td>in + il = <b>nel</b></td><td>in + la = <b>nella</b></td></tr><tr><td>di + il = <b>del</b></td><td>da + il = <b>dal</b></td><td>su + il = <b>sul</b></td><td>a + i = <b>ai</b></td></tr></table>
+ <p>Ich gehe: <b>al</b> bar, <b>alla</b> stazione, <b>in</b> farmacia, <b>a</b> casa, <b>a</b> Roma, <b>in</b> Italia.</p>
+ <div class="ca"><b>In Italien</b> kauft man Bus- und Straßenbahnkarten meist in der <b>tabaccheria</b> (wie in der Trafik) oder per App. Zugtickets muss man – wenn sie kein fixes Datum haben – vor der Fahrt <b>entwerten</b> («convalidare»).</div>`}},
+{id:"a1u7",title:"Il tempo e i vestiti",sub:"stare + Gerundium (gerade tun)",
+ words:["il sole|die Sonne","piove|es regnet","fa caldo|es ist heiß","fa freddo|es ist kalt","la giacca|die Jacke","le scarpe|die Schuhe","il maglione|der Pullover","l'ombrello|der Regenschirm","la neve|der Schnee","adesso|jetzt"],
+ sentences:["Oggi fa molto caldo.|Heute ist es sehr heiß.","Sta piovendo, prendi l'ombrello!|Es regnet gerade, nimm den Schirm!","Che cosa stai facendo?|Was machst du gerade?","Mi sto preparando.|Ich mache mich gerade fertig.","Metto una giacca leggera.|Ich ziehe eine leichte Jacke an."],
+ dialogue:["Amica|Che tempo fa a Vienna?|Wie ist das Wetter in Wien?","Tu|Sta nevicando! E lì?|Es schneit gerade! Und dort?","Amica|Qui fa freddo ma c'è il sole.|Hier ist es kalt, aber die Sonne scheint.","Tu|Beati voi! Io sto bevendo un tè caldo.|Ihr Glücklichen! Ich trinke gerade einen heißen Tee."],
+ tip:{title:"stare + Gerundium",html:`<p>Für etwas, das <b>gerade jetzt</b> passiert: <b>stare</b> + Gerundium.</p>
+ <table><tr><td>-are → <b>-ando</b></td><td>parlare → sto parl<b>ando</b></td></tr><tr><td>-ere / -ire → <b>-endo</b></td><td>leggere → sto legg<b>endo</b>, dormire → sto dorm<b>endo</b></td></tr><tr><td>unregelmäßig</td><td>fare → <b>facendo</b>, bere → <b>bevendo</b>, dire → <b>dicendo</b></td></tr></table>
+ <p>stare: sto, stai, sta, stiamo, state, stanno.</p>
+ <p>Wetter mit <b>fare</b>: fa caldo, fa freddo, fa bel tempo.</p>`}},
+{id:"a1u8",title:"Fare la spesa",sub:"Teilungsartikel und Mengen",
+ words:["il supermercato|der Supermarkt","il pane|das Brot","il formaggio|der Käse","il prosciutto|der Schinken","la frutta|das Obst","la verdura|das Gemüse","un etto|100 Gramm","un chilo|ein Kilo","il sacchetto|das Sackerl","Altro?|Sonst noch etwas?"],
+ sentences:["Vorrei due etti di prosciutto crudo.|Ich hätte gern 200 Gramm Rohschinken.","Mi dà del pane, per favore?|Geben Sie mir bitte Brot?","Avete delle mele?|Haben Sie Äpfel?","Basta così, grazie.|Das ist alles, danke.","Mi serve un sacchetto.|Ich brauche ein Sackerl."],
+ dialogue:["Commesso|Buongiorno, cosa desidera?|Guten Tag, was wünschen Sie?","Tu|Un etto e mezzo di parmigiano e due etti di prosciutto cotto.|150 Gramm Parmesan und 200 Gramm Kochschinken.","Commesso|Ecco qua. Altro?|Bitte schön. Sonst noch etwas?","Tu|No, basta così. Grazie!|Nein, das ist alles. Danke!"],
+ tip:{title:"Teilungsartikel (etwas, einige)",html:`<p><b>di + Artikel</b> = «etwas» oder «einige»:</p>
+ <table><tr><td><b>del</b> pane</td><td>etwas Brot</td></tr><tr><td><b>della</b> frutta</td><td>etwas Obst</td></tr><tr><td><b>dello</b> zucchero</td><td>etwas Zucker</td></tr><tr><td><b>delle</b> mele</td><td>einige Äpfel</td></tr><tr><td><b>dei</b> pomodori</td><td>einige Tomaten</td></tr></table>
+ <div class="ca"><b>In Italien</b> bestellt man an der Feinkosttheke in <b>etti</b> (100 g): «un etto», «due etti», «un etto e mezzo». Obst und Gemüse im Supermarkt: Handschuhe anziehen und selbst wiegen!</div>`}},
+{id:"a1u9",title:"Casa dolce casa",sub:"c'è / ci sono und questo / quello",
+ words:["la casa|das Haus / die Wohnung","l'appartamento|die Wohnung","la camera|das Zimmer","la cucina|die Küche","il bagno|das Bad / die Toilette","il balcone|der Balkon","l'affitto|die Miete","il condominio|das Mehrparteienhaus / die Hausgemeinschaft","il piano|das Stockwerk","l'ascensore|der Aufzug"],
+ sentences:["C'è un balcone grande.|Es gibt einen großen Balkon.","Ci sono due camere.|Es gibt zwei Zimmer.","Abito al terzo piano.|Ich wohne im dritten Stock.","Quanto è l'affitto?|Wie hoch ist die Miete?","Questa cucina è piccola ma bella.|Diese Küche ist klein, aber schön."],
+ dialogue:["Proprietario|Ecco l'appartamento. Questa è la cucina e quello è il bagno.|Hier ist die Wohnung. Das ist die Küche und das dort ist das Bad.","Tu|C'è l'ascensore?|Gibt es einen Aufzug?","Proprietario|Sì, e c'è anche un balcone.|Ja, und es gibt auch einen Balkon.","Tu|Perfetto! Le spese condominiali sono incluse?|Perfekt! Sind die Betriebskosten inbegriffen?"],
+ tip:{title:"c'è / ci sono · questo / quello",html:`<table><tr><td><b>c'è</b> + Singular</td><td>es gibt / da ist</td></tr><tr><td><b>ci sono</b> + Plural</td><td>es gibt / da sind</td></tr></table>
+ <table><tr><td><b>questo / questa</b></td><td>dieser / diese (hier)</td></tr><tr><td><b>quello / quella</b></td><td>jener / jene (dort)</td></tr></table>
+ <div class="ca"><b>In Italien</b> zählt man die Stockwerke wie in Österreich: «piano terra» = Erdgeschoß, «primo piano» = erster Stock. Die «spese condominiali» entsprechen den Betriebskosten.</div>`}},
+{id:"a1u10",title:"Il fine settimana",sub:"Zukunft mit Präsens und andare a",
+ words:["il fine settimana|das Wochenende","il mare|das Meer","la montagna|die Berge","il cinema|das Kino","la partita|das Spiel (Sport)","uscire|ausgehen","andare|gehen / fahren","venire|kommen","stasera|heute Abend","domani|morgen"],
+ sentences:["Stasera usciamo con gli amici.|Heute Abend gehen wir mit Freunden aus.","Domani vado al mare.|Morgen fahre ich ans Meer.","Vieni anche tu?|Kommst du auch?","Andiamo al cinema sabato?|Gehen wir am Samstag ins Kino?","Che cosa fai questo fine settimana?|Was machst du dieses Wochenende?"],
+ dialogue:["Marco|Che cosa fai questo fine settimana?|Was machst du dieses Wochenende?","Tu|Sabato vado in montagna con mia sorella.|Am Samstag fahre ich mit meiner Schwester in die Berge.","Marco|E domenica? Andiamo a vedere la partita?|Und am Sonntag? Schauen wir uns das Spiel an?","Tu|Va bene! A che ora?|In Ordnung! Um wie viel Uhr?"],
+ tip:{title:"andare, venire, uscire",html:`<table><tr><td></td><td>andare</td><td>venire</td><td>uscire</td></tr><tr><td>io</td><td><b>vado</b></td><td><b>vengo</b></td><td><b>esco</b></td></tr><tr><td>tu</td><td><b>vai</b></td><td><b>vieni</b></td><td><b>esci</b></td></tr><tr><td>lui/lei</td><td><b>va</b></td><td><b>viene</b></td><td><b>esce</b></td></tr><tr><td>noi</td><td>andiamo</td><td>veniamo</td><td>usciamo</td></tr><tr><td>voi</td><td>andate</td><td>venite</td><td>uscite</td></tr><tr><td>loro</td><td><b>vanno</b></td><td><b>vengono</b></td><td><b>escono</b></td></tr></table>
+ <p>Für die nahe Zukunft reicht oft das Präsens: Domani <b>vado</b> al mare. (Morgen fahre ich ans Meer.)</p>`}},
+{id:"a1r",title:"Wiederholung und Test A1",sub:"Das ganze Niveau A1",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+LV.A2=[
+{id:"a2u1",title:"Il weekend scorso",sub:"Passato prossimo mit avere",
+ words:["ieri|gestern","ieri sera|gestern Abend","fa|vor (zeitlich)|due giorni fa|vor zwei Tagen","la settimana scorsa|letzte Woche","mangiato|gegessen","visto|gesehen","fatto|gemacht","comprato|gekauft","dormito|geschlafen","già|schon"],
+ sentences:["Ieri sera ho mangiato una pizza.|Gestern Abend habe ich eine Pizza gegessen.","Abbiamo visto un bel film.|Wir haben einen schönen Film gesehen.","Che cosa hai fatto domenica?|Was hast du am Sonntag gemacht?","Non ho dormito bene.|Ich habe nicht gut geschlafen.","Hai già comprato i biglietti?|Hast du die Karten schon gekauft?"],
+ dialogue:["Collega|Com'è andato il weekend?|Wie war das Wochenende?","Tu|Benissimo! Sabato ho visitato Verona.|Sehr gut! Am Samstag habe ich Verona besucht.","Collega|Che bello! Hai visto l'Arena?|Wie schön! Hast du die Arena gesehen?","Tu|Sì, e ho mangiato un risotto all'Amarone buonissimo.|Ja, und ich habe einen sehr guten Amarone-Risotto gegessen."],
+ tip:{title:"Passato prossimo mit avere",html:`<p>= <b>avere</b> + Partizip. Es entspricht meist dem deutschen Perfekt.</p>
+ <table><tr><td>-are → <b>-ato</b></td><td>mangiare → mangi<b>ato</b></td></tr><tr><td>-ere → <b>-uto</b></td><td>avere → av<b>uto</b></td></tr><tr><td>-ire → <b>-ito</b></td><td>dormire → dorm<b>ito</b></td></tr><tr><td>unregelmäßig</td><td>fare → <b>fatto</b>, vedere → <b>visto</b>, prendere → <b>preso</b>, leggere → <b>letto</b>, scrivere → <b>scritto</b></td></tr></table>`}},
+{id:"a2u2",title:"In viaggio",sub:"Passato prossimo mit essere",
+ words:["il viaggio|die Reise","il treno|der Zug","l'aereo|das Flugzeug","il ritardo|die Verspätung|Il treno è in ritardo.|Der Zug hat Verspätung.","la valigia|der Koffer","partire|abfahren / abreisen","arrivare|ankommen","tornare|zurückkommen","restare|bleiben","andato|gegangen / gefahren"],
+ sentences:["Sono arrivata a Roma ieri.|Ich bin gestern in Rom angekommen.","Siamo partiti alle sei.|Wir sind um sechs abgefahren.","Il treno è arrivato in ritardo.|Der Zug ist mit Verspätung angekommen.","Siete stati a Napoli?|Wart ihr in Neapel?","Quando sei tornato?|Wann bist du zurückgekommen?"],
+ dialogue:["Amica|Allora, com'è andato il viaggio a Roma?|Na, wie war die Reise nach Rom?","Tu|Bellissimo! Sono partita venerdì e sono tornata lunedì.|Wunderschön! Ich bin am Freitag abgereist und am Montag zurückgekommen.","Amica|Sei andata in treno?|Bist du mit dem Zug gefahren?","Tu|Sì, con il Frecciarossa: solo tre ore da Milano!|Ja, mit dem Frecciarossa: nur drei Stunden ab Mailand!"],
+ tip:{title:"Passato prossimo mit essere",html:`<p>Verben der <b>Bewegung</b> und <b>Veränderung</b> (und alle reflexiven Verben) bilden das Perfekt mit <b>essere</b>. Das Partizip passt sich an das Subjekt an!</p>
+ <table><tr><td>Marco è andat<b>o</b></td><td>Lena è andat<b>a</b></td></tr><tr><td>i ragazzi sono andat<b>i</b></td><td>le ragazze sono andat<b>e</b></td></tr></table>
+ <p>Typische Verben: andare, venire, partire, arrivare, tornare, uscire, restare, nascere, morire, essere (→ stato).</p>
+ <div class="ca">Im Deutschen sagt man auch «ich <b>bin</b> gefahren» – oft passt die Regel! Aber Achtung: «ich habe <b>geschlafen</b>» = «<b>ho</b> dormito», «ich <b>bin</b> geblieben» = «<b>sono</b> restato».</div>`}},
+{id:"a2u3",title:"Al ristorante",sub:"Bestellen und Objektpronomen",
+ words:["il menù|die Speisekarte","l'antipasto|die Vorspeise","il primo|der erste Gang (Pasta, Risotto)","il secondo|der Hauptgang (Fleisch, Fisch)","il contorno|die Beilage","il dolce|die Nachspeise","prenotare|reservieren","consigliare|empfehlen","il cameriere|der Kellner","buon appetito|guten Appetit"],
+ sentences:["Vorrei prenotare un tavolo per due.|Ich möchte einen Tisch für zwei reservieren.","Che cosa mi consiglia?|Was empfehlen Sie mir?","Per primo prendo le tagliatelle.|Als ersten Gang nehme ich die Tagliatelle.","Lo prendo anch'io.|Das nehme ich auch.","Possiamo avere il conto?|Können wir die Rechnung haben?"],
+ dialogue:["Cameriere|Avete deciso?|Haben Sie gewählt?","Tu|Sì. Per primo i tortellini, e per secondo cosa mi consiglia?|Ja. Als ersten Gang die Tortellini, und was empfehlen Sie mir als Hauptgang?","Cameriere|Il pesce oggi è freschissimo.|Der Fisch ist heute ganz frisch.","Tu|Allora lo prendo, grazie.|Dann nehme ich ihn, danke."],
+ tip:{title:"Direkte Objektpronomen",html:`<table><tr><td><b>mi</b> mich</td><td><b>ti</b> dich</td><td><b>lo</b> ihn / es</td><td><b>la</b> sie / Sie</td></tr><tr><td><b>ci</b> uns</td><td><b>vi</b> euch</td><td><b>li</b> sie (m Pl.)</td><td><b>le</b> sie (f Pl.)</td></tr></table>
+ <p>Sie stehen <b>vor</b> dem Verb: Il pesce? <b>Lo</b> prendo. Le tagliatelle? <b>Le</b> prendo.</p>
+ <div class="ca"><b>In Italien</b> bestellt man nicht unbedingt alle Gänge: ein Primo und ein Contorno reichen völlig. Das Wasser wird meist als Flasche bestellt («una bottiglia d'acqua naturale»).</div>`}},
+{id:"a2u4",title:"Fare shopping",sub:"Vergleiche: più / meno … di",
+ words:["la taglia|die Größe (Kleidung)","il numero|die Schuhgröße","il camerino|die Umkleidekabine","provare|anprobieren","stretto|eng","largo|weit","i saldi|der Ausverkauf","lo sconto|der Rabatt","costoso|teuer","economico|günstig"],
+ sentences:["Posso provarlo?|Kann ich es anprobieren?","Avete una taglia più grande?|Haben Sie eine größere Größe?","Queste scarpe sono più comode di quelle.|Diese Schuhe sind bequemer als die da.","È troppo stretto.|Es ist zu eng.","C'è uno sconto?|Gibt es einen Rabatt?"],
+ dialogue:["Commessa|Posso aiutarla?|Kann ich Ihnen helfen?","Tu|Sì, vorrei provare questa giacca in taglia 42.|Ja, ich würde gern diese Jacke in Größe 42 anprobieren.","Commessa|Il camerino è lì. Le sta benissimo!|Die Kabine ist dort. Sie steht Ihnen sehr gut!","Tu|È un po' più cara di quella blu, ma la prendo.|Sie ist etwas teurer als die blaue, aber ich nehme sie."],
+ tip:{title:"Vergleiche",html:`<table><tr><td><b>più</b> … <b>di</b></td><td>mehr … als: più caro <b>di</b> Vienna</td></tr><tr><td><b>meno</b> … <b>di</b></td><td>weniger … als</td></tr><tr><td><b>più</b> … <b>che</b></td><td>vor Adjektiven, Verben, Präpositionen: più bello <b>che</b> utile</td></tr><tr><td><b>(così)</b> … <b>come</b></td><td>so … wie</td></tr></table>
+ <p>Unregelmäßig: buono → <b>migliore</b>, cattivo → <b>peggiore</b>; bene → <b>meglio</b>, male → <b>peggio</b>.</p>
+ <div class="ca"><b>In Italien</b> sind die Kleidergrößen anders: Italienisch 42 ≈ Österreich/Deutschland 36–38. Immer anprobieren!</div>`}},
+{id:"a2u5",title:"Abitudini di ieri",sub:"Imperfetto",
+ words:["da piccola|als kleines Mädchen","da bambino|als Kind","ogni estate|jeden Sommer","la nonna|die Großmutter","giocare|spielen","il cortile|der Hof","una volta|früher / einmal","mentre|während","sempre|immer","la scuola|die Schule"],
+ sentences:["Da piccola andavo ogni estate a Lignano.|Als Kind fuhr ich jeden Sommer nach Lignano.","Mia nonna cucinava benissimo.|Meine Großmutter kochte sehr gut.","Mentre leggevo, è squillato il telefono.|Während ich las, klingelte das Telefon.","Una volta non c'era Internet.|Früher gab es kein Internet.","Ero molto timida.|Ich war sehr schüchtern."],
+ dialogue:["Marco|Venivi in Italia da bambina?|Bist du als Kind nach Italien gekommen?","Tu|Sì, ogni estate andavamo a Grado con i miei genitori.|Ja, jeden Sommer fuhren wir mit meinen Eltern nach Grado.","Marco|Ah, come tantissimi austriaci!|Ah, wie so viele Österreicher!","Tu|Esatto. Mangiavamo il gelato tutti i giorni.|Genau. Wir aßen jeden Tag Eis."],
+ tip:{title:"Imperfetto",html:`<p>Für <b>Gewohnheiten</b>, <b>Beschreibungen</b> und Handlungen <b>im Verlauf</b> in der Vergangenheit.</p>
+ <table><tr><td></td><td>parl<b>are</b></td><td>av<b>ere</b></td><td>dorm<b>ire</b></td><td>essere</td></tr><tr><td>io</td><td>parl<b>avo</b></td><td>av<b>evo</b></td><td>dorm<b>ivo</b></td><td><b>ero</b></td></tr><tr><td>tu</td><td>parl<b>avi</b></td><td>av<b>evi</b></td><td>dorm<b>ivi</b></td><td><b>eri</b></td></tr><tr><td>lui/lei</td><td>parl<b>ava</b></td><td>av<b>eva</b></td><td>dorm<b>iva</b></td><td><b>era</b></td></tr><tr><td>noi</td><td>parl<b>avamo</b></td><td>av<b>evamo</b></td><td>dorm<b>ivamo</b></td><td><b>eravamo</b></td></tr></table>
+ <p>Passato prossimo = abgeschlossene Handlung; Imperfetto = Rahmen, Gewohnheit. <i>Mentre leggevo</i> (Rahmen), <i>è squillato</i> (Ereignis).</p>`}},
+{id:"a2u6",title:"Al telefono",sub:"Futur und höfliche Bitten",
+ words:["chiamare|anrufen","richiamare|zurückrufen","il messaggio|die Nachricht","l'appuntamento|der Termin","spostare|verschieben","disdire|absagen","libero|frei","occupato|besetzt / beschäftigt","Pronto?|Hallo? (am Telefon)","attenda|bleiben Sie dran"],
+ sentences:["Pronto, chi parla?|Hallo, wer spricht?","La richiamo più tardi.|Ich rufe Sie später zurück.","Potrei spostare l'appuntamento?|Könnte ich den Termin verschieben?","Domani sarò libera tutto il giorno.|Morgen werde ich den ganzen Tag frei sein.","Le mando un messaggio.|Ich schicke Ihnen eine Nachricht."],
+ dialogue:["Segreteria|Studio Bianchi, buongiorno.|Kanzlei Bianchi, guten Tag.","Tu|Buongiorno, vorrei spostare il mio appuntamento di giovedì.|Guten Tag, ich möchte meinen Termin am Donnerstag verschieben.","Segreteria|Certo. Venerdì alle dieci le va bene?|Natürlich. Passt Ihnen Freitag um zehn?","Tu|Perfetto, ci sarò. Grazie!|Perfekt, ich werde da sein. Danke!"],
+ tip:{title:"Futur und Konditional der Höflichkeit",html:`<table><tr><td></td><td>parlare</td><td>essere</td><td>avere</td></tr><tr><td>io</td><td>parl<b>erò</b></td><td><b>sarò</b></td><td><b>avrò</b></td></tr><tr><td>tu</td><td>parl<b>erai</b></td><td><b>sarai</b></td><td><b>avrai</b></td></tr><tr><td>lui/lei</td><td>parl<b>erà</b></td><td><b>sarà</b></td><td><b>avrà</b></td></tr></table>
+ <p>Höflich bitten mit dem Konditional: <b>Potrei</b> …? (Könnte ich …?) · <b>Vorrei</b> … (Ich möchte …) · <b>Mi potrebbe</b> aiutare? (Könnten Sie mir helfen?)</p>`}},
+{id:"a2u7",title:"I vicini",sub:"Indirekte Objektpronomen (mi, ti, gli, le)",
+ words:["il vicino / la vicina|der Nachbar / die Nachbarin","il rumore|der Lärm","la spazzatura|der Müll","la raccolta differenziata|die Mülltrennung","l'umido|der Biomüll","prestare|leihen","chiedere|fragen / bitten","piacere|gefallen","dare fastidio|stören","gentile|freundlich"],
+ sentences:["Mi presti il trapano?|Leihst du mir die Bohrmaschine?","Gli ho chiesto un favore.|Ich habe ihn um einen Gefallen gebeten.","Le piace il giardino.|Ihr gefällt der Garten.","Il rumore mi dà fastidio.|Der Lärm stört mich.","Il martedì si porta fuori l'umido.|Dienstags stellt man den Biomüll raus."],
+ dialogue:["Vicina|Buongiorno! Lei è la nuova inquilina?|Guten Tag! Sind Sie die neue Mieterin?","Tu|Sì, piacere. Mi può spiegare la raccolta differenziata?|Ja, freut mich. Können Sie mir die Mülltrennung erklären?","Vicina|Certo! Plastica il lunedì, umido il martedì e carta il giovedì.|Natürlich! Plastik am Montag, Biomüll am Dienstag und Papier am Donnerstag.","Tu|Grazie mille, è molto gentile!|Vielen Dank, Sie sind sehr freundlich!"],
+ tip:{title:"Indirekte Objektpronomen (Dativ)",html:`<table><tr><td><b>mi</b> mir</td><td><b>ti</b> dir</td><td><b>gli</b> ihm</td><td><b>le</b> ihr</td><td><b>Le</b> Ihnen</td></tr><tr><td><b>ci</b> uns</td><td><b>vi</b> euch</td><td colspan="3"><b>gli</b> ihnen</td></tr></table>
+ <p><b>piacere</b> funktioniert wie «gefallen»: <b>Mi piace</b> la pizza (mir gefällt …), <b>Mi piacciono</b> gli spaghetti (Plural!).</p>
+ <div class="ca"><b>In Italien</b> regelt jede Gemeinde die Mülltrennung anders, oft mit Abholung vor der Haustür an festen Tagen («porta a porta»). Den Kalender bekommt man von der Gemeinde.</div>`}},
+{id:"a2u8",title:"Sport e tempo libero",sub:"Passato prossimo und Imperfetto im Vergleich",
+ words:["la palestra|das Fitnessstudio","correre|laufen","nuotare|schwimmen","la squadra|die Mannschaft","il calcio|der Fußball","tifare per|Fan sein von","la bici|das Fahrrad","la passeggiata|der Spaziergang","stanco|müde","divertirsi|sich amüsieren"],
+ sentences:["Tifo per l'Inter, purtroppo!|Ich bin Inter-Fan, leider!","Mentre correvo, ha cominciato a piovere.|Während ich lief, fing es an zu regnen.","Ci siamo divertiti un sacco.|Wir haben uns riesig amüsiert.","Ero stanca, ma sono andata in palestra.|Ich war müde, bin aber ins Fitnessstudio gegangen.","Facciamo una passeggiata?|Machen wir einen Spaziergang?"],
+ dialogue:["Collega|Per che squadra tifi?|Für welche Mannschaft bist du?","Tu|In Austria tifavo per il Rapid. Qui… per l'Atalanta!|In Österreich war ich für Rapid. Hier… für Atalanta!","Collega|Brava! Domenica sei andata allo stadio?|Brava! Warst du am Sonntag im Stadion?","Tu|Sì! C'era un'atmosfera incredibile e abbiamo vinto.|Ja! Die Stimmung war unglaublich und wir haben gewonnen."],
+ tip:{title:"Welche Vergangenheit?",html:`<table><tr><td><b>Imperfetto</b></td><td>Beschreibung, Zustand, Hintergrund: C'<b>era</b> un'atmosfera incredibile.</td></tr><tr><td><b>Passato prossimo</b></td><td>abgeschlossenes Ereignis: <b>Abbiamo vinto</b>.</td></tr></table>
+ <p>Faustregel: Wenn du im Deutschen «gerade dabei sein» oder «immer» sagen könntest → Imperfetto.</p>
+ <div class="ca"><b>In Italien</b> ist Fußball fast eine Religion: Frag nie nach der Lieblingsmannschaft, wenn du keine Stunde Zeit hast!</div>`}},
+{id:"a2u9",title:"Feste e tradizioni",sub:"Datum, Feiertage und Wünsche",
+ words:["il Natale|Weihnachten","la Pasqua|Ostern","il Capodanno|Neujahr","Ferragosto|15. August (Mariä Himmelfahrt)","la Befana|Dreikönigstag / die Befana","il panettone|der Panettone","fare gli auguri|gratulieren / Glück wünschen","Buon compleanno!|Alles Gute zum Geburtstag!","Auguri!|Alles Gute!","festeggiare|feiern"],
+ sentences:["Il 15 agosto è Ferragosto.|Der 15. August ist Ferragosto.","A Natale mangiamo il panettone.|Zu Weihnachten essen wir Panettone.","Tanti auguri di buon compleanno!|Alles Gute zum Geburtstag!","Come festeggiate il Capodanno?|Wie feiert ihr Silvester?","La Befana porta i dolci ai bambini.|Die Befana bringt den Kindern Süßigkeiten."],
+ dialogue:["Giulia|Cosa fate in Austria a Natale?|Was macht ihr in Österreich zu Weihnachten?","Tu|La sera del 24 apriamo i regali. Da voi?|Am Abend des 24. öffnen wir die Geschenke. Und bei euch?","Giulia|Noi di solito il 25 mattina, dopo un grande pranzo in famiglia.|Wir meistens am 25. in der Früh, nach einem großen Familienessen.","Tu|Allora quest'anno festeggio due volte!|Dann feiere ich dieses Jahr zweimal!"],
+ tip:{title:"Datum",html:`<p>Datum mit Artikel und Grundzahl: <b>il</b> 15 agosto, <b>il</b> 24 dicembre. Ausnahme: der Erste = <b>il primo</b> maggio.</p>
+ <table><tr><td>Quanti ne abbiamo oggi?</td><td>Den Wievielten haben wir heute?</td></tr><tr><td>Oggi è il 3 marzo.</td><td>Heute ist der 3. März.</td></tr></table>
+ <div class="ca"><b>In Italien</b> sind Monate und Wochentage klein geschrieben: lunedì, marzo. Der 6. Jänner ist die «Befana»: Eine Hexe bringt den Kindern Süßes (oder Kohle!).</div>`}},
+{id:"a2u10",title:"Uffici e documenti",sub:"bisogna / dovere und das Codice fiscale",
+ words:["il codice fiscale|die italienische Steuernummer","la carta d'identità|der Personalausweis","il comune|die Gemeinde","l'anagrafe|das Meldeamt","la residenza|der Hauptwohnsitz","il modulo|das Formular","compilare|ausfüllen","firmare|unterschreiben","la coda|die Warteschlange","bisogna|man muss"],
+ sentences:["Bisogna prendere un numero.|Man muss eine Nummer ziehen.","Devo chiedere il codice fiscale.|Ich muss die Steuernummer beantragen.","Compili questo modulo, per favore.|Füllen Sie bitte dieses Formular aus.","Dove devo firmare?|Wo muss ich unterschreiben?","Quanto tempo ci vuole?|Wie lange dauert das?"],
+ dialogue:["Impiegata|Buongiorno, mi dica.|Guten Tag, bitte schön.","Tu|Buongiorno, vorrei chiedere la residenza. Sono cittadina austriaca.|Guten Tag, ich möchte den Hauptwohnsitz anmelden. Ich bin österreichische Staatsbürgerin.","Impiegata|Ha il codice fiscale e un documento?|Haben Sie die Steuernummer und einen Ausweis?","Tu|Sì, ecco il passaporto e il codice fiscale.|Ja, hier sind der Pass und die Steuernummer."],
+ tip:{title:"dovere, potere, volere · bisogna",html:`<table><tr><td></td><td>dovere</td><td>potere</td><td>volere</td></tr><tr><td>io</td><td><b>devo</b></td><td><b>posso</b></td><td><b>voglio</b></td></tr><tr><td>tu</td><td><b>devi</b></td><td><b>puoi</b></td><td><b>vuoi</b></td></tr><tr><td>lui/lei</td><td><b>deve</b></td><td><b>può</b></td><td><b>vuole</b></td></tr><tr><td>noi</td><td>dobbiamo</td><td>possiamo</td><td>vogliamo</td></tr></table>
+ <p><b>bisogna</b> + Infinitiv = «man muss» (unpersönlich): Bisogna aspettare.</p>
+ <div class="ca"><b>In Italien</b> braucht man den <b>codice fiscale</b> fast für alles: Mietvertrag, Handy, Bankkonto, Arzt. Man bekommt ihn kostenlos bei der Agenzia delle Entrate. Als EU-Bürgerin meldet man den Wohnsitz beim Comune an.</div>`}},
+{id:"a2r",title:"Wiederholung und Test A2",sub:"Das ganze Niveau A2",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+/* Ciao Italiano – Einheiten B1 und B2 */
+LV.B1=[
+{id:"b1u1",title:"Raccontare",sub:"Trapassato prossimo und Erzählzeiten",
+ words:["all'improvviso|plötzlich","mentre|während","quando|als / wenn","succedere|passieren","perdere|verlieren / verpassen","accorgersi|bemerken","il portafoglio|die Geldbörse","già|schon","appena|gerade erst / sobald","raccontare|erzählen"],
+ sentences:["Quando sono arrivata, il treno era già partito.|Als ich ankam, war der Zug schon abgefahren.","Mi sono accorta che avevo perso il portafoglio.|Ich habe bemerkt, dass ich die Geldbörse verloren hatte.","All'improvviso è andata via la luce.|Plötzlich ist der Strom ausgefallen.","Cos'è successo?|Was ist passiert?","Ti racconto una cosa incredibile.|Ich erzähle dir etwas Unglaubliches."],
+ dialogue:["Giulia|Perché sei arrivata così tardi?|Warum bist du so spät gekommen?","Tu|Che giornata! Quando sono arrivata in stazione, il treno era già partito.|Was für ein Tag! Als ich am Bahnhof ankam, war der Zug schon weg.","Giulia|E poi?|Und dann?","Tu|Poi mi sono accorta che avevo dimenticato il telefono a casa!|Dann habe ich bemerkt, dass ich das Handy zu Hause vergessen hatte!"],
+ tip:{title:"Trapassato prossimo (Plusquamperfekt)",html:`<p>= Imperfetto von <b>avere/essere</b> + Partizip. Für eine Handlung <b>vor</b> einer anderen in der Vergangenheit.</p>
+ <table><tr><td><b>avevo</b> perso</td><td>ich hatte verloren</td></tr><tr><td><b>era</b> già partito</td><td>er war schon abgefahren</td></tr></table>
+ <p>Erzählen: Imperfetto für den Hintergrund, passato prossimo für Ereignisse, trapassato für Vorvergangenes.</p>`}},
+{id:"b1u2",title:"Il colloquio di lavoro",sub:"Präpositionen nach Verben (di / a + Infinitiv)",
+ words:["il curriculum|der Lebenslauf","il colloquio|das Vorstellungsgespräch","l'esperienza|die Erfahrung","il contratto|der Vertrag","lo stipendio|das Gehalt","a tempo determinato|befristet","a tempo indeterminato|unbefristet","il punto di forza|die Stärke","candidarsi|sich bewerben","assumere|einstellen"],
+ sentences:["Ho deciso di cambiare lavoro.|Ich habe beschlossen, den Job zu wechseln.","Sono abituata a lavorare in squadra.|Ich bin gewohnt, im Team zu arbeiten.","Mi piacerebbe imparare cose nuove.|Ich würde gern Neues lernen.","Il contratto è a tempo indeterminato?|Ist der Vertrag unbefristet?","Quando posso cominciare?|Wann kann ich anfangen?"],
+ dialogue:["Selezionatrice|Mi parli un po' di lei.|Erzählen Sie mir ein wenig von sich.","Tu|Ho lavorato cinque anni nella contabilità a Vienna. Adesso ho deciso di trasferirmi in Italia.|Ich habe fünf Jahre in der Buchhaltung in Wien gearbeitet. Jetzt habe ich beschlossen, nach Italien zu ziehen.","Selezionatrice|Quali sono i suoi punti di forza?|Was sind Ihre Stärken?","Tu|Sono precisa, organizzata e riesco a lavorare bene sotto pressione.|Ich bin genau, organisiert und kann gut unter Druck arbeiten."],
+ tip:{title:"Verb + di / a + Infinitiv",html:`<table><tr><td>+ <b>di</b></td><td>decidere, finire, cercare, pensare, smettere, sperare: Ho deciso <b>di</b> partire.</td></tr><tr><td>+ <b>a</b></td><td>cominciare, imparare, continuare, aiutare, riuscire, abituarsi: Comincio <b>a</b> capire.</td></tr><tr><td>ohne Präposition</td><td>volere, potere, dovere, sapere, piacere: Voglio partire.</td></tr></table>
+ <div class="ca"><b>In Italien</b> heißt der Lebenslauf meist «curriculum» oder «CV»; oft wird das europäische Format (Europass) verlangt. Ein Foto ist üblich, aber nicht Pflicht.</div>`}},
+{id:"b1u3",title:"Se fossi in te…",sub:"Konjunktiv II: condizionale und congiuntivo imperfetto",
+ words:["il consiglio|der Rat","il desiderio|der Wunsch","se|wenn / falls","magari|vielleicht / hoffentlich","piacerebbe|würde gefallen","potrei|ich könnte","dovresti|du solltest","vincere|gewinnen","la lotteria|die Lotterie","viaggiare|reisen"],
+ sentences:["Se fossi in te, accetterei l'offerta.|An deiner Stelle würde ich das Angebot annehmen.","Se avessi più tempo, imparerei a suonare il piano.|Wenn ich mehr Zeit hätte, würde ich Klavier lernen.","Dovresti riposarti un po'.|Du solltest dich ein bisschen ausruhen.","Mi piacerebbe vivere al mare.|Ich würde gern am Meer leben.","Magari!|Schön wär's!"],
+ dialogue:["Amica|Mi hanno offerto un lavoro a Milano, ma non so…|Man hat mir einen Job in Mailand angeboten, aber ich weiß nicht…","Tu|Se fossi in te, lo accetterei subito!|An deiner Stelle würde ich sofort annehmen!","Amica|Ma se mi trasferissi, sarei lontana dalla famiglia.|Aber wenn ich umziehen würde, wäre ich weit weg von der Familie.","Tu|Potresti tornare spesso: con il treno ci vogliono due ore.|Du könntest oft zurückkommen: mit dem Zug braucht man zwei Stunden."],
+ tip:{title:"Irreale Bedingungen",html:`<p><b>Se</b> + congiuntivo imperfetto, + condizionale:</p>
+ <table><tr><td>Se <b>avessi</b> tempo,</td><td><b>verrei</b>.</td><td>Wenn ich Zeit hätte, käme ich.</td></tr><tr><td>Se <b>fossi</b> ricca,</td><td><b>viaggerei</b>.</td><td>Wenn ich reich wäre, würde ich reisen.</td></tr></table>
+ <table><tr><td>essere → <b>fossi, fossi, fosse, fossimo, foste, fossero</b></td></tr><tr><td>avere → <b>avessi, avessi, avesse …</b></td></tr><tr><td>parlare → parl<b>assi</b>, prendere → prend<b>essi</b>, dormire → dorm<b>issi</b></td></tr></table>
+ <p>Wie im Deutschen nie «würde» im wenn-Satz: «Se vorrei» ✗ → Se <b>volessi</b> ✓</p>`}},
+{id:"b1u4",title:"Opinioni",sub:"Congiuntivo presente nach credo che, penso che",
+ words:["l'opinione|die Meinung","secondo me|meiner Meinung nach","credo che|ich glaube, dass","penso che|ich denke, dass","sono d'accordo|ich bin einverstanden","il vantaggio|der Vorteil","lo svantaggio|der Nachteil","sembrare|scheinen","è importante che|es ist wichtig, dass","bisogna che|es ist nötig, dass"],
+ sentences:["Credo che tu abbia ragione.|Ich glaube, du hast recht.","Penso che sia una buona idea.|Ich denke, das ist eine gute Idee.","Non sono d'accordo con te.|Ich bin nicht deiner Meinung.","È importante che tutti partecipino.|Es ist wichtig, dass alle teilnehmen.","Mi sembra che faccia freddo.|Mir scheint, es ist kalt."],
+ dialogue:["Marco|Secondo me, Milano è più bella di Roma.|Meiner Meinung nach ist Mailand schöner als Rom.","Tu|Non sono d'accordo! Credo che Roma sia unica.|Da bin ich nicht einverstanden! Ich glaube, Rom ist einzigartig.","Marco|Sì, ma penso che a Milano si viva meglio.|Ja, aber ich denke, in Mailand lebt es sich besser.","Tu|Forse hai ragione, ma il caffè a Roma costa meno!|Vielleicht hast du recht, aber in Rom ist der Kaffee billiger!"],
+ tip:{title:"Congiuntivo presente",html:`<p>Nach Verben der <b>Meinung</b>, des <b>Wunsches</b>, des <b>Zweifels</b> und nach unpersönlichen Ausdrücken.</p>
+ <table><tr><td></td><td>parlare</td><td>prendere</td><td>essere</td><td>avere</td></tr><tr><td>che io</td><td>parl<b>i</b></td><td>prend<b>a</b></td><td><b>sia</b></td><td><b>abbia</b></td></tr><tr><td>che tu</td><td>parl<b>i</b></td><td>prend<b>a</b></td><td><b>sia</b></td><td><b>abbia</b></td></tr><tr><td>che lui/lei</td><td>parl<b>i</b></td><td>prend<b>a</b></td><td><b>sia</b></td><td><b>abbia</b></td></tr><tr><td>che noi</td><td>parl<b>iamo</b></td><td>prend<b>iamo</b></td><td><b>siamo</b></td><td><b>abbiamo</b></td></tr><tr><td>che loro</td><td>parl<b>ino</b></td><td>prend<b>ano</b></td><td><b>siano</b></td><td><b>abbiano</b></td></tr></table>
+ <p>Aber: <b>So che</b> / <b>È vero che</b> (Gewissheit) + Indikativ.</p>`}},
+{id:"b1u5",title:"Notizie e media",sub:"Das Passiv und si passivante",
+ words:["il telegiornale|die Nachrichten (TV)","il giornale|die Zeitung","il titolo|die Schlagzeile","il governo|die Regierung","le elezioni|die Wahlen","lo sciopero|der Streik","annunciare|ankündigen","pubblicare|veröffentlichen","costruire|bauen","vendere|verkaufen"],
+ sentences:["Lo sciopero è stato annunciato ieri.|Der Streik wurde gestern angekündigt.","La notizia viene pubblicata domani.|Die Nachricht wird morgen veröffentlicht.","In Italia si mangia bene.|In Italien isst man gut.","Si vendono biglietti in tabaccheria.|Fahrkarten werden in der Trafik verkauft.","Hai visto il telegiornale?|Hast du die Nachrichten gesehen?"],
+ dialogue:["Collega|Hai sentito? Domani c'è sciopero dei treni.|Hast du gehört? Morgen streiken die Züge.","Tu|Di nuovo? Quando è stato annunciato?|Schon wieder? Wann wurde das angekündigt?","Collega|Ieri sera al telegiornale. Si fermano dalle nove alle cinque.|Gestern Abend in den Nachrichten. Sie stehen von neun bis fünf.","Tu|Allora domani lavoro da casa!|Dann arbeite ich morgen von zu Hause!"],
+ tip:{title:"Passiv",html:`<table><tr><td><b>essere</b> + Partizip</td><td>La casa <b>è stata venduta</b>. (wurde verkauft)</td></tr><tr><td><b>venire</b> + Partizip</td><td>nur in einfachen Zeiten: Il giornale <b>viene pubblicato</b>.</td></tr><tr><td><b>si</b> + Verb</td><td>«man» / Passiv: <b>Si vendono</b> biglietti.</td></tr></table>
+ <div class="ca"><b>In Italien</b> gibt es oft Streiks im Verkehr («sciopero»), meist angekündigt und mit garantierten Fahrten zu bestimmten Zeiten («fasce di garanzia»). Vorher die Nachrichten checken!</div>`}},
+{id:"b1u6",title:"Relazioni",sub:"Relativpronomen che, cui, il quale",
+ words:["l'amicizia|die Freundschaft","il rapporto|die Beziehung","fidarsi|vertrauen","litigare|streiten","fare pace|sich versöhnen","andare d'accordo|sich gut verstehen","innamorarsi|sich verlieben","sposarsi|heiraten","sincero|ehrlich","simpatico|sympathisch"],
+ sentences:["È l'amica con cui vado in vacanza.|Das ist die Freundin, mit der ich in Urlaub fahre.","Il ragazzo che ho conosciuto è di Napoli.|Der Junge, den ich kennengelernt habe, ist aus Neapel.","La città in cui vivo è piccola.|Die Stadt, in der ich lebe, ist klein.","Andiamo molto d'accordo.|Wir verstehen uns sehr gut.","Ci siamo innamorati a Venezia.|Wir haben uns in Venedig verliebt."],
+ dialogue:["Giulia|Chi è la ragazza con cui parlavi prima?|Wer ist das Mädchen, mit dem du vorhin gesprochen hast?","Tu|È Sara, la collega che mi ha aiutata il primo giorno.|Das ist Sara, die Kollegin, die mir am ersten Tag geholfen hat.","Giulia|Ah, quella di cui mi parli sempre?|Ah, die, von der du mir immer erzählst?","Tu|Esatto! È una persona di cui mi fido molto.|Genau! Sie ist ein Mensch, dem ich sehr vertraue."],
+ tip:{title:"che und cui",html:`<table><tr><td><b>che</b></td><td>Subjekt oder direktes Objekt: la ragazza <b>che</b> parla, il libro <b>che</b> leggo</td></tr><tr><td>Präposition + <b>cui</b></td><td>con cui, di cui, in cui, a cui: la città <b>in cui</b> vivo</td></tr><tr><td><b>il quale / la quale</b></td><td>formell, statt cui: la persona <b>della quale</b> parlo</td></tr></table>`}},
+{id:"b1u7",title:"Ambiente e città",sub:"Unpersönliche Ausdrücke und si",
+ words:["l'ambiente|die Umwelt","l'inquinamento|die Umweltverschmutzung","il traffico|der Verkehr","la ZTL|die verkehrsberuhigte Zone","i mezzi pubblici|die öffentlichen Verkehrsmittel","risparmiare|sparen","riciclare|recyceln","sprecare|verschwenden","sostenibile|nachhaltig","la pista ciclabile|der Radweg"],
+ sentences:["In centro non si può entrare in macchina.|Ins Zentrum darf man nicht mit dem Auto fahren.","Bisogna usare di più i mezzi pubblici.|Man muss mehr die Öffis benutzen.","Si ricicla la plastica separatamente.|Plastik wird getrennt recycelt.","È meglio andare in bici.|Es ist besser, mit dem Rad zu fahren.","Non si deve sprecare l'acqua.|Man darf kein Wasser verschwenden."],
+ dialogue:["Tu|Posso andare in centro in macchina?|Kann ich mit dem Auto ins Zentrum fahren?","Vigile|No signora, c'è la ZTL. Si rischia una multa.|Nein, gnädige Frau, da ist die ZTL. Man riskiert eine Strafe.","Tu|Allora dove si può parcheggiare?|Wo kann man dann parken?","Vigile|Al parcheggio della stazione. Poi è meglio andare a piedi.|Am Parkplatz beim Bahnhof. Dann geht man besser zu Fuß."],
+ tip:{title:"Unpersönliche Konstruktionen",html:`<table><tr><td><b>si</b> + Verb (3. Person)</td><td>man: In Italia <b>si mangia</b> tardi.</td></tr><tr><td><b>bisogna</b> + Infinitiv</td><td>man muss</td></tr><tr><td><b>è meglio / è vietato</b> + Infinitiv</td><td>es ist besser / verboten</td></tr><tr><td>reflexiv: <b>ci si</b></td><td>man …sich: <b>Ci si</b> alza presto.</td></tr></table>
+ <div class="ca"><b>In Italien</b> haben viele Altstädte eine <b>ZTL</b> (zona a traffico limitato): Wer ohne Genehmigung durchfährt, wird von Kameras erfasst und bekommt die Strafe nach Hause geschickt – auch nach Österreich.</div>`}},
+{id:"b1u8",title:"Reclami",sub:"Indirekte Rede",
+ words:["il reclamo|die Beschwerde","il rimborso|die Rückerstattung","il cambio|der Umtausch","difettoso|defekt","la garanzia|die Garantie","la consegna|die Lieferung","il pacco|das Paket","lamentarsi|sich beschweren","promettere|versprechen","risolvere|lösen"],
+ sentences:["Mi hanno detto che il pacco sarebbe arrivato lunedì.|Man hat mir gesagt, dass das Paket am Montag ankommen würde.","Ha detto che era difettoso.|Er hat gesagt, dass es defekt war.","Vorrei un rimborso.|Ich möchte eine Rückerstattung.","È ancora in garanzia?|Ist es noch in der Garantie?","Mi ha chiesto se avevo lo scontrino.|Er hat mich gefragt, ob ich den Kassenbon hatte."],
+ dialogue:["Servizio clienti|Buongiorno, come posso aiutarla?|Guten Tag, wie kann ich Ihnen helfen?","Tu|Ho ordinato una lavatrice. Mi avevate detto che sarebbe arrivata in tre giorni, ma è passata una settimana.|Ich habe eine Waschmaschine bestellt. Sie hatten mir gesagt, dass sie in drei Tagen kommen würde, aber es ist eine Woche vergangen.","Servizio clienti|Mi scusi, controllo subito.|Entschuldigung, ich prüfe das sofort.","Tu|Grazie. Se non arriva entro venerdì, vorrei il rimborso.|Danke. Wenn sie bis Freitag nicht kommt, möchte ich die Rückerstattung."],
+ tip:{title:"Indirekte Rede",html:`<p>Nach einem Verb in der Vergangenheit (ha detto, mi hanno detto) verschieben sich die Zeiten:</p>
+ <table><tr><td>«Arriva lunedì.»</td><td>Ha detto che arriv<b>ava</b> lunedì.</td></tr><tr><td>«È arrivato.»</td><td>Ha detto che <b>era</b> arrivato.</td></tr><tr><td>«Arriverà.»</td><td>Ha detto che <b>sarebbe arrivato</b>. (Zukunft in der Vergangenheit!)</td></tr></table>
+ <p>Achtung: Für die Zukunft aus Sicht der Vergangenheit verwendet Italienisch den <b>condizionale passato</b>, nicht «würde» wie im Deutschen.</p>`}},
+{id:"b1u9",title:"Emozioni",sub:"Verben mit Präposition und ci / ne",
+ words:["la paura|die Angst","la gioia|die Freude","arrabbiarsi|sich ärgern","preoccuparsi|sich Sorgen machen","rilassarsi|sich entspannen","avere voglia di|Lust haben auf","pensare a|denken an","parlare di|sprechen über","non vedere l'ora di|es kaum erwarten können","ne|davon / darüber"],
+ sentences:["Non vedo l'ora di vederti!|Ich kann es kaum erwarten, dich zu sehen!","Non ti preoccupare, andrà tutto bene.|Mach dir keine Sorgen, alles wird gut.","Ci penso io.|Ich kümmere mich darum.","Ne parliamo domani.|Wir sprechen morgen darüber.","Ho voglia di un gelato.|Ich habe Lust auf ein Eis."],
+ dialogue:["Amica|Sei nervosa per il colloquio?|Bist du nervös wegen des Gesprächs?","Tu|Un po'. Ci penso da giorni.|Ein bisschen. Ich denke seit Tagen daran.","Amica|Non ti preoccupare, sei bravissima. Ne parliamo dopo?|Mach dir keine Sorgen, du bist super. Reden wir danach darüber?","Tu|Sì, non vedo l'ora che sia finito!|Ja, ich kann es kaum erwarten, dass es vorbei ist!"],
+ tip:{title:"ci und ne",html:`<table><tr><td><b>ci</b></td><td>ersetzt a + Sache / Ort: Pensi al lavoro? Sì, <b>ci</b> penso. Vai a Roma? Sì, <b>ci</b> vado.</td></tr><tr><td><b>ne</b></td><td>ersetzt di + Sache oder eine Menge: Parli del film? Sì, <b>ne</b> parlo. Quante mele vuoi? <b>Ne</b> voglio due.</td></tr></table>`}},
+{id:"b1u10",title:"Vivere in Italia",sub:"Konjunktiv nach Konjunktionen (benché, prima che, affinché)",
+ words:["il permesso|die Genehmigung","la banca|die Bank","il conto corrente|das Girokonto","l'assicurazione|die Versicherung","la tessera sanitaria|die Gesundheitskarte","il medico di base|der Hausarzt","benché|obwohl","prima che|bevor","affinché|damit","a patto che|vorausgesetzt, dass"],
+ sentences:["Benché sia difficile, mi piace vivere qui.|Obwohl es schwierig ist, lebe ich gern hier.","Devo aprire un conto prima che inizi il lavoro.|Ich muss ein Konto eröffnen, bevor die Arbeit beginnt.","Te lo spiego affinché tu capisca.|Ich erkläre es dir, damit du es verstehst.","Vengo, a patto che non piova.|Ich komme, vorausgesetzt, es regnet nicht.","Come si sceglie il medico di base?|Wie wählt man den Hausarzt?"],
+ dialogue:["Collega|Come ti trovi in Italia?|Wie gefällt es dir in Italien?","Tu|Benissimo, benché la burocrazia sia un incubo!|Sehr gut, obwohl die Bürokratie ein Albtraum ist!","Collega|Ti aiuto io, affinché tu non perda troppo tempo.|Ich helfe dir, damit du nicht zu viel Zeit verlierst.","Tu|Grazie! Prima che mi dimentichi: come si sceglie il medico di base?|Danke! Bevor ich es vergesse: Wie wählt man den Hausarzt?"],
+ tip:{title:"Konjunktionen mit Congiuntivo",html:`<table><tr><td><b>benché / sebbene</b></td><td>obwohl</td></tr><tr><td><b>prima che</b></td><td>bevor (bei anderem Subjekt; sonst <b>prima di</b> + Infinitiv)</td></tr><tr><td><b>affinché / perché</b> (= damit)</td><td>damit</td></tr><tr><td><b>a patto che / purché</b></td><td>vorausgesetzt, dass</td></tr><tr><td><b>senza che</b></td><td>ohne dass</td></tr></table>
+ <div class="ca"><b>In Italien</b> wählt man nach der Anmeldung beim Gesundheitsdienst (ASL) einen «medico di base». EU-Bürger bekommen die <b>tessera sanitaria</b>; mit der österreichischen e-card ist man bei Kurzaufenthalten versichert.</div>`}},
+{id:"b1r",title:"Wiederholung und Test B1",sub:"Das ganze Niveau B1",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+LV.B2=[
+{id:"b2u1",title:"Argomentare",sub:"Konnektoren: tuttavia, invece, quindi",
+ words:["tuttavia|jedoch","invece|hingegen / stattdessen","quindi|also / daher","infatti|tatsächlich / denn","inoltre|außerdem","nonostante|trotz / obwohl","da un lato… dall'altro|einerseits… andererseits","in realtà|eigentlich / in Wirklichkeit","convincere|überzeugen","sostenere|behaupten / unterstützen"],
+ sentences:["Da un lato è comodo, dall'altro costa troppo.|Einerseits ist es bequem, andererseits kostet es zu viel.","Nonostante il traffico, siamo arrivati in tempo.|Trotz des Verkehrs sind wir rechtzeitig angekommen.","Tuttavia ci sono alcuni problemi.|Es gibt jedoch einige Probleme.","Io invece preferisco la montagna.|Ich hingegen bevorzuge die Berge.","Mi hai convinto.|Du hast mich überzeugt."],
+ dialogue:["Marco|Secondo me lo smart working è il futuro.|Meiner Meinung nach ist Homeoffice die Zukunft.","Tu|Da un lato sì, si risparmia tempo. Dall'altro però si perde il contatto con i colleghi.|Einerseits ja, man spart Zeit. Andererseits verliert man aber den Kontakt zu den Kollegen.","Marco|Vero, tuttavia si lavora con più concentrazione.|Stimmt, man arbeitet jedoch konzentrierter.","Tu|Quindi la soluzione ideale è un mix: due giorni a casa e tre in ufficio.|Die ideale Lösung ist also eine Mischung: zwei Tage zu Hause und drei im Büro."],
+ tip:{title:"Konnektoren",html:`<table><tr><td>Gegensatz</td><td>ma, però, tuttavia, invece, mentre</td></tr><tr><td>Folge</td><td>quindi, perciò, di conseguenza</td></tr><tr><td>Ergänzung</td><td>inoltre, per di più, anche</td></tr><tr><td>Einräumung</td><td><b>nonostante</b> + Nomen / + congiuntivo: nonostante <b>sia</b> tardi</td></tr></table>`}},
+{id:"b2u2",title:"Il mondo del lavoro",sub:"Gerundio und Partizip als Satzersatz",
+ words:["il datore di lavoro|der Arbeitgeber","il dipendente|der Angestellte","la busta paga|der Gehaltszettel","le ferie|der Urlaub","la tredicesima|das 13. Gehalt","lo straordinario|die Überstunde","il sindacato|die Gewerkschaft","licenziarsi|kündigen (selbst)","promuovere|befördern","la riunione|die Besprechung"],
+ sentences:["Lavorando da casa, risparmio un'ora al giorno.|Wenn ich von zu Hause arbeite, spare ich eine Stunde am Tag.","Finita la riunione, siamo andati a pranzo.|Nach der Besprechung sind wir essen gegangen.","Avendo poco tempo, ti scrivo in breve.|Da ich wenig Zeit habe, schreibe ich dir kurz.","Quanti giorni di ferie hai?|Wie viele Urlaubstage hast du?","A dicembre arriva la tredicesima.|Im Dezember kommt das 13. Gehalt."],
+ dialogue:["Collega|Hai controllato la busta paga?|Hast du den Gehaltszettel kontrolliert?","Tu|Sì, ma non capisco tutte le voci. Lavorando in Austria, ero abituata a un altro sistema.|Ja, aber ich verstehe nicht alle Posten. Da ich in Österreich gearbeitet habe, war ich ein anderes System gewohnt.","Collega|Anche qui c'è la tredicesima, e in alcuni settori pure la quattordicesima.|Auch hier gibt es das 13. Gehalt, und in manchen Branchen sogar das 14.","Tu|Come da noi, allora!|Dann wie bei uns!"],
+ tip:{title:"Gerundium und Partizip statt Nebensatz",html:`<table><tr><td>Gerundio</td><td><b>Lavorando</b> da casa, … = Quando/Siccome lavoro da casa, …</td></tr><tr><td>Gerundio passato</td><td><b>Avendo finito</b>, … = Dopo aver finito, …</td></tr><tr><td>Participio passato</td><td><b>Finita</b> la riunione, … = Quando la riunione è finita, …</td></tr></table>
+ <p>Typisch für geschriebenes und gehobenes Italienisch.</p>`}},
+{id:"b2u3",title:"Arte e cultura",sub:"Congiuntivo passato und imperfetto",
+ words:["il capolavoro|das Meisterwerk","l'affresco|das Fresko","la mostra|die Ausstellung","il museo|das Museum","il Rinascimento|die Renaissance","il restauro|die Restaurierung","l'opera|die Oper / das Werk","dipingere|malen","ammirare|bewundern","straordinario|außergewöhnlich"],
+ sentences:["Credo che Michelangelo abbia dipinto la Sistina in quattro anni.|Ich glaube, Michelangelo hat die Sixtina in vier Jahren gemalt.","Pensavo che il museo fosse aperto il lunedì.|Ich dachte, das Museum sei montags geöffnet.","Mi sembra che la mostra sia finita ieri.|Mir scheint, die Ausstellung ist gestern zu Ende gegangen.","È un capolavoro del Rinascimento.|Es ist ein Meisterwerk der Renaissance.","Hai mai visto un'opera all'Arena?|Hast du jemals eine Oper in der Arena gesehen?"],
+ dialogue:["Tu|Che peccato, pensavo che gli Uffizi fossero aperti oggi.|Wie schade, ich dachte, die Uffizien wären heute geöffnet.","Guida|Purtroppo il lunedì molti musei sono chiusi.|Leider sind montags viele Museen geschlossen.","Tu|Credo che l'abbiano scritto sul sito, ma non l'ho visto.|Ich glaube, sie haben es auf der Website geschrieben, aber ich habe es nicht gesehen.","Guida|Venga domani: le consiglio di prenotare online.|Kommen Sie morgen: Ich empfehle Ihnen, online zu reservieren."],
+ tip:{title:"Zeitenfolge im Congiuntivo",html:`<table><tr><td>Hauptsatz Gegenwart</td><td>Credo che <b>sia</b> (gleichzeitig) / che <b>sia stato</b> (vorzeitig)</td></tr><tr><td>Hauptsatz Vergangenheit</td><td>Credevo che <b>fosse</b> (gleichzeitig) / che <b>fosse stato</b> (vorzeitig)</td></tr></table>
+ <div class="ca"><b>In Italien</b> sind viele staatliche Museen am <b>ersten Sonntag des Monats</b> gratis – dann aber auch sehr voll. Für Uffizien, Vatikan und Abendmahl unbedingt vorher reservieren.</div>`}},
+{id:"b2u4",title:"Politica e società",sub:"Das Passiv mit andare und venire",
+ words:["il Parlamento|das Parlament","il presidente del Consiglio|der Ministerpräsident","la Regione|die Region","il sindaco|der Bürgermeister","la legge|das Gesetz","il referendum|die Volksabstimmung","la disoccupazione|die Arbeitslosigkeit","le tasse|die Steuern","votare|wählen / abstimmen","approvare|verabschieden / genehmigen"],
+ sentences:["La legge va approvata entro dicembre.|Das Gesetz muss bis Dezember verabschiedet werden.","Le tasse vanno pagate entro il 30 giugno.|Die Steuern müssen bis 30. Juni bezahlt werden.","Il sindaco viene eletto ogni cinque anni.|Der Bürgermeister wird alle fünf Jahre gewählt.","L'Italia ha venti regioni.|Italien hat zwanzig Regionen.","Domenica si vota.|Am Sonntag wird gewählt."],
+ dialogue:["Tu|Come funziona: chi elegge il presidente del Consiglio?|Wie funktioniert das: Wer wählt den Ministerpräsidenten?","Marco|Non viene eletto direttamente: lo nomina il presidente della Repubblica.|Er wird nicht direkt gewählt: Ihn ernennt der Staatspräsident.","Tu|E poi va approvato dal Parlamento?|Und dann muss er vom Parlament bestätigt werden?","Marco|Esatto, con un voto di fiducia.|Genau, mit einer Vertrauensabstimmung."],
+ tip:{title:"andare / venire + Partizip",html:`<table><tr><td><b>andare</b> + Partizip</td><td>Notwendigkeit (= muss … werden): La legge <b>va approvata</b>.</td></tr><tr><td><b>venire</b> + Partizip</td><td>Vorgang (= wird … ): Il sindaco <b>viene eletto</b>.</td></tr></table>
+ <div class="ca"><b>In Italien</b> gibt es 20 Regionen, fünf davon mit Sonderstatut – darunter <b>Trentino-Südtirol</b>, wo Deutsch Amtssprache ist.</div>`}},
+{id:"b2u5",title:"Cucina italiana",sub:"Imperativ mit Pronomen",
+ words:["la ricetta|das Rezept","gli ingredienti|die Zutaten","il soffritto|das angedünstete Gemüse (Basis)","mescolare|umrühren","tagliare|schneiden","soffriggere|andünsten","scolare|abgießen","al dente|bissfest","un pizzico di sale|eine Prise Salz","q.b. (quanto basta)|nach Bedarf"],
+ sentences:["Taglia la cipolla e soffriggila nell'olio.|Schneide die Zwiebel und dünste sie im Öl an.","Scola la pasta al dente.|Gieß die Nudeln bissfest ab.","Aggiungi un pizzico di sale.|Gib eine Prise Salz dazu.","Non metterci la panna!|Gib keine Sahne dazu!","Assaggialo e dimmi com'è.|Probier es und sag mir, wie es ist."],
+ dialogue:["Nonna|Allora, per la carbonara: prendi il guanciale e taglialo a cubetti.|Also, für die Carbonara: Nimm den Guanciale und schneide ihn in Würfel.","Tu|E la panna? La metto adesso?|Und die Sahne? Gebe ich die jetzt dazu?","Nonna|Per carità! Niente panna! Solo uova, pecorino e pepe.|Um Gottes willen! Keine Sahne! Nur Eier, Pecorino und Pfeffer.","Tu|Va bene, scusa! Allora mescolo le uova con il pecorino.|In Ordnung, Entschuldigung! Dann verrühre ich die Eier mit dem Pecorino."],
+ tip:{title:"Imperativ + Pronomen",html:`<p>Beim Imperativ (tu, noi, voi) hängen die Pronomen <b>hinten</b> an:</p>
+ <table><tr><td>Taglia<b>la</b>!</td><td>Schneide sie!</td></tr><tr><td>Dim<b>mi</b>!</td><td>Sag mir! (di' + mi → dimmi)</td></tr><tr><td>Fal<b>lo</b>!</td><td>Mach es! (fa' + lo → fallo)</td></tr></table>
+ <p>Verneint: Non <b>tagliarla</b>! / Non <b>la</b> tagliare! · Höflich (Lei) davor: <b>La</b> tagli!</p>
+ <div class="ca"><b>In Italien</b> sind Rezepte heilig: keine Sahne in die Carbonara, kein Ananas auf die Pizza und Cappuccino nicht zum Essen.</div>`}},
+{id:"b2u6",title:"Viaggiare in Italia",sub:"Kausativ fare + Infinitiv",
+ words:["l'agriturismo|der Bauernhof-Urlaub","il borgo|das (historische) Dorf","la costiera|die Küste","il traghetto|die Fähre","noleggiare|mieten (Auto)","il pieno|das Volltanken","il casello|die Mautstelle","la spiaggia libera|der freie Strand","lo stabilimento|das Strandbad","l'ombrellone|der Sonnenschirm"],
+ sentences:["Mi faccio consigliare un ristorante.|Ich lasse mir ein Restaurant empfehlen.","Ho fatto riparare la macchina.|Ich habe das Auto reparieren lassen.","Faccio il pieno al casello?|Tanke ich an der Mautstelle voll?","Abbiamo noleggiato una macchina.|Wir haben ein Auto gemietet.","Quanto costa un ombrellone con due lettini?|Was kostet ein Sonnenschirm mit zwei Liegen?"],
+ dialogue:["Tu|Buongiorno, vorremmo un ombrellone per oggi.|Guten Tag, wir hätten gern einen Sonnenschirm für heute.","Bagnino|Certo: prima fila o seconda?|Natürlich: erste oder zweite Reihe?","Tu|Seconda va benissimo. E ci fa portare anche due lettini?|Zweite passt sehr gut. Und lassen Sie uns auch zwei Liegen bringen?","Bagnino|Subito! Sono trenta euro in tutto.|Sofort! Das macht dreißig Euro insgesamt."],
+ tip:{title:"fare + Infinitiv (lassen)",html:`<table><tr><td>Faccio <b>riparare</b> la macchina.</td><td>Ich lasse das Auto reparieren.</td></tr><tr><td><b>Mi</b> faccio <b>tagliare</b> i capelli.</td><td>Ich lasse mir die Haare schneiden.</td></tr><tr><td>Mi <b>fai vedere</b>?</td><td>Zeigst du es mir? (wörtlich: lässt du mich sehen)</td></tr></table>
+ <p><b>lasciare</b> + Infinitiv = zulassen: <b>Lasciami</b> parlare! (Lass mich reden!)</p>
+ <div class="ca"><b>In Italien</b> sind viele Strände in «stabilimenti» aufgeteilt, wo man Schirm und Liegen mietet; daneben gibt es die «spiaggia libera». Autobahnen sind mautpflichtig: Ticket ziehen und am «casello» zahlen.</div>`}},
+{id:"b2u7",title:"Soldi e casa",sub:"Konditional der Vergangenheit",
+ words:["il mutuo|der Wohnkredit","il tasso d'interesse|der Zinssatz","l'acconto|die Anzahlung","il notaio|der Notar","il rogito|der notarielle Kaufvertrag","l'agenzia immobiliare|der Immobilienmakler","la caparra|die Kaution / Anzahlung","le bollette|die Rechnungen (Strom, Gas)","risparmiare|sparen","conviene|es lohnt sich"],
+ sentences:["Avrei comprato casa, ma i tassi erano troppo alti.|Ich hätte eine Wohnung gekauft, aber die Zinsen waren zu hoch.","Ti avrei chiamato, ma non avevo il tuo numero.|Ich hätte dich angerufen, aber ich hatte deine Nummer nicht.","Conviene affittare o comprare?|Lohnt es sich zu mieten oder zu kaufen?","Le bollette sono aumentate molto.|Die Rechnungen sind stark gestiegen.","Il rogito si firma dal notaio.|Der Kaufvertrag wird beim Notar unterschrieben."],
+ dialogue:["Amica|Allora, avete trovato casa?|Und, habt ihr eine Wohnung gefunden?","Tu|Sì, ma avremmo preferito qualcosa in centro. Costava troppo.|Ja, aber wir hätten lieber etwas im Zentrum gehabt. Es war zu teuer.","Amica|E il mutuo?|Und der Kredit?","Tu|Ce l'hanno approvato ieri! Il rogito è a marzo dal notaio.|Er wurde gestern genehmigt! Der Kaufvertrag ist im März beim Notar."],
+ tip:{title:"Condizionale passato",html:`<p>= Konditional von <b>avere/essere</b> + Partizip (deutsch: hätte / wäre … + Partizip).</p>
+ <table><tr><td><b>avrei</b> comprato</td><td>ich hätte gekauft</td></tr><tr><td><b>sarei</b> venuta</td><td>ich wäre gekommen</td></tr><tr><td>Ha detto che <b>sarebbe venuto</b>.</td><td>Er sagte, er würde kommen. (Zukunft in der Vergangenheit)</td></tr></table>`}},
+{id:"b2u8",title:"Il periodo ipotetico",sub:"Irreale Bedingung in der Vergangenheit",
+ words:["il rimpianto|das Bedauern","l'occasione|die Gelegenheit","sfruttare|nutzen","rinunciare|verzichten","pentirsi|bereuen","il destino|das Schicksal","per fortuna|zum Glück","purtroppo|leider","se solo|wenn nur","magari fosse vero|schön wär's"],
+ sentences:["Se avessi saputo, sarei venuta prima.|Wenn ich es gewusst hätte, wäre ich früher gekommen.","Se non avessi perso il treno, non ti avrei conosciuto.|Wenn ich den Zug nicht verpasst hätte, hätte ich dich nicht kennengelernt.","Se avessi studiato di più, ora parlerei meglio.|Wenn ich mehr gelernt hätte, würde ich jetzt besser sprechen.","Non mi pento di niente.|Ich bereue nichts.","Se solo l'avessi saputo!|Wenn ich das nur gewusst hätte!"],
+ dialogue:["Marco|Ti ricordi come ci siamo conosciuti?|Erinnerst du dich, wie wir uns kennengelernt haben?","Tu|Certo! Se quel giorno non avesse piovuto, non sarei entrata in quella libreria.|Natürlich! Wenn es an dem Tag nicht geregnet hätte, wäre ich nicht in diese Buchhandlung gegangen.","Marco|E se non fossi entrata, ora non saremmo qui.|Und wenn du nicht hineingegangen wärst, wären wir jetzt nicht hier.","Tu|Viva la pioggia, allora!|Dann lebe der Regen!"],
+ tip:{title:"Periodo ipotetico (3. Typ und gemischt)",html:`<table><tr><td>Vergangenheit</td><td>Se + <b>congiuntivo trapassato</b>, + <b>condizionale passato</b></td><td>Se avessi saputo, sarei venuta.</td></tr><tr><td>gemischt</td><td>Se + congiuntivo trapassato, + <b>condizionale presente</b></td><td>Se avessi studiato, ora parlerei meglio.</td></tr></table>
+ <p>Im gesprochenen Italienisch hört man auch: «Se lo sapevo, venivo» (Imperfetto) – umgangssprachlich, nicht in Prüfungen verwenden!</p>`}},
+{id:"b2r",title:"Wiederholung und Test B2",sub:"Das ganze Niveau B2",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+/* Ciao Italiano – Einheiten C1 und C2 */
+LV.C1=[
+{id:"c1u1",title:"Scrivere in modo formale",sub:"Formelle Briefe und Nominalstil",
+ words:["Gentile Signora|Sehr geehrte Frau","Egregio Dottore|Sehr geehrter Herr Doktor","in allegato|im Anhang","in attesa di un suo riscontro|in Erwartung Ihrer Antwort","distinti saluti|mit freundlichen Grüßen","la richiesta|die Anfrage","pertanto|daher","in merito a|bezüglich","provvedere|veranlassen / sorgen für","la scadenza|die Frist"],
+ sentences:["In merito alla sua richiesta, le comunico quanto segue.|Bezüglich Ihrer Anfrage teile ich Ihnen Folgendes mit.","In allegato le invio il documento richiesto.|Im Anhang sende ich Ihnen das gewünschte Dokument.","La prego di provvedere al pagamento entro la scadenza.|Ich bitte Sie, die Zahlung fristgerecht zu veranlassen.","Resto in attesa di un suo cortese riscontro.|Ich freue mich auf Ihre freundliche Rückmeldung.","Distinti saluti.|Mit freundlichen Grüßen."],
+ dialogue:["Collega|Mi aiuti con questa mail al direttore?|Hilfst du mir mit dieser Mail an den Direktor?","Tu|Certo. Invece di «Ciao» scrivi «Gentile Direttore».|Klar. Statt «Ciao» schreibst du «Gentile Direttore».","Collega|E per chiudere?|Und zum Schluss?","Tu|«Resto in attesa di un suo cortese riscontro. Cordiali saluti.»|«Ich freue mich auf Ihre freundliche Rückmeldung. Herzliche Grüße.»"],
+ tip:{title:"Formelles Schreiben",html:`<table><tr><td>Anrede</td><td>Gentile Signora / Gentile Dott.ssa Rossi / Egregio Avvocato</td></tr><tr><td>Einstieg</td><td>In merito a … / Con riferimento a … / Le scrivo per …</td></tr><tr><td>Bitte</td><td>La prego di … / Le sarei grata se potesse …</td></tr><tr><td>Schluss</td><td>Resto a disposizione per qualsiasi chiarimento. Cordiali / Distinti saluti</td></tr></table>
+ <p>Die Höflichkeitsform <b>Lei</b> und ihre Pronomen (<b>La, Le, Suo</b>) werden in Briefen oft großgeschrieben.</p>`}},
+{id:"c1u2",title:"Sfumature del parlato",sub:"Diskursmarker",
+ words:["comunque|jedenfalls","insomma|kurz gesagt / naja","cioè|das heißt","dunque|also","allora|also / dann","mica|gar nicht (verstärkte Verneinung)","magari|vielleicht / schön wär's","figurati|keine Ursache / stell dir vor","dai!|komm schon!","boh|keine Ahnung (umgangssprachlich)"],
+ sentences:["Insomma, com'è andata?|Na, wie ist es gelaufen?","Non è mica facile!|Das ist gar nicht so leicht!","Grazie! – Figurati!|Danke! – Keine Ursache!","Dai, vieni anche tu!|Komm schon, komm auch mit!","Boh, non lo so.|Keine Ahnung, weiß ich nicht."],
+ dialogue:["Giulia|Allora, ti è piaciuta la cena dai miei?|Also, hat dir das Abendessen bei meinen Eltern gefallen?","Tu|Sì, tantissimo! Cioè, tua madre cucina in modo incredibile.|Ja, sehr! Das heißt, deine Mutter kocht unglaublich.","Giulia|E mio padre? Non è mica troppo serio?|Und mein Vater? Ist er nicht zu ernst?","Tu|Ma figurati! Insomma, all'inizio un po', ma poi abbiamo riso tanto.|Ach was! Naja, am Anfang ein bisschen, aber dann haben wir viel gelacht."],
+ tip:{title:"Diskursmarker",html:`<p>Sie machen gesprochenes Italienisch natürlich – ähnlich wie «halt», «eh», «na» im Österreichischen:</p>
+ <table><tr><td>allora / dunque</td><td>also</td></tr><tr><td>insomma</td><td>kurz gesagt / naja</td></tr><tr><td>cioè</td><td>das heißt / ich meine</td></tr><tr><td>mica</td><td>gar nicht: Non sono <b>mica</b> stupida!</td></tr><tr><td>figurati / si figuri</td><td>keine Ursache (du / Sie)</td></tr></table>`}},
+{id:"c1u3",title:"Il congiuntivo avanzato",sub:"Congiuntivo in Relativ- und Superlativsätzen",
+ words:["l'unico|der Einzige","il migliore|der Beste","qualsiasi|jede(r) beliebige","chiunque|wer auch immer","dovunque|wo auch immer","comunque|wie auch immer","cercare|suchen","esigente|anspruchsvoll","affidabile|zuverlässig","sapere|wissen / können"],
+ sentences:["È il libro più bello che abbia mai letto.|Es ist das schönste Buch, das ich je gelesen habe.","Cerco qualcuno che parli tedesco.|Ich suche jemanden, der Deutsch spricht.","Chiunque tu sia, benvenuto!|Wer auch immer du bist, willkommen!","Dovunque tu vada, ti seguirò.|Wohin du auch gehst, ich folge dir.","Sei l'unica che mi capisca.|Du bist die Einzige, die mich versteht."],
+ dialogue:["Responsabile|Stiamo cercando una persona che conosca bene il tedesco e l'italiano.|Wir suchen eine Person, die Deutsch und Italienisch gut kann.","Tu|Allora forse sono la candidata più adatta che abbiate incontrato!|Dann bin ich vielleicht die passendste Kandidatin, die Sie getroffen haben!","Responsabile|Può darsi. Qualsiasi cosa succeda, sa gestire lo stress?|Kann sein. Was auch immer passiert, können Sie mit Stress umgehen?","Tu|Certo, dovunque abbia lavorato, ho sempre mantenuto la calma.|Natürlich, wo auch immer ich gearbeitet habe, bin ich immer ruhig geblieben."],
+ tip:{title:"Congiuntivo in weiteren Kontexten",html:`<table><tr><td>Superlativ + che</td><td>il più bello <b>che</b> io <b>abbia</b> mai visto</td></tr><tr><td>Relativsatz mit Wunsch / Suche</td><td>Cerco una casa <b>che abbia</b> un giardino.</td></tr><tr><td>Verallgemeinernd</td><td>chiunque, qualunque, dovunque, comunque + congiuntivo</td></tr><tr><td>l'unico / il solo che</td><td>Sei l'unica che mi <b>capisca</b>.</td></tr></table>`}},
+{id:"c1u4",title:"Modi di dire",sub:"Idiomatische Wendungen",
+ words:["in bocca al lupo|toi toi toi (wörtl. im Maul des Wolfes)","crepi!|Antwort auf in bocca al lupo","non vedo l'ora|ich kann es kaum erwarten","costare un occhio della testa|ein Vermögen kosten","prendere in giro|auf den Arm nehmen","avere le mani bucate|das Geld zum Fenster rauswerfen","essere al verde|pleite sein","acqua in bocca!|kein Wort darüber!","fare il ponte|einen Fenstertag nehmen","stare con le mani in mano|Däumchen drehen"],
+ sentences:["In bocca al lupo per l'esame! – Crepi!|Toi toi toi für die Prüfung! – Danke!","Questa borsa costa un occhio della testa.|Diese Tasche kostet ein Vermögen.","Mi stai prendendo in giro?|Nimmst du mich auf den Arm?","Fine mese e sono già al verde.|Monatsende und ich bin schon pleite.","Acqua in bocca, è una sorpresa!|Kein Wort, es ist eine Überraschung!"],
+ dialogue:["Amica|Domani ho il colloquio finale.|Morgen habe ich das letzte Gespräch.","Tu|In bocca al lupo!|Toi toi toi!","Amica|Crepi! Se mi prendono, offro io la cena. Ma acqua in bocca con gli altri!|Danke! Wenn sie mich nehmen, lade ich zum Abendessen ein. Aber kein Wort zu den anderen!","Tu|Promesso. E non scegliere un ristorante che costa un occhio della testa!|Versprochen. Und such kein Restaurant aus, das ein Vermögen kostet!"],
+ tip:{title:"Redewendungen",html:`<table><tr><td>in bocca al lupo → <b>crepi</b> (il lupo)</td><td>Nie mit «grazie» antworten!</td></tr><tr><td>fare il ponte</td><td>einen Fenstertag nehmen (wie zwischen Feiertag und Wochenende)</td></tr><tr><td>avere le mani bucate</td><td>«durchlöcherte Hände» = verschwenderisch</td></tr><tr><td>non avere peli sulla lingua</td><td>kein Blatt vor den Mund nehmen</td></tr></table>`}},
+{id:"c1u5",title:"L'Italia e le sue regioni",sub:"Regionale Unterschiede und Dialekte",
+ words:["il dialetto|der Dialekt","l'accento|der Akzent","settentrionale|norditalienisch","meridionale|süditalienisch","il campanilismo|Lokalpatriotismus","la tradizione|die Tradition","l'arancino / l'arancina|das Reisbällchen (Sizilien)","la focaccia|die Focaccia","Südtirol / Alto Adige|Südtirol","bilingue|zweisprachig"],
+ sentences:["In Sicilia si dice «arancina» o «arancino»?|Sagt man in Sizilien «arancina» oder «arancino»?","Il campanilismo è fortissimo in Italia.|Der Lokalpatriotismus ist in Italien sehr stark.","In Alto Adige molti sono bilingui.|In Südtirol sind viele zweisprachig.","Dal suo accento direi che è toscana.|An ihrem Akzent würde ich sagen, sie ist Toskanerin.","Il dialetto napoletano è quasi un'altra lingua.|Der neapolitanische Dialekt ist fast eine andere Sprache."],
+ dialogue:["Marco|Si sente che hai un accento… del nord?|Man hört, dass du einen Akzent hast… aus dem Norden?","Tu|Quasi! Sono austriaca. Molti pensano che io sia altoatesina.|Fast! Ich bin Österreicherin. Viele denken, ich sei Südtirolerin.","Marco|Ah, ecco! E capisci il bergamasco?|Ah, deshalb! Und verstehst du Bergamaskisch?","Tu|Per niente! È più difficile del tedesco!|Überhaupt nicht! Es ist schwieriger als Deutsch!"],
+ tip:{title:"Lingua e dialetti",html:`<p>Italienisch basiert auf dem Florentinischen. Daneben leben viele Dialekte (teils eigene Sprachen wie Sardisch, Friaulisch, Neapolitanisch).</p>
+ <table><tr><td>Norden</td><td>offene/geschlossene Vokale anders, oft weniger Doppelkonsonanten</td></tr><tr><td>Toskana</td><td>«gorgia toscana»: la «hasa» statt la casa</td></tr><tr><td>Süden</td><td>starke Doppelkonsonanten, Verben am Satzende</td></tr></table>
+ <div class="ca">Österreichischer Bezug: In <b>Südtirol</b> sind Deutsch und Italienisch gleichberechtigt; auch in Friaul (Tarvis) und im Kanaltal hört man Deutsch.</div>`}},
+{id:"c1u6",title:"Discutere con tatto",sub:"Höfliche Kritik und Abschwächung",
+ words:["permettersi di|sich erlauben","sbagliarsi|sich irren","forse|vielleicht","eventualmente|eventuell","il malinteso|das Missverständnis","la proposta|der Vorschlag","sarebbe meglio|es wäre besser","non vorrei sembrare|ich möchte nicht wirken","a mio avviso|meines Erachtens","ribattere|entgegnen"],
+ sentences:["Mi permetto di fare un'osservazione.|Ich erlaube mir eine Anmerkung.","Forse mi sbaglio, ma credo che ci sia un errore.|Vielleicht irre ich mich, aber ich glaube, da ist ein Fehler.","Non vorrei sembrare scortese, però…|Ich möchte nicht unhöflich wirken, aber…","Sarebbe meglio rimandare la riunione.|Es wäre besser, die Besprechung zu verschieben.","Credo che ci sia stato un malinteso.|Ich glaube, es gab ein Missverständnis."],
+ dialogue:["Capo|Il progetto va consegnato venerdì.|Das Projekt muss am Freitag abgegeben werden.","Tu|Mi permetto di fare un'osservazione: forse sarebbe meglio avere qualche giorno in più.|Ich erlaube mir eine Anmerkung: Vielleicht wäre es besser, ein paar Tage mehr zu haben.","Capo|Perché?|Warum?","Tu|Non vorrei sembrare pessimista, ma a mio avviso i dati non sono ancora completi.|Ich möchte nicht pessimistisch wirken, aber meines Erachtens sind die Daten noch nicht vollständig."],
+ tip:{title:"Abschwächen",html:`<table><tr><td>Konditional</td><td>Sarebbe meglio … / Potremmo …</td></tr><tr><td>Einleitung</td><td>Forse mi sbaglio, ma … / Non vorrei sembrare …, però …</td></tr><tr><td>Ich-Perspektive</td><td>A mio avviso … / Ho l'impressione che + congiuntivo</td></tr></table>
+ <p>Italiener sind im Gespräch oft emotionaler als Österreicher, im Büro aber sehr höflich: Titel (Dottore, Ingegnere, Avvocato) werden viel verwendet.</p>`}},
+{id:"c1u7",title:"Economia e lavoro autonomo",sub:"Passato remoto (Einführung)",
+ words:["la partita IVA|die Umsatzsteuernummer (Selbständige)","il commercialista|der Steuerberater","la fattura|die Rechnung","l'INPS|die staatliche Sozialversicherung","fondare|gründen","l'azienda|das Unternehmen","l'imprenditore|der Unternehmer","nacque|wurde geboren","fu|war / wurde","ebbe|hatte"],
+ sentences:["Per lavorare in proprio serve la partita IVA.|Um selbstständig zu arbeiten, braucht man eine Partita IVA.","Il commercialista mi aiuta con le fatture.|Der Steuerberater hilft mir mit den Rechnungen.","L'azienda fu fondata nel 1920.|Das Unternehmen wurde 1920 gegründet.","Il fondatore nacque a Torino ed ebbe un grande successo.|Der Gründer wurde in Turin geboren und hatte großen Erfolg.","Leonardo morì in Francia nel 1519.|Leonardo starb 1519 in Frankreich."],
+ dialogue:["Tu|Vorrei lavorare come contabile freelance. Cosa devo fare?|Ich möchte als freiberufliche Buchhalterin arbeiten. Was muss ich tun?","Commercialista|Prima apriamo la partita IVA, poi la iscriviamo all'INPS.|Zuerst eröffnen wir die Partita IVA, dann melden wir Sie bei der INPS an.","Tu|E le fatture?|Und die Rechnungen?","Commercialista|Oggi sono tutte elettroniche: le mando io il programma.|Heute sind alle elektronisch: Ich schicke Ihnen das Programm."],
+ tip:{title:"Passato remoto",html:`<p>Die historische Vergangenheit: in Büchern, Geschichte und im Süden auch im Gespräch.</p>
+ <table><tr><td></td><td>parlare</td><td>essere</td><td>avere</td></tr><tr><td>io</td><td>parl<b>ai</b></td><td><b>fui</b></td><td><b>ebbi</b></td></tr><tr><td>tu</td><td>parl<b>asti</b></td><td><b>fosti</b></td><td><b>avesti</b></td></tr><tr><td>lui/lei</td><td>parl<b>ò</b></td><td><b>fu</b></td><td><b>ebbe</b></td></tr><tr><td>loro</td><td>parl<b>arono</b></td><td><b>furono</b></td><td><b>ebbero</b></td></tr></table>
+ <p>Häufige unregelmäßige: nascere → <b>nacque</b>, fare → <b>fece</b>, dire → <b>disse</b>, venire → <b>venne</b>, vedere → <b>vide</b>.</p>`}},
+{id:"c1r",title:"Wiederholung und Test C1",sub:"Das ganze Niveau C1",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+LV.C2=[
+{id:"c2u1",title:"Letteratura",sub:"Stil und Passato remoto in der Literatur",
+ words:["il romanzo|der Roman","la poesia|das Gedicht / die Poesie","il narratore|der Erzähler","il protagonista|der Protagonist","la trama|die Handlung","evocativo|ausdrucksstark","struggente|herzzerreißend","ironico|ironisch","la metafora|die Metapher","il capitolo|das Kapitel"],
+ sentences:["Calvino scrive con una leggerezza straordinaria.|Calvino schreibt mit außergewöhnlicher Leichtigkeit.","Il finale del romanzo è struggente.|Das Ende des Romans ist herzzerreißend.","Elena Ferrante racconta l'amicizia in modo unico.|Elena Ferrante erzählt die Freundschaft auf einzigartige Weise.","La trama è complessa ma avvincente.|Die Handlung ist komplex, aber fesselnd.","Fu allora che capì tutto.|Erst da verstand er alles."],
+ dialogue:["Amica|Cosa stai leggendo?|Was liest du gerade?","Tu|«Il barone rampante» di Calvino, in italiano!|«Der Baron auf den Bäumen» von Calvino, auf Italienisch!","Amica|Brava! Non è difficile con tutti quei passati remoti?|Brava! Ist es nicht schwer mit all den Passati remoti?","Tu|All'inizio sì, ma ora li riconosco subito: «salì», «visse», «non scese mai più».|Am Anfang schon, aber jetzt erkenne ich sie sofort: «stieg», «lebte», «kam nie wieder herunter»."],
+ tip:{title:"Lesen auf C2-Niveau",html:`<p>Empfehlungen: <b>Italo Calvino</b> (klar und elegant), <b>Natalia Ginzburg</b> («Lessico famigliare»), <b>Elena Ferrante</b> («L'amica geniale»), <b>Primo Levi</b>, <b>Alessandro Baricco</b>.</p>
+ <table><tr><td>Fu allora che …</td><td>Erst da … (Spaltsatz mit passato remoto)</td></tr><tr><td>non … mai più</td><td>nie wieder</td></tr></table>`}},
+{id:"c2u2",title:"Ironia e umorismo",sub:"Sarkasmus, Untertreibung, Wortspiele",
+ words:["la battuta|der Witz / die Pointe","la barzelletta|der Witz (erzählt)","il sarcasmo|der Sarkasmus","fare dello spirito|witzig sein wollen","scherzare|scherzen","la presa in giro|die Veralberung","l'autoironia|die Selbstironie","che bello!|wie schön! (oft ironisch)","ci mancava solo questa!|das hat gerade noch gefehlt!","meno male|zum Glück"],
+ sentences:["Che bello, piove anche oggi!|Wie schön, es regnet auch heute!","Ci mancava solo questa!|Das hat gerade noch gefehlt!","Stavo scherzando!|Ich habe nur Spaß gemacht!","Non era una battuta, era la verità.|Das war kein Witz, das war die Wahrheit.","Meno male che ci sei tu!|Zum Glück gibt es dich!"],
+ dialogue:["Collega|Il treno è stato cancellato.|Der Zug ist ausgefallen.","Tu|Perfetto! Proprio quello che volevo un lunedì mattina.|Perfekt! Genau das, was ich an einem Montagmorgen wollte.","Collega|Dai, prendiamo un caffè: tanto ormai…|Komm, trinken wir einen Kaffee: jetzt ist es eh egal…","Tu|Ecco, questa è la soluzione italiana a tutti i problemi!|Genau, das ist die italienische Lösung für alle Probleme!"],
+ tip:{title:"Ironie erkennen",html:`<table><tr><td>übertriebenes Lob</td><td>Che bello! / Perfetto! / Complimenti!</td></tr><tr><td>Ausdrücke</td><td>Ci mancava solo questa! / Ma dai! / Figurati!</td></tr><tr><td>Tonfall</td><td>gedehnte Vokale, Augenrollen, Geste mit der Hand</td></tr></table>
+ <p>Gesten gehören dazu: Die zusammengelegten Fingerspitzen («Ma che vuoi?») sind wohl die bekannteste italienische Geste.</p>`}},
+{id:"c2u3",title:"Il linguaggio burocratico",sub:"Behördensprache verstehen",
+ words:["ai sensi dell'art.|gemäß Artikel","il richiedente|der Antragsteller","entro e non oltre|spätestens bis","pena l'esclusione|bei sonstigem Ausschluss","la marca da bollo|die Stempelmarke","l'autocertificazione|die Eigenerklärung","il decreto|das Dekret","in calce|unten (am Ende des Dokuments)","previo|nach vorheriger","la PEC|die zertifizierte E-Mail"],
+ sentences:["La domanda va presentata entro e non oltre il 30 aprile.|Der Antrag ist spätestens bis 30. April einzureichen.","È richiesta una marca da bollo da 16 euro.|Eine Stempelmarke zu 16 Euro ist erforderlich.","Firmare in calce al modulo.|Unten auf dem Formular unterschreiben.","Ai sensi dell'art. 46 si può presentare un'autocertificazione.|Gemäß Art. 46 kann man eine Eigenerklärung abgeben.","Le comunicazioni avvengono via PEC.|Die Mitteilungen erfolgen per PEC."],
+ dialogue:["Tu|Marco, mi traduci questa frase in italiano normale? «Previo appuntamento, il richiedente dovrà presentarsi munito di marca da bollo.»|Marco, übersetzt du mir diesen Satz in normales Italienisch?","Marco|Vuol dire: prendi un appuntamento e porta una marca da bollo.|Das heißt: Mach einen Termin aus und bring eine Stempelmarke mit.","Tu|E «pena l'esclusione»?|Und «pena l'esclusione»?","Marco|Che se non lo fai, la domanda non vale!|Dass der Antrag ungültig ist, wenn du es nicht machst!"],
+ tip:{title:"Burocratese übersetzen",html:`<table><tr><td>entro e non oltre</td><td>spätestens bis</td></tr><tr><td>previo appuntamento</td><td>nach Terminvereinbarung</td></tr><tr><td>munito di</td><td>mit (dabei haben)</td></tr><tr><td>pena l'esclusione</td><td>sonst wird der Antrag ausgeschlossen</td></tr><tr><td>in calce</td><td>unten am Blatt</td></tr></table>
+ <div class="ca"><b>In Italien</b> kauft man die <b>marca da bollo</b> in der Tabaccheria. Die <b>PEC</b> ist eine rechtsgültige E-Mail, die viele Behörden statt eines Einschreibens verlangen.</div>`}},
+{id:"c2u4",title:"Parlare in pubblico",sub:"Rhetorik und Struttur",
+ words:["innanzitutto|zuallererst","in primo luogo|erstens","a tal proposito|in diesem Zusammenhang","vale a dire|das heißt","in sintesi|zusammengefasst","per concludere|abschließend","sottolineare|betonen","il discorso|die Rede","il pubblico|das Publikum","la domanda retorica|die rhetorische Frage"],
+ sentences:["Innanzitutto vorrei ringraziarvi per l'invito.|Zuallererst möchte ich mich für die Einladung bedanken.","A tal proposito, vorrei sottolineare un punto.|In diesem Zusammenhang möchte ich einen Punkt betonen.","In sintesi: meno burocrazia, più servizi.|Zusammengefasst: weniger Bürokratie, mehr Service.","Per concludere, vi lascio con una domanda.|Abschließend lasse ich Sie mit einer Frage zurück.","Ma è davvero questo ciò che vogliamo?|Aber ist das wirklich das, was wir wollen?"],
+ dialogue:["Moderatrice|La parola alla dottoressa Huber.|Das Wort hat Frau Dr. Huber.","Tu|Grazie. Innanzitutto, vorrei ringraziare gli organizzatori.|Danke. Zuallererst möchte ich den Organisatoren danken.","Tu|In primo luogo parlerò delle differenze tra Italia e Austria, in secondo luogo delle somiglianze.|Erstens werde ich über die Unterschiede zwischen Italien und Österreich sprechen, zweitens über die Gemeinsamkeiten.","Tu|In sintesi: siamo vicini più di quanto pensiamo. Grazie per l'attenzione.|Zusammengefasst: Wir sind uns näher, als wir denken. Danke für die Aufmerksamkeit."],
+ tip:{title:"Eine Rede strukturieren",html:`<table><tr><td>Einstieg</td><td>Innanzitutto … / Vorrei cominciare con …</td></tr><tr><td>Gliederung</td><td>In primo luogo … in secondo luogo … infine …</td></tr><tr><td>Betonung</td><td>Vorrei sottolineare che … / È fondamentale che + congiuntivo</td></tr><tr><td>Schluss</td><td>In sintesi … / Per concludere … / Grazie per l'attenzione.</td></tr></table>`}},
+{id:"c2u5",title:"Sinonimi e registro",sub:"Das richtige Wort für die Situation",
+ words:["dire|sagen (neutral)","affermare|behaupten (formell)","sostenere|vertreten / behaupten","ricevere|bekommen (formell)","prendere|nehmen / bekommen (neutral)","beccare|erwischen / kriegen (umgangssprachlich)","iniziare|anfangen (neutral)","avviare|einleiten (formell)","casino|Chaos (umgangssprachlich)","confusione|Durcheinander (neutral)"],
+ sentences:["Il ministro ha affermato che non ci saranno tagli.|Der Minister hat erklärt, dass es keine Kürzungen geben wird.","Abbiamo ricevuto la sua richiesta.|Wir haben Ihre Anfrage erhalten.","Mi hanno beccato senza biglietto!|Sie haben mich ohne Fahrkarte erwischt!","Che casino oggi in ufficio!|Was für ein Chaos heute im Büro!","Il progetto è stato avviato a gennaio.|Das Projekt wurde im Jänner gestartet."],
+ dialogue:["Collega|Nella relazione posso scrivere «abbiamo preso i dati»?|Kann ich im Bericht schreiben «abbiamo preso i dati»?","Tu|Meglio «abbiamo raccolto i dati» o «sono stati acquisiti i dati».|Besser «abbiamo raccolto i dati» oder «sono stati acquisiti i dati».","Collega|E invece di «c'era un casino»?|Und statt «c'era un casino»?","Tu|Direi «la situazione era piuttosto confusa».|Ich würde sagen: «Die Situation war ziemlich unübersichtlich»."],
+ tip:{title:"Register",html:`<table><tr><td>umgangssprachlich</td><td>neutral</td><td>formell</td></tr><tr><td>beccare</td><td>prendere</td><td>ricevere / ottenere</td></tr><tr><td>un casino</td><td>confusione</td><td>disordine / situazione confusa</td></tr><tr><td>mollare</td><td>lasciare</td><td>abbandonare</td></tr><tr><td>fare</td><td>fare</td><td>effettuare / svolgere</td></tr></table>
+ <p>C2 heißt nicht seltene Wörter kennen, sondern das <b>passende</b> Wort wählen.</p>`}},
+{id:"c2u6",title:"Italia e Austria",sub:"Geschichte, Kultur und gemeinsame Wörter",
+ words:["l'Impero asburgico|das Habsburgerreich","Trieste|Triest","il Risorgimento|die italienische Einigungsbewegung","l'irredentismo|der Irredentismus","la cotoletta alla milanese|das Mailänder Kotelett","lo strudel|der Strudel","il krapfen|der Krapfen (Norditalien)","il confine|die Grenze","la convivenza|das Zusammenleben","il patrimonio comune|das gemeinsame Erbe"],
+ sentences:["Trieste fece parte dell'Impero asburgico fino al 1918.|Triest gehörte bis 1918 zum Habsburgerreich.","A Trieste i caffè ricordano molto Vienna.|In Triest erinnern die Kaffeehäuser stark an Wien.","Chi ha inventato la cotoletta: Milano o Vienna?|Wer hat das Schnitzel erfunden: Mailand oder Wien?","In Trentino lo strudel è un dolce tradizionale.|Im Trentino ist der Strudel eine traditionelle Süßspeise.","Il confine del Brennero oggi quasi non si nota.|Die Grenze am Brenner merkt man heute kaum noch."],
+ dialogue:["Marco|Secondo me la cotoletta alla milanese è nata prima della Wiener Schnitzel.|Meiner Meinung nach ist das Mailänder Kotelett vor dem Wiener Schnitzel entstanden.","Tu|Questo lo dite voi milanesi! A Vienna diciamo il contrario.|Das sagt ihr Mailänder! In Wien sagen wir das Gegenteil.","Marco|Facciamo pace: la storia è comune, no?|Versöhnen wir uns: Die Geschichte ist gemeinsam, oder?","Tu|D'accordo. E il caffè, almeno, lo fate meglio voi.|Einverstanden. Und den Kaffee macht wenigstens ihr besser."],
+ tip:{title:"Österreich und Italien",html:`<p>Lombardei und Venetien gehörten im 19. Jahrhundert zu Österreich, Triest und Trentino-Südtirol bis 1918. Davon blieben Spuren:</p>
+ <table><tr><td>Küche</td><td>strudel, krapfen, canederli (Knödel), gulasch, cotoletta</td></tr><tr><td>Triest</td><td>Kaffeehauskultur, «capo in b» (kleiner Cappuccino im Glas)</td></tr><tr><td>Wörter</td><td>«il brezel», «lo speck», «la sachertorte» sind in Italien bekannt</td></tr></table>
+ <p>Ob Schnitzel oder Cotoletta zuerst da war, ist bis heute ein freundlicher Streit.</p>`}},
+{id:"c2r",title:"Wiederholung und Test C2",sub:"Das ganze Niveau C2",review:true,words:[],sentences:[],dialogue:[]}
+];
+
+/* Ciao Italiano – Sprachführer, Verben, Redewendungen, Ressourcen */
+const PHRASES={
+"Konversation":["Come va?|Wie geht's?","Bene, grazie, e tu?|Gut, danke, und dir?","Di dove sei?|Woher kommst du?","Sono austriaca / austriaco.|Ich bin Österreicherin / Österreicher.","Che lavoro fai?|Was arbeitest du?","Scusa, puoi ripetere?|Entschuldigung, kannst du das wiederholen?","Puoi parlare più piano, per favore?|Kannst du bitte langsamer sprechen?","Cosa vuol dire?|Was bedeutet das?","Come si dice … in italiano?|Wie sagt man … auf Italienisch?","Non ho capito.|Ich habe nicht verstanden.","Che bello!|Wie schön!","Ci vediamo!|Wir sehen uns!","A dopo!|Bis später!","Piacere!|Freut mich!"],
+"Bar & Restaurant":["Un caffè, per favore.|Einen Espresso, bitte.","Un cappuccino e un cornetto.|Einen Cappuccino und ein Croissant.","Posso pagare alla cassa?|Kann ich an der Kasse zahlen?","Avete un tavolo per due?|Haben Sie einen Tisch für zwei?","Vorrei prenotare per stasera.|Ich möchte für heute Abend reservieren.","Cosa ci consiglia?|Was empfehlen Sie uns?","Sono vegetariana / vegetariano.|Ich bin Vegetarierin / Vegetarier.","Un litro d'acqua naturale / frizzante.|Einen Liter stilles / prickelndes Wasser.","Il conto, per favore.|Die Rechnung, bitte.","Possiamo pagare separatamente?|Können wir getrennt zahlen?","Il coperto è incluso?|Ist das Gedeck inbegriffen?","Era tutto buonissimo!|Es war alles sehr gut!"],
+"Einkaufen":["Quanto costa?|Was kostet das?","Posso provarlo?|Kann ich es anprobieren?","Avete una taglia più grande?|Haben Sie eine größere Größe?","Sto solo guardando.|Ich schaue nur.","Mi fa uno sconto?|Geben Sie mir einen Rabatt?","Posso pagare con la carta?|Kann ich mit Karte zahlen?","Mi dà un sacchetto?|Geben Sie mir ein Sackerl?","Un etto di prosciutto crudo.|100 Gramm Rohschinken.","Mezzo chilo di pomodori.|Ein halbes Kilo Tomaten.","Lo scontrino, per favore.|Den Kassenbon, bitte.","A che ora chiudete?|Um wie viel Uhr schließen Sie?","È in saldo?|Ist das reduziert?"],
+"Reisen & Verkehr":["Un biglietto per Roma, andata e ritorno.|Eine Fahrkarte nach Rom, hin und zurück.","Da che binario parte?|Von welchem Gleis fährt er ab?","Il treno è in ritardo?|Hat der Zug Verspätung?","Devo convalidare il biglietto?|Muss ich die Fahrkarte entwerten?","Dove si comprano i biglietti dell'autobus?|Wo kauft man Busfahrkarten?","Quanto dista la stazione?|Wie weit ist der Bahnhof?","Mi può chiamare un taxi?|Können Sie mir ein Taxi rufen?","Ho una prenotazione a nome Huber.|Ich habe eine Reservierung auf den Namen Huber.","La colazione è inclusa?|Ist das Frühstück inbegriffen?","C'è parcheggio?|Gibt es einen Parkplatz?","Il pieno, per favore.|Volltanken, bitte.","Dov'è l'uscita?|Wo ist der Ausgang?"],
+"Wohnen & Bürokratie":["Cerco un appartamento in affitto.|Ich suche eine Mietwohnung.","Le spese sono incluse?|Sind die Nebenkosten inbegriffen?","Quanto è la caparra?|Wie hoch ist die Kaution?","Quando posso vedere la casa?|Wann kann ich die Wohnung besichtigen?","Si è rotta la caldaia.|Die Therme ist kaputt.","Mi serve il codice fiscale.|Ich brauche die Steuernummer.","Dove si fa la residenza?|Wo meldet man sich an?","Che documenti devo portare?|Welche Dokumente muss ich mitbringen?","Bisogna prendere il numero?|Muss man eine Nummer ziehen?","Posso fissare un appuntamento?|Kann ich einen Termin ausmachen?","Vorrei aprire un conto corrente.|Ich möchte ein Girokonto eröffnen.","Quando passa la raccolta della carta?|Wann wird das Altpapier abgeholt?"],
+"Arbeit":["Piacere, sono la nuova collega.|Freut mich, ich bin die neue Kollegin.","A che ora è la riunione?|Um wie viel Uhr ist die Besprechung?","Ti mando una mail.|Ich schicke dir eine Mail.","Puoi darmi una mano?|Kannst du mir helfen?","Ci sentiamo domani.|Wir hören uns morgen.","Sono in ferie la prossima settimana.|Ich bin nächste Woche auf Urlaub.","Lavoro da casa oggi.|Ich arbeite heute von zu Hause.","Ho bisogno di più tempo.|Ich brauche mehr Zeit.","Facciamo una pausa caffè?|Machen wir eine Kaffeepause?","Buon lavoro!|Frohes Schaffen!","Mi scusi il ritardo.|Entschuldigen Sie die Verspätung.","Le invio il documento in allegato.|Ich sende Ihnen das Dokument im Anhang."],
+"Gefühle & Beziehungen":["Mi manchi.|Ich vermisse dich.","Ti voglio bene.|Ich hab dich lieb.","Ti amo.|Ich liebe dich.","Sono contenta / contento per te.|Ich freue mich für dich.","Mi dispiace tanto.|Es tut mir sehr leid.","Non ti preoccupare.|Mach dir keine Sorgen.","Sono stanca morta.|Ich bin todmüde.","Che peccato!|Wie schade!","Auguri!|Alles Gute!","Buon compleanno!|Alles Gute zum Geburtstag!","Congratulazioni!|Gratuliere!","In bocca al lupo! – Crepi!|Toi toi toi! – Danke!"],
+"Notfälle":["Aiuto!|Hilfe!","Chiamate un'ambulanza!|Ruft einen Rettungswagen!","Il numero d'emergenza è il 112.|Die Notrufnummer ist 112.","Mi hanno rubato il portafoglio.|Man hat mir die Geldbörse gestohlen.","Ho perso il passaporto.|Ich habe den Reisepass verloren.","Dov'è la farmacia di turno?|Wo ist die diensthabende Apotheke?","Mi sono persa / perso.|Ich habe mich verlaufen.","Dov'è il commissariato?|Wo ist die Polizeistation?","Ho avuto un incidente.|Ich hatte einen Unfall.","Parla tedesco o inglese?|Sprechen Sie Deutsch oder Englisch?","Dov'è l'ambasciata austriaca?|Wo ist die österreichische Botschaft?","Mi serve aiuto.|Ich brauche Hilfe."],
+"Italienische Gesten & Ausrufe":["Mamma mia!|Meine Güte!","Boh!|Keine Ahnung!","Dai!|Komm schon!","Magari!|Schön wär's!","Basta!|Genug!","Che schifo!|Wie eklig!","Uffa!|Menno! / Puh!","Ma dai!|Echt jetzt? / Ach komm!","Allora…|Also…","Figurati!|Keine Ursache!","Daje!|Los geht's! (römisch)","Ammazza!|Wahnsinn! (römisch)"]
+};
+
+/* Verben: Infinitiv|presente (io)|passato prossimo (io)|Deutsch|Beispiel|Übersetzung */
+const IRR=[
+"essere|sono|sono stato/a|sein|Sono di Vienna.|Ich bin aus Wien.",
+"avere|ho|ho avuto|haben|Ho due fratelli.|Ich habe zwei Brüder.",
+"fare|faccio|ho fatto|machen / tun|Cosa fai stasera?|Was machst du heute Abend?",
+"andare|vado|sono andato/a|gehen / fahren|Vado al mare.|Ich fahre ans Meer.",
+"venire|vengo|sono venuto/a|kommen|Vieni anche tu?|Kommst du auch?",
+"stare|sto|sono stato/a|sein / bleiben / sich befinden|Come stai?|Wie geht es dir?",
+"dire|dico|ho detto|sagen|Cosa hai detto?|Was hast du gesagt?",
+"dare|do|ho dato|geben|Mi dai il sale?|Gibst du mir das Salz?",
+"potere|posso|ho potuto|können / dürfen|Posso entrare?|Darf ich hereinkommen?",
+"volere|voglio|ho voluto|wollen|Voglio imparare l'italiano.|Ich will Italienisch lernen.",
+"dovere|devo|ho dovuto|müssen|Devo lavorare domani.|Ich muss morgen arbeiten.",
+"sapere|so|ho saputo|wissen / können|Non lo so.|Ich weiß es nicht.",
+"vedere|vedo|ho visto|sehen|Ci vediamo domani!|Wir sehen uns morgen!",
+"prendere|prendo|ho preso|nehmen|Prendo un caffè.|Ich nehme einen Kaffee.",
+"mettere|metto|ho messo|legen / stellen / setzen|Dove hai messo le chiavi?|Wo hast du die Schlüssel hingelegt?",
+"parlare|parlo|ho parlato|sprechen|Parlo un po' d'italiano.|Ich spreche ein bisschen Italienisch.",
+"mangiare|mangio|ho mangiato|essen|Abbiamo mangiato benissimo.|Wir haben sehr gut gegessen.",
+"bere|bevo|ho bevuto|trinken|Bevo solo acqua.|Ich trinke nur Wasser.",
+"uscire|esco|sono uscito/a|ausgehen / hinausgehen|Stasera esco con gli amici.|Heute Abend gehe ich mit Freunden aus.",
+"rimanere|rimango|sono rimasto/a|bleiben|Rimango a casa.|Ich bleibe zu Hause.",
+"leggere|leggo|ho letto|lesen|Ho letto un libro bellissimo.|Ich habe ein wunderschönes Buch gelesen.",
+"scrivere|scrivo|ho scritto|schreiben|Ti scrivo domani.|Ich schreibe dir morgen.",
+"aprire|apro|ho aperto|öffnen|A che ora apre il museo?|Um wie viel Uhr öffnet das Museum?",
+"chiudere|chiudo|ho chiuso|schließen|Chiudi la finestra, per favore.|Schließ bitte das Fenster.",
+"capire|capisco|ho capito|verstehen|Non ho capito bene.|Ich habe nicht gut verstanden.",
+"finire|finisco|ho finito|beenden / fertig werden|Ho finito il lavoro.|Ich bin mit der Arbeit fertig.",
+"dormire|dormo|ho dormito|schlafen|Hai dormito bene?|Hast du gut geschlafen?",
+"partire|parto|sono partito/a|abreisen / abfahren|Il treno parte alle otto.|Der Zug fährt um acht ab.",
+"arrivare|arrivo|sono arrivato/a|ankommen|Sono appena arrivata.|Ich bin gerade angekommen.",
+"tornare|torno|sono tornato/a|zurückkommen|Quando torni a Vienna?|Wann kommst du nach Wien zurück?",
+"conoscere|conosco|ho conosciuto|kennen / kennenlernen|Ho conosciuto Marco a Roma.|Ich habe Marco in Rom kennengelernt.",
+"vivere|vivo|ho vissuto|leben|Ho vissuto due anni a Milano.|Ich habe zwei Jahre in Mailand gelebt.",
+"nascere|nasco|sono nato/a|geboren werden|Sono nata a Graz.|Ich bin in Graz geboren.",
+"morire|muoio|sono morto/a|sterben|Muoio di fame!|Ich sterbe vor Hunger!",
+"chiedere|chiedo|ho chiesto|fragen / bitten|Chiedo informazioni.|Ich frage nach Auskunft.",
+"rispondere|rispondo|ho risposto|antworten|Non ha ancora risposto.|Er hat noch nicht geantwortet.",
+"scegliere|scelgo|ho scelto|wählen / aussuchen|Hai scelto il vino?|Hast du den Wein ausgesucht?",
+"perdere|perdo|ho perso|verlieren / verpassen|Ho perso il treno.|Ich habe den Zug verpasst.",
+"vincere|vinco|ho vinto|gewinnen|Chi ha vinto la partita?|Wer hat das Spiel gewonnen?",
+"spendere|spendo|ho speso|ausgeben (Geld)|Ho speso troppo.|Ich habe zu viel ausgegeben.",
+"correre|corro|ho corso|laufen / rennen|Corro ogni mattina.|Ich laufe jeden Morgen.",
+"piacere|piaccio|sono piaciuto/a|gefallen|Mi piace la pizza.|Pizza schmeckt mir.",
+"sedersi|mi siedo|mi sono seduto/a|sich setzen|Si sieda, prego.|Setzen Sie sich bitte.",
+"alzarsi|mi alzo|mi sono alzato/a|aufstehen|Mi alzo alle sette.|Ich stehe um sieben auf.",
+"chiamarsi|mi chiamo|mi sono chiamato/a|heißen|Come ti chiami?|Wie heißt du?",
+"lavorare|lavoro|ho lavorato|arbeiten|Lavoro in un ufficio.|Ich arbeite in einem Büro.",
+"abitare|abito|ho abitato|wohnen|Abito nel terzo distretto.|Ich wohne im dritten Bezirk.",
+"pagare|pago|ho pagato|zahlen|Pago io!|Ich zahle!",
+"cercare|cerco|ho cercato|suchen|Cerco la stazione.|Ich suche den Bahnhof.",
+"trovare|trovo|ho trovato|finden|Ho trovato un appartamento.|Ich habe eine Wohnung gefunden.",
+"aspettare|aspetto|ho aspettato|warten|Ti aspetto al bar.|Ich warte in der Bar auf dich.",
+"sentire|sento|ho sentito|hören / fühlen|Mi senti?|Hörst du mich?",
+"pensare|penso|ho pensato|denken|Penso di sì.|Ich glaube schon.",
+"credere|credo|ho creduto|glauben|Non ci credo!|Das glaube ich nicht!",
+"portare|porto|ho portato|bringen / tragen|Porto il vino.|Ich bringe den Wein mit.",
+"tenere|tengo|ho tenuto|halten / behalten|Tieni il resto.|Behalte das Wechselgeld.",
+"salire|salgo|sono salito/a|einsteigen / hinaufgehen|Saliamo sul treno.|Steigen wir in den Zug.",
+"scendere|scendo|sono sceso/a|aussteigen / hinuntergehen|Scendo alla prossima.|Ich steige bei der nächsten aus.",
+"succedere|succede|è successo|passieren|Cos'è successo?|Was ist passiert?",
+"cominciare|comincio|ho cominciato|anfangen|Il film comincia alle nove.|Der Film fängt um neun an.",
+"giocare|gioco|ho giocato|spielen|Giochiamo a carte?|Spielen wir Karten?",
+"suonare|suono|ho suonato|spielen (Instrument) / läuten|Suoni il piano?|Spielst du Klavier?",
+"imparare|imparo|ho imparato|lernen|Imparo l'italiano con un'app.|Ich lerne Italienisch mit einer App.",
+"studiare|studio|ho studiato|studieren / lernen|Ho studiato a Innsbruck.|Ich habe in Innsbruck studiert.",
+"viaggiare|viaggio|ho viaggiato|reisen|Viaggio spesso in Italia.|Ich reise oft nach Italien.",
+"comprare|compro|ho comprato|kaufen|Ho comprato il pane.|Ich habe Brot gekauft.",
+"vendere|vendo|ho venduto|verkaufen|Vendono biglietti qui?|Verkaufen sie hier Fahrkarten?",
+"offrire|offro|ho offerto|anbieten / einladen|Offro io il caffè.|Ich lade dich auf den Kaffee ein.",
+"ricordare|ricordo|ho ricordato|sich erinnern|Non ricordo il nome.|Ich erinnere mich nicht an den Namen.",
+"dimenticare|dimentico|ho dimenticato|vergessen|Ho dimenticato l'ombrello.|Ich habe den Schirm vergessen.",
+"riuscire|riesco|sono riuscito/a|schaffen / gelingen|Non riesco ad aprire la porta.|Ich schaffe es nicht, die Tür zu öffnen.",
+"tradurre|traduco|ho tradotto|übersetzen|Mi traduci questa frase?|Übersetzt du mir diesen Satz?",
+"accendere|accendo|ho acceso|einschalten / anzünden|Accendi la luce?|Schaltest du das Licht ein?",
+"spegnere|spengo|ho spento|ausschalten|Spegni il telefono, per favore.|Schalte bitte das Handy aus.",
+"piovere|piove|è piovuto|regnen|Piove da tre giorni.|Es regnet seit drei Tagen."
+];
+
+/* Redewendungen: Ausdruck|Deutsch|Beispiel|Übersetzung */
+const PHRASAL=[
+"in bocca al lupo|toi toi toi|In bocca al lupo per l'esame!|Toi toi toi für die Prüfung!",
+"non vedere l'ora di|es kaum erwarten können|Non vedo l'ora di partire.|Ich kann es kaum erwarten abzureisen.",
+"avere fame / sete|Hunger / Durst haben|Ho una fame da lupi!|Ich habe einen Bärenhunger!",
+"avere ragione / torto|recht / unrecht haben|Hai ragione tu.|Du hast recht.",
+"avere bisogno di|brauchen|Ho bisogno di aiuto.|Ich brauche Hilfe.",
+"avere voglia di|Lust haben auf|Ho voglia di una pizza.|Ich habe Lust auf eine Pizza.",
+"fare colazione|frühstücken|Facciamo colazione al bar.|Wir frühstücken in der Bar.",
+"fare la spesa|einkaufen (Lebensmittel)|Faccio la spesa il sabato.|Ich kaufe am Samstag ein.",
+"fare due passi|einen kleinen Spaziergang machen|Facciamo due passi in centro?|Machen wir einen kleinen Spaziergang im Zentrum?",
+"fare il ponte|einen Fenstertag nehmen|A maggio facciamo il ponte.|Im Mai nehmen wir einen Fenstertag.",
+"fare finta di|so tun, als ob|Fa finta di non sentire.|Er tut so, als ob er nicht hört.",
+"fare una figuraccia|sich blamieren|Ho fatto una figuraccia!|Ich habe mich blamiert!",
+"dare una mano|helfen|Mi dai una mano?|Hilfst du mir?",
+"dare fastidio|stören|Ti dà fastidio la musica?|Stört dich die Musik?",
+"prendere in giro|auf den Arm nehmen|Mi stai prendendo in giro?|Nimmst du mich auf den Arm?",
+"essere al verde|pleite sein|Fine mese, sono al verde.|Monatsende, ich bin pleite.",
+"costare un occhio della testa|ein Vermögen kosten|Quella macchina costa un occhio della testa.|Dieses Auto kostet ein Vermögen.",
+"acqua in bocca|kein Wort darüber|Acqua in bocca, è una sorpresa!|Kein Wort, es ist eine Überraschung!",
+"in gamba|tüchtig / fit|Tua nonna è proprio in gamba.|Deine Oma ist wirklich fit.",
+"a gonfie vele|bestens (mit vollen Segeln)|Il lavoro va a gonfie vele.|Die Arbeit läuft bestens.",
+"non avere peli sulla lingua|kein Blatt vor den Mund nehmen|Mia madre non ha peli sulla lingua.|Meine Mutter nimmt kein Blatt vor den Mund.",
+"essere di turno|Dienst haben|Domenica sono di turno.|Am Sonntag habe ich Dienst.",
+"meno male|zum Glück|Meno male che sei arrivato!|Zum Glück bist du gekommen!",
+"ci vuole / ci vogliono|man braucht (Zeit, Dinge)|Ci vogliono due ore in treno.|Mit dem Zug braucht man zwei Stunden.",
+"farcela|es schaffen|Ce la faccio da sola.|Ich schaffe es allein.",
+"andarsene|weggehen|Me ne vado, ciao!|Ich gehe, tschüss!",
+"cavarsela|zurechtkommen|Con l'italiano me la cavo.|Mit dem Italienischen komme ich zurecht.",
+"prendersela|sich etwas zu Herzen nehmen / beleidigt sein|Non prendertela!|Nimm's nicht persönlich!",
+"fregarsene|pfeifen auf (umgangssprachlich)|Me ne frego!|Das ist mir wurscht!",
+"metterci|brauchen (Zeit, persönlich)|Ci metto dieci minuti.|Ich brauche zehn Minuten."
+];
+
+const RES=[
+{t:"RaiPlay Sound",lv:"B1–C2",d:"Radio und Podcasts des öffentlichen italienischen Rundfunks (Rai Radio 1, 2, 3).",l:[["Öffnen","https://www.raiplaysound.it/"]]},
+{t:"Podcast Italiano (Davide Gemello)",lv:"A2–C1",d:"Podcast und Videos auf Italienisch für Lernende, mit Transkript; Niveau wählbar.",l:[["Öffnen","https://podcastitaliano.com/"]]},
+{t:"Coffee Break Italian",lv:"A1–B1",d:"Kurze Lektionen zum Hören, ideal für den Weg zur Arbeit (Erklärungen auf Englisch).",l:[["Öffnen","https://coffeebreaklanguages.com/coffeebreakitalian/"]]},
+{t:"Rai Cultura – Italiano",lv:"A1–B2",d:"Lernmaterialien, Videos und Übungen des öffentlichen Rundfunks.",l:[["Öffnen","https://www.raicultura.it/speciali/italianoperstranieri/"]]},
+{t:"Il Post – Notizie",lv:"B2–C2",d:"Klar geschriebene Nachrichten, gut zum Lesen auf hohem Niveau.",l:[["Öffnen","https://www.ilpost.it/"]]},
+{t:"Accademia della Crusca",lv:"C1–C2",d:"Die Sprachakademie: Antworten auf Grammatik- und Wortfragen.",l:[["Öffnen","https://accademiadellacrusca.it/"]]},
+{t:"Österreichische Botschaft Rom",lv:"Leben",d:"Konsularische Hilfe, Pässe und Informationen für Österreicher in Italien.",l:[["Öffnen","https://www.bmeia.gv.at/oeb-rom/"]]}
+];
+
+</script>
+<script>
+{
+/* ================= Ciao Italiano ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const pad=n=>(n<10?"0":"")+n;
+const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>dkey(new Date());
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const norm=s=>fold(s).replace(/[’‘`´]/g,"'").replace(/[.,!?;:"«»()¿¡…]/g," ").replace(/\s+/g," ").trim();
+const us=s=>s;
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 9;const d=[...Array(n+1).keys()];for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[n];}
+const MESI=["Jän.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sep.","Okt.","Nov.","Dez."];
+const IC={
+ learn:'<path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4z M20 5h-6a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h7z"/>',
+ plan:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+ rev:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>',
+ phr:'<path d="M5 5h14v10H9l-4 4z"/>',
+ verb:'<path d="M4 7h16M4 12h10M4 17h13"/>',
+ find:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+ me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+ spk:'<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7"/>'};
+const svg=(k,cls="icon")=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2400);}
+function modal(html){$("#sheet").innerHTML=html;$("#modal").classList.add("on");}
+function closeModal(){$("#modal").classList.remove("on");}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+function ring(p,label,size){const r=40,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p));return `<div class="ring"${size?` style="width:${size}px;height:${size}px"`:""}><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="var(--red)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-v)}"/></svg><div class="v">${label}</div></div>`;}
+
+/* ================= dati ================= */
+const LVS=["A1","A2","B1","B2","C1","C2"];
+const LVN={A1:"Anfänger",A2:"Grundstufe",B1:"Mittelstufe",B2:"obere Mittelstufe",C1:"fortgeschritten",C2:"kompetent"};
+const PL_LV=["Bei null","A1","A2","B1","B2","C1","C2"], PL_H=[0,100,250,450,700,1000,1300];
+const ITEMS={}; const add=it=>ITEMS[it.key]||(ITEMS[it.key]=it);
+const UBY={};
+LVS.forEach(lv=>(LV[lv]||[]).forEach((u,i)=>{u.lv=lv;u.n=i+1;UBY[u.id]=u;
+ u.W=u.words.map(s=>{const [en,it,ex,exIt]=s.split("|");return add({key:"w:"+en,kind:"w",en,it,ex:ex||"",exIt:exIt||"",unit:u.id,lv});});
+ u.S=u.sentences.map(s=>{const [en,it]=s.split("|");return add({key:"s:"+en,kind:"s",en,it,unit:u.id,lv});});
+ u.D=u.dialogue.map(s=>{const [who,en,it]=s.split("|");return {who,en,it,me:who==="Tu"};});}));
+const VERBS=IRR.map((s,i)=>{const [base,past,pp,it,ex,exIt]=s.split("|");return {base,past,pp,it,ex,exIt,rank:i};});
+const VBY={};VERBS.forEach(v=>{VBY[v.base]=v;add({key:"v:"+v.base,kind:"v",en:v.base,it:v.it,ex:v.ex,exIt:v.exIt,verb:v,lv:"verbi"});});
+const PHV=PHRASAL.map(s=>{const [en,it,ex,exIt]=s.split("|");return add({key:"w:"+en,kind:"w",en,it,ex,exIt,phr:true,lv:"phrasal"});});
+Object.entries(PHRASES).forEach(([cat,arr])=>arr.forEach(s=>{const [en,it]=s.split("|");add({key:"s:"+en,kind:"s",en,it,cat,lv:"frasi"});}));
+const ALL=Object.values(ITEMS);
+
+/* ================= stato ================= */
+const KEY="ciao-italiano-v1";
+const defState=()=>({v:1,t:0,xp:{},streak:0,last:"",goal:30,done:{},srs:{},plan:{s:0,t:3,m:6,start:"",ticks:{}},act:{},set:{voice:"",rate:0.95},pathLv:null,total:0});
+let S=defState();
+try{const raw=localStorage.getItem(KEY);if(raw)S=Object.assign(defState(),JSON.parse(raw));}catch(e){}
+let DB=null,UID=null,syncState="lokal",writing=false,dirty=false,lastSent="";
+function save(){S.t=Date.now();const j=JSON.stringify(S);try{localStorage.setItem(KEY,j);}catch(e){}dirty=true;clearTimeout(save.h);save.h=setTimeout(push,1500);}
+async function push(){if(!DB||!UID||writing||!dirty)return;const j=JSON.stringify(S);if(j===lastSent){dirty=false;return;}writing=true;dirty=false;
+ try{await DB.doc("data/users/"+UID+"/state").set({s:j,t:S.t});lastSent=j;syncState="account";}catch(e){syncState="lokal";if(e&&e.code==="invalid_argument")DB=null;}
+ writing=false;if(dirty)push();}
+(async()=>{try{if(!window.claude||!claude.use)return;const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;DB=db;UID=id;
+ const timer=setTimeout(()=>{},10000);
+ const snap=await DB.doc("data/users/"+UID+"/state").get();clearTimeout(timer);
+ if(snap.exists){const d=snap.data();if(d&&d.s&&(+d.t||0)>(+S.t||0)){try{S=Object.assign(defState(),JSON.parse(d.s));localStorage.setItem(KEY,d.s);lastSent=d.s;render();}catch(e){}}else{dirty=true;push();}}
+ else{dirty=true;push();}
+ syncState="account";if(TAB==="me")render();}catch(e){}})();
+
+/* ================= XP, serie, SRS ================= */
+const INT=[0,1,2,4,7,14,30,60,120];
+const xpToday=()=>S.xp[today()]||0;
+function addXP(n){const t=today();if(!S.xp[t]){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===dkey(y)?S.streak+1:(S.last===t?S.streak:1);S.last=t;}
+ S.xp[t]=(S.xp[t]||0)+n;S.total=(S.total||0)+n;}
+function streakNow(){const y=new Date();y.setDate(y.getDate()-1);return (S.last===today()||S.last===dkey(y))?S.streak:0;}
+const learned=()=>Object.keys(S.srs).filter(k=>ITEMS[k]);
+const dueKeys=()=>{const n=Date.now();return learned().filter(k=>S.srs[k].d<=n).sort((a,b)=>S.srs[a].d-S.srs[b].d);};
+const mastered=k=>S.srs[k]&&S.srs[k].b>=5;
+function grade(it,ok){if(!it||!it.key)return;const r=S.srs[it.key]||(S.srs[it.key]={b:0,d:0});
+ if(ok){r.b=Math.min(8,r.b+1);r.d=Date.now()+INT[r.b]*864e5;}else{r.b=Math.max(0,r.b-2);r.d=Date.now()+10*60e3;}}
+function addToStudy(k){if(S.srs[k])return false;S.srs[k]={b:0,d:Date.now()};save();return true;}
+
+/* ================= voce ================= */
+let VOICES=[];
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^it[-_]/i.test(v.lang));}catch(e){VOICES=[];}}
+try{loadVoices();speechSynthesis.onvoiceschanged=()=>{loadVoices();if(TAB==="me")render();};}catch(e){}
+function bestVoice(){if(S.set.voice){const v=VOICES.find(v=>v.name===S.set.voice);if(v)return v;}
+ const sc=v=>(/it[-_]IT/i.test(v.lang)?50:0)+(/enhanced|premium|neural|natural/i.test(v.name)?20:0)+(v.localService?5:0);
+ return VOICES.slice().sort((a,b)=>sc(b)-sc(a))[0]||null;}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/–/g,","));const v=bestVoice();if(v){u.voice=v;u.lang=v.lang;}else u.lang="it-IT";u.rate=+S.set.rate||0.95;speechSynthesis.speak(u);}catch(e){toast("Die Stimme ist auf diesem Gerät nicht verfügbar");}}
+
+/* ================= piano e percorso ================= */
+function plCalc(P){const W=Math.max(1,Math.round(P.m*4.33)),tot=PL_H[P.t]-PL_H[P.s],hw=tot/W,segs=[];let used=0;
+ for(let i=P.s+1;i<=P.t;i++)segs.push({lv:PL_LV[i],h:PL_H[i]-PL_H[i-1]});
+ segs.forEach((g,k)=>{let w=k===segs.length-1?W-used:Math.max(1,Math.round(W*g.h/tot));if(used+w>W-(segs.length-1-k))w=Math.max(1,W-(segs.length-1-k)-used);g.w0=used+1;g.w1=used+w;used+=w;});
+ const v=hw<=5?["Machbar","var(--ok)"]:hw<=9?["Anspruchsvoll","var(--sun)"]:hw<=14?["Sehr intensiv","var(--bad)"]:["Nicht realistisch","var(--bad)"];
+ return {W,hw,segs,v};}
+function plWeek(P){if(!P.start)return 0;const d=Math.floor((new Date(today()+"T12:00:00")-new Date(P.start+"T12:00:00"))/864e5);return Math.max(1,Math.floor(d/7)+1);}
+function weekRange(P,w){const a=new Date(P.start+"T12:00:00");a.setDate(a.getDate()+(w-1)*7);const b=new Date(a);b.setDate(a.getDate()+6);
+ const f=d=>d.getDate()+". "+MESI[d.getMonth()];return a.getMonth()===b.getMonth()?a.getDate()+".–"+f(b):f(a)+" – "+f(b);}
+function wDate(P,w,end){const a=new Date(P.start+"T12:00:00");a.setDate(a.getDate()+(w-1)*7+(end?6:0));return a.getDate()+". "+MESI[a.getMonth()];}
+function sched(){const P=S.plan,o={plan:false,P,map:{},inPlan:{}};
+ if(P.start&&P.t>P.s){const C=plCalc(P),wk=plWeek(P);o.plan=true;o.C=C;o.wk=wk;
+  C.segs.forEach(g=>{const us=LV[g.lv]||[],n=us.length||1,len=g.w1-g.w0+1;o.inPlan[g.lv]=g;us.forEach((u,k)=>{o.map[u.id]=g.w0+Math.floor(k*len/n);});});
+  const cur=C.segs.find(g=>wk>=g.w0&&wk<=g.w1)||(wk>C.W?C.segs[C.segs.length-1]:C.segs[0]);o.curLv=cur.lv;o.done=wk>C.W;}
+ else o.curLv=LVS[Math.min(5,Math.max(0,P.s||0))];
+ return o;}
+const anyLeft=u=>[0,1,2].some(i=>!S.done[u.id+":"+i]);
+function pathNext(){const o=sched(),us=LV[o.curLv]||[];let u=o.plan?us.find(x=>o.map[x.id]<=o.wk&&anyLeft(x))||us.find(anyLeft):us.find(anyLeft);
+ if(u)return u;for(let i=LVS.indexOf(o.curLv)+1;i<LVS.length;i++){u=(LV[LVS[i]]||[]).find(anyLeft);if(u)return u;}return null;}
+function unitProgress(u){if(u.review)return [0,1,2].filter(i=>S.done[u.id+":"+i]).length/3;const its=u.W.concat(u.S);return its.length?its.filter(i=>S.srs[i.key]).length/its.length:0;}
+
+/* ================= esercizi ================= */
+const typable=it=>it.en.length<=40&&!/[–…]/.test(it.en)&&!/^\W/.test(it.en);
+function pool(it,field){let p=ALL.filter(x=>x.kind===it.kind&&x.key!==it.key&&x[field]!==it[field]);const same=p.filter(x=>x.lv===it.lv);if(same.length>=6)p=same;return p;}
+function opts(it,field){return shuffle([it[field]].concat(shuffle(pool(it,field)).slice(0,3).map(x=>x[field])));}
+function exFor(it,types){let ok=types.filter(t=>{if(t==="type")return typable(it);if(t==="arrange"||t==="gap")return it.kind==="s"&&it.en.split(" ").length>=3&&it.en.split(" ").length<=14;if(t==="verb")return it.kind==="v";return true;});
+ if(!ok.length)ok=["mc_it"];return {t:pick(ok),item:it};}
+function buildVocab(u){const ws=u.W,st=[];for(let g=0;g<ws.length;g+=3){const grp=ws.slice(g,g+3);grp.forEach(w=>st.push({t:"intro",item:w}));shuffle(grp).forEach(w=>st.push(exFor(w,["mc_it","mc_en","listen"])));}
+ const sh=shuffle(ws);for(let i=0;i+3<=sh.length;i+=5)st.push({t:"match",items:sh.slice(i,i+5)});
+ shuffle(ws).slice(0,5).forEach(w=>st.push(exFor(w,["type","mc_en"])));return st;}
+function buildPhrases(u){const st=[{t:"dialogue",unit:u}];u.S.forEach(s=>st.push({t:"intro",item:s}));
+ shuffle(u.S).forEach(s=>st.push(exFor(s,["arrange","gap","listen","mc_it"])));shuffle(u.S).slice(0,2).forEach(s=>st.push(exFor(s,["type","arrange"])));return st;}
+function levelPool(lv,studiedOnly){const us=(LV[lv]||[]).filter(x=>!x.review),st=us.filter(x=>S.done[x.id+":0"]||S.done[x.id+":1"]);return studiedOnly&&st.length>=3?st:us;}
+function openLesson(u,l){if(!u)return;
+ if(u.review){const src=levelPool(u.lv,l<2),W=src.flatMap(x=>x.W),Ss=src.flatMap(x=>x.S);
+  if(l===0)return startSession(shuffle(W).slice(0,15).map(w=>exFor(w,["mc_it","mc_en","type","listen"])),{key:u.id+":0",title:"Wörter wiederholen "+u.lv,bonus:20});
+  if(l===1)return startSession(shuffle(Ss).slice(0,10).map(s=>exFor(s,["arrange","gap","listen","type"])),{key:u.id+":1",title:"Sätze wiederholen "+u.lv,bonus:20});
+  const st=shuffle(shuffle(W).slice(0,14).map(w=>exFor(w,["mc_it","mc_en","type"])).concat(shuffle(Ss).slice(0,10).map(s=>exFor(s,["arrange","gap","mc_it"]))));
+  return startSession(st.map(x=>Object.assign(x,{noretry:true})),{key:u.id+":2",title:"Abschlusstest "+u.lv,bonus:40,test:true});}
+ if(l===0)return startSession(buildVocab(u),{key:u.id+":0",title:u.title,bonus:20});
+ if(l===1)return startSession(buildPhrases(u),{key:u.id+":1",title:u.title,bonus:20});
+ showTip(u);}
+function showTip(u){modal(`<div class="mute small">Grammatik · ${u.lv} · Einheit ${u.n}</div><h2 style="margin:4px 0 10px">${esc(u.tip.title)}</h2><div class="tip">${u.tip.html}</div><button class="btn" id="tipOk" style="margin-top:14px">Verstanden</button>`);
+ $("#tipOk").onclick=()=>{if(!S.done[u.id+":2"]){S.done[u.id+":2"]=1;addXP(5);save();}closeModal();render();};}
+function verbStep(v,item){const f=pick(["past","pp"]);const r=S.srs["v:"+v.base];return {t:"verb",v,f,mc:!r||r.b<2||Math.random()<.35,item:item||ITEMS["v:"+v.base]};}
+function startReview(){let keys=dueKeys();if(!keys.length){keys=shuffle(learned());if(!keys.length){toast("Schließ zuerst eine Lektion ab");return;}toast("Nichts fällig: du übst trotzdem");}
+ const st=keys.slice(0,20).map(k=>{const it=ITEMS[k];if(it.kind==="v")return Math.random()<.6?verbStep(it.verb,it):exFor(it,["mc_it","mc_en","listen"]);
+  return it.kind==="s"?exFor(it,["arrange","gap","listen","type","mc_it"]):exFor(it,["mc_it","mc_en","type","listen","type"]);});
+ startSession(st,{title:"Wiederholung",review:true});}
+function startQuick(){let p=learned().map(k=>ITEMS[k]);if(p.length<4){const u=pathNext()||LV.A1[0];p=u.W.length?u.W.concat(u.S):LV.A1[0].W;}
+ startSession(shuffle(p).slice(0,8).map(it=>it.kind==="v"?verbStep(it.verb,it):exFor(it,it.kind==="s"?["arrange","gap","mc_it"]:["mc_it","mc_en","listen"])),{title:"2 Minuten"});}
+function startVerbs(list){if(!list.length){toast("Keine Verben zum Üben");return;}startSession(shuffle(list).slice(0,12).map(v=>verbStep(v)),{title:"Verben"});}
+
+/* ---------- sessione ---------- */
+let SES=null,t0=null;
+function act(k){S.act=S.act||{};return S.act[k]||(S.act[k]={ms:0,z:0});}
+function flush(){if(t0){const n=Date.now();act(today()).ms+=Math.min(n-t0,20*60e3);t0=SES?n:null;}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){flush();t0=null;save();}else if(SES)t0=Date.now();});
+function startSession(steps,opts){steps=steps.filter(Boolean);if(!steps.length){toast("Hier gibt es nichts zu üben");return;}
+ SES={steps,i:0,ok:0,tot:0,xp:0,opts:opts||{},retry:[]};t0=Date.now();$("#ses").classList.add("on");document.body.style.overflow="hidden";renderStep();}
+function endSession(){flush();t0=null;SES=null;$("#ses").classList.remove("on");document.body.style.overflow="";save();render();}
+$("#sesX").onclick=()=>{if(!SES)return;if(SES.i===0||confirmExit())endSession();};
+function confirmExit(){if(SES.askExit){return true;}SES.askExit=true;toast("Tippe nochmal auf ×, um zu beenden: der Fortschritt dieser Runde geht verloren");setTimeout(()=>{if(SES)SES.askExit=false;},2500);return false;}
+function foot(html){$("#sesFoot").innerHTML=html;}
+function prompt(it){return `<div class="big">${esc(it.en)}</div><button class="ib" data-say="${esc(it.en)}" aria-label="Anhören">${svg("spk")}</button>`;}
+function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
+ $("#sesBar").style.width=(SES.i/SES.steps.length*100)+"%";$("#sesN").textContent=(SES.i+1)+"/"+SES.steps.length;
+ const B=$("#sesBody");SES.answered=false;SES.sel=null;let h="";
+ if(s.t==="intro"){const it=s.item;h=`<div class="q">${it.kind==="s"?"Neuer Satz":"Neues Wort"}</div>${prompt(it)}<div style="font-size:19px;margin-top:10px">${esc(it.it)}</div>${it.ex?`<div class="card" style="margin-top:16px"><b>${esc(it.ex)}</b> <button class="ib" data-say="${esc(it.ex)}" aria-label="Beispiel anhören" style="width:34px;height:34px;vertical-align:middle">${svg("spk")}</button><div class="mute small">${esc(it.exIt)}</div></div>`:""}`;
+  B.innerHTML=h;foot(`<button class="btn" id="nx">Weiter</button>`);$("#nx").onclick=next;speak(it.en);if(!S.srs[it.key]&&!SES.opts.review)S.srs[it.key]={b:0,d:Date.now()};}
+ else if(s.t==="dialogue"){const u=s.unit;h=`<div class="q">Dialog · tippe auf einen Satz, um ihn zu hören</div>${u.D.map(d=>`<div class="dl ${d.me?"me":""}" data-say="${esc(d.en)}" style="cursor:pointer"><div class="who">${esc(d.me?"Du":d.who)}</div><div>${esc(d.en)}</div><div class="mute small">${esc(d.it)}</div></div>`).join("")}`;
+  B.innerHTML=h;foot(`<button class="btn" id="nx">Weiter</button>`);$("#nx").onclick=next;}
+ else if(s.t==="mc_it"||s.t==="mc_en"||s.t==="listen"){const it=s.item,f=s.t==="mc_it"?"it":"en";s.o=s.o||opts(it,f);
+  h=s.t==="mc_it"?`<div class="q">Was bedeutet das?</div>${prompt(it)}`:s.t==="mc_en"?`<div class="q">Wie sagt man das auf Italienisch?</div><div class="big">${esc(it.it)}</div>`:`<div class="q">Hör zu und wähle</div><button class="play" data-say="${esc(it.en)}" aria-label="Nochmal anhören">${svg("spk","icon")}</button>`;
+  h+=`<div style="margin-top:12px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;B.innerHTML=h;
+  if(s.t!=="mc_en")speak(it.en);
+  $$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+  foot(`<button class="btn" id="ck" disabled>Prüfen</button>`);$("#ck").onclick=()=>{const ok=s.o[SES.sel]===it[f];$$("[data-o]").forEach((b,i)=>{if(s.o[i]===it[f])b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});answer(ok,it.en+" = "+it.it);};}
+ else if(s.t==="type"){const it=s.item;h=`<div class="q">Schreib auf Italienisch</div><div class="big">${esc(it.it)}</div><input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Hier schreiben…" style="margin-top:14px"><div class="mute small" style="margin-top:8px">Tipp: beginnt mit «${esc(it.en.slice(0,1))}»</div>`;
+  B.innerHTML=h;const I=$("#inp");setTimeout(()=>I.focus(),50);foot(`<button class="btn" id="ck">Prüfen</button>`);
+  const go=()=>{if(SES.answered)return;const a=norm(I.value),t=norm(it.en);if(!a)return;let ok=a===t||us(a)===us(t)||it.en.split("/").some(x=>norm(x)===a);let near=false;if(!ok&&t.length>=6&&lev(a,t)<=1){ok=true;near=true;}
+   I.disabled=true;answer(ok,(near?"Fast perfekt: ":"")+it.en);speak(it.en);};
+  $("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}
+ else if(s.t==="arrange"){const it=s.item,w=it.en.split(" ");s.sh=s.sh||shuffle(w.map((x,i)=>({x,i})));SES.built=[];
+  h=`<div class="q">Bring in die richtige Reihenfolge</div><div style="font-size:19px">${esc(it.it)}</div><div class="ans" id="ans"></div><div id="toks">${s.sh.map((o,k)=>`<button class="tok" data-k="${k}">${esc(o.x)}</button>`).join("")}</div>`;B.innerHTML=h;
+  const draw=()=>{$("#ans").innerHTML=SES.built.map((k,j)=>`<button class="tok" data-b="${j}">${esc(s.sh[k].x)}</button>`).join("");$$("[data-k]").forEach(b=>b.classList.toggle("used",SES.built.includes(+b.dataset.k)));
+   $$("[data-b]").forEach(b=>b.onclick=()=>{if(SES.answered)return;SES.built.splice(+b.dataset.b,1);draw();});$("#ck").disabled=SES.built.length!==w.length;};
+  $$("[data-k]").forEach(b=>b.onclick=()=>{if(SES.answered)return;SES.built.push(+b.dataset.k);draw();});
+  foot(`<button class="btn" id="ck" disabled>Prüfen</button>`);draw();
+  $("#ck").onclick=()=>{const a=SES.built.map(k=>s.sh[k].x).join(" ");const ok=norm(a)===norm(it.en);answer(ok,it.en);speak(it.en);};}
+ else if(s.t==="gap"){const it=s.item,w=it.en.split(" ");if(s.gi==null){const cand=w.map((x,i)=>[x.replace(/[^A-Za-zÀ-ÿ'’-]/g,""),i]).filter(c=>c[0].length>=3);const c=cand.length?pick(cand):[w[0],0];s.gi=c[1];s.ans=c[0];
+   const others=shuffle(ALL.filter(x=>x.kind==="s"&&x.key!==it.key).flatMap(x=>x.en.split(" ")).map(x=>x.replace(/[^A-Za-zÀ-ÿ'’-]/g,"")).filter(x=>x.length>=3&&x.toLowerCase()!==s.ans.toLowerCase()));
+   s.o=shuffle([s.ans].concat([...new Set(others)].slice(0,3)));}
+  const shown=w.map((x,i)=>i===s.gi?x.replace(s.ans,"_____"):x).join(" ");
+  h=`<div class="q">Ergänze den Satz</div><div class="big" style="font-size:22px">${esc(shown)}</div><div class="mute">${esc(it.it)}</div><div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;B.innerHTML=h;
+  $$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+  foot(`<button class="btn" id="ck" disabled>Prüfen</button>`);$("#ck").onclick=()=>{const ok=s.o[SES.sel]===s.ans;$$("[data-o]").forEach((b,i)=>{if(s.o[i]===s.ans)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});answer(ok,it.en);speak(it.en);};}
+ else if(s.t==="match"){const L=shuffle(s.items),R=shuffle(s.items);SES.m={l:null,done:0,err:0};
+  h=`<div class="q">Ordne die Paare zu</div><div class="mt">${L.map((it,i)=>`<button class="opt" data-ml="${esc(it.key)}">${esc(it.en)}</button><button class="opt" data-mr="${esc(R[i].key)}">${esc(R[i].it)}</button>`).join("")}</div>`;B.innerHTML=h;foot(`<div class="mute small" style="text-align:center">Tippe auf ein italienisches Wort und dann auf die Übersetzung</div>`);
+  $$("[data-ml]").forEach(b=>b.onclick=()=>{if(b.disabled)return;$$("[data-ml]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.m.l=b.dataset.ml;speak(ITEMS[b.dataset.ml].en);});
+  $$("[data-mr]").forEach(b=>b.onclick=()=>{if(b.disabled||!SES.m.l)return;const l=$$("[data-ml]").find(x=>x.dataset.ml===SES.m.l);
+   if(b.dataset.mr===SES.m.l){b.classList.add("ok");l.classList.add("ok");b.disabled=l.disabled=true;l.classList.remove("sel");SES.m.done++;SES.m.l=null;
+    if(SES.m.done===s.items.length){const ok=SES.m.err<=1;SES.tot++;if(ok){SES.ok++;SES.xp+=10;}s.items.forEach(it=>grade(it,ok));foot(`<button class="btn" id="nx">Weiter</button>`);$("#nx").onclick=next;}}
+   else{SES.m.err++;b.classList.add("no");setTimeout(()=>b.classList.remove("no"),500);}});}
+ else if(s.t==="verb"){const v=s.v,lab=s.f==="past"?"das Präsens (io)":"das passato prossimo (io)",target=v[s.f];
+  h=`<div class="q">Schreib ${lab} von</div><div class="big">${esc(v.base)}</div><div class="mute">${esc(v.it)}</div>`;
+  if(s.mc){s.o=s.o||shuffle([target].concat(shuffle(VERBS.filter(x=>x.base!==v.base)).slice(0,3).map(x=>x[s.f])));h+=`<div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;}
+  else h+=`<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Hier schreiben…" style="margin-top:14px">`;
+  B.innerHTML=h;foot(`<button class="btn" id="ck" ${s.mc?"disabled":""}>Prüfen</button>`);
+  const fin=a=>{const okv=target.split("/").map(x=>norm(x.replace(/\(.*?\)/g,""))).concat((target.match(/\((.*?)\)/)||[]).slice(1).map(norm));const ok=okv.includes(norm(a));answer(ok,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);return ok;};
+  if(s.mc){$$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+   $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
+  else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
+ B.scrollTop=0;bindSay(B);}
+function answer(ok,sol){SES.answered=true;const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
+ if(s.item&&!s.nograde)grade(s.item,ok);if(!ok&&!s.noretry&&!s.retried)SES.steps.push(Object.assign({},s,{retried:true,o:null,sh:null,gi:null}));
+ foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Richtig!":"Nicht ganz."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"pine":""}" id="nx">Weiter</button>`);$("#nx").onclick=next;$("#nx").focus();}
+function next(){SES.i++;renderStep();}
+function finish(){const acc=SES.tot?SES.ok/SES.tot:1,o=SES.opts;let bonus=0;
+ if(o.key){const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;if(!o.test||acc>=.6){S.done[o.key]=Math.max(S.done[o.key]||0,1+stars);bonus=o.bonus||0;}}
+ addXP(SES.xp+bonus);const tot=SES.xp+bonus;flush();
+ $("#sesBar").style.width="100%";$("#sesN").textContent="";
+ $("#sesBody").innerHTML=`<div style="text-align:center;padding-top:30px">${ring(acc,Math.round(acc*100)+"%",120)}<h2 style="margin-top:16px">${acc>=.9?"Perfetto!":acc>=.7?"Bravo!":"Avanti così!"}</h2><div class="mute">${esc(o.title||"")}</div><div style="font-size:22px;font-weight:800;margin-top:14px">+${tot} XP</div>${o.test&&acc<.6?`<div class="mute small" style="margin-top:8px">Du brauchst mindestens 60 %, um den Test zu bestehen.</div>`:""}</div>`;
+ foot(`<button class="btn" id="nx">Fertig</button>`);$("#nx").onclick=endSession;save();}
+function bindSay(root){(root||document).querySelectorAll("[data-say]").forEach(b=>{if(b.dataset.bs)return;b.dataset.bs=1;b.addEventListener("click",e=>{e.stopPropagation();speak(b.dataset.say);});});}
+
+/* ================= viste ================= */
+let TAB="learn",PHC=Object.keys(PHRASES)[0],VF="rec",VQ="",FQ="";
+const TABS=[["learn","Lernen"],["plan","Plan"],["rev","Wiederh."],["phr","Sätze"],["verb","Verben"],["find","Suche"],["me","Profil"]];
+$("#tabs").innerHTML=TABS.map(([k,n])=>`<button class="tab" data-tab="${k}">${svg(k)}<span>${n}</span></button>`).join("");
+$$("[data-tab]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;if(location.hash!=="#"+TAB)history.replaceState(null,"","#"+TAB);render();window.scrollTo(0,0);});
+if(/^#(learn|plan|rev|phr|verb|find|me)$/.test(location.hash))TAB=location.hash.slice(1);
+function render(){$("#pStreak").textContent=streakNow()+(streakNow()===1?" Tag":" Tage");$("#pXp").textContent=(S.total||0)+" XP";
+ $$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
+ ({learn:vLearn,plan:vPlan,rev:vRev,phr:vPhr,verb:vVerb,find:vFind,me:vMe})[TAB]();bindSay($("#view"));}
+function addBtn(k){const on=!!S.srs[k];return `<button class="ib ${on?"on":""}" data-add="${esc(k)}" aria-label="${on?"Schon im Lernplan":"Zum Lernen hinzufügen"}">${svg(on?"check":"plus")}</button>`;}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-add]");if(!b)return;e.stopPropagation();const k=b.dataset.add;
+ if(addToStudy(k)){b.classList.add("on");b.innerHTML=svg("check");toast("Hinzugefügt: du findest es in der Wiederholung");}else toast("Schon im Lernplan");},true);
+function itemRow(it,extra){return `<div class="row"><button class="ib" data-say="${esc(it.en)}" aria-label="Ascolta">${svg("spk")}</button><div class="t" data-say="${esc(it.en)}"><b>${esc(it.en)}</b><span class="mute small">${esc(it.it)}${extra?" · "+extra:""}</span></div>${addBtn(it.key)}</div>`;}
+
+function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched();
+ let lv=S.pathLv&&LVS.includes(S.pathLv)?S.pathLv:o.curLv;const us=LV[lv]||[],g=o.plan?o.inPlan[lv]:null;
+ let h=`<div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Buongiorno":new Date().getHours()<18?"Buon pomeriggio":"Buonasera"}!</div><div class="mh2">${streakNow()?streakNow()+(streakNow()===1?" Tag":" Tage")+" in Folge · weiter so":"Starte heute deine Serie"}</div></div><svg viewBox="0 0 30 20" class="mhflag" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg></div>
+ <div class="card hero">${ring(x/S.goal,Math.min(x,999))}<div style="flex:1"><h2 style="margin:0 0 4px;font-size:19px">${x>=S.goal?"Tagesziel erreicht!":"Tagesziel: "+S.goal+" XP"}</h2><div class="mute small">${x>=S.goal?"Super. Eine Wiederholung mehr schadet nie.":"Dir fehlen "+(S.goal-x)+" XP: etwa "+Math.max(1,Math.ceil((S.goal-x)/10))+" Übungen."}</div></div></div>
+ <div class="grid3"><button class="btn sec" id="goQ">2 Minuten</button><button class="btn sec" id="goR">Wiederh.${due?" · "+due:""}</button><button class="btn" id="goN">Weiter</button></div>
+ ${nu?`<div class="mute small" style="margin:8px 4px 0">Nächste Einheit: <b>${esc(nu.lv)} · ${esc(nu.title)}</b></div>`:""}`;
+ const title=o.plan&&g?(o.done?"Dein Weg · Plan abgeschlossen":`Dein Weg · Woche ${Math.min(o.wk,o.C.W)} von ${o.C.W}`):`Dein Weg · ${lv}`;
+ const plTxt=o.plan?`${PL_LV[o.P.s]} → ${PL_LV[o.P.t]} in ${o.P.m} Monaten`:"";
+ const sub=o.plan&&g?`Plan: <b>${plTxt}</b>. ${lv} geht von Woche ${g.w0} bis ${g.w1}: ${us.length} Einheiten.`:o.plan?`${lv} gehört nicht zu deinem Plan (<b>${plTxt}</b>): du kannst diese Lektionen trotzdem in deinem Tempo machen.`:`Leg einen Plan fest: Die Einheiten werden auf die Wochen bis zu deinem Zielniveau verteilt.`;
+ h+=`<h2>${title}</h2><div class="card"><label class="f" for="lvSel" style="margin-top:0">Niveau</label><select id="lvSel">${LVS.map(l=>`<option value="${l}" ${l===lv?"selected":""}>${l} · ${LVN[l]}${l===o.curLv?" · jetzt":o.inPlan[l]?" · im Plan":""}</option>`).join("")}</select>
+  <div class="mute small" style="margin-top:10px">${sub}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${S.pathLv&&S.pathLv!==o.curLv?`<button class="btn ghost auto" id="lvBack">Zurück zu ${o.curLv}</button>`:""}<button class="btn ghost auto" id="lvPlan">${o.plan?"Plan ändern":"Plan festlegen"}</button></div></div>`;
+ us.forEach((u,k)=>{const p=unitProgress(u),w=o.plan&&o.map[u.id]!=null?o.map[u.id]:null,now=o.plan&&w===o.wk,late=o.plan&&g&&w<o.wk&&anyLeft(u);
+  const names=u.review?["Wörter","Sätze","Abschlusstest"]:["Wörter","Sätze & Dialog","Grammatik"],ic=u.review?["↻","“”","★"]:["Aa","“”","§"];
+  h+=`<div class="card unit ${now?"now":""}"><div class="head">${ring(p,Math.round(p*100)+"%")}<div style="flex:1"><div>${now?'<span class="badge">Diese Woche</span> ':late?'<span class="badge">Nachholen</span> ':""}<span class="mute tiny">${w?`Woche ${w} · ${weekRange(o.P,w)}`:`Einheit ${k+1}`}</span></div><h3>${esc(u.title)}</h3><div class="mute small">${esc(u.sub)}</div></div></div>
+  <div class="lessons">${names.map((n,i)=>{const d=S.done[u.id+":"+i];return `<button class="lesson ${d?"done":""}" data-u="${u.id}" data-l="${i}"><span class="ic">${d?"✓":ic[i]}</span>${n}${d>1?`<span class="tiny">${"★".repeat(Math.min(3,d-1))}</span>`:""}</button>`;}).join("")}</div></div>`;});
+ $("#view").innerHTML=h;
+ $("#goQ").onclick=startQuick;$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
+ $("#lvSel").onchange=e=>{S.pathLv=e.target.value===o.curLv?null:e.target.value;save();render();};
+ const bk=$("#lvBack");if(bk)bk.onclick=()=>{S.pathLv=null;save();render();};$("#lvPlan").onclick=()=>{TAB="plan";render();window.scrollTo(0,0);};
+ $$(".lesson").forEach(b=>b.onclick=()=>openLesson(UBY[b.dataset.u],+b.dataset.l));}
+
+/* ---------- Piano ---------- */
+const PL_TASKS={
+ A:["Hör dir 3-mal ein langsames Audio an (Coffee Break Italian oder Podcast Italiano), zuerst ohne, dann mit Text","Sprich 20 Minuten Italienisch (Tandem, Lehrer oder Anruf mit Freunden)","Schreib 5 Sätze über deinen Tag und lies sie laut vor","Beschrifte 10 Dinge in der Wohnung auf Italienisch und wiederhole sie"],
+ B:["Schau eine Folge einer italienischen Serie (z. B. «L'amica geniale», «Il commissario Montalbano») mit italienischen Untertiteln","Lies einen Artikel auf Il Post und fasse ihn in einer Minute mündlich zusammen","Nimm dich auf, während du 2 Minuten über deine Arbeit erzählst, und hör es dir an","Führe ein 30-minütiges Gespräch nur auf Italienisch"],
+ C:["Lies ein Kapitel eines italienischen Romans (Calvino, Ginzburg, Ferrante) und fasse es schriftlich zusammen","Hör eine Folge eines Rai-Radio-Podcasts ohne Text","Übe ein Vorstellungsgespräch oder eine kurze Rede mit jemandem","Schreib eine formelle E-Mail und lass sie korrigieren"]};
+function weekDays(P,wk){const out=[],d0=new Date(P.start+"T12:00:00");d0.setDate(d0.getDate()+(wk-1)*7);for(let i=0;i<7;i++){const d=new Date(d0);d.setDate(d0.getDate()+i);const k=dkey(d);if(k<=today())out.push(k);}return out;}
+const minutes=k=>Math.max(((S.act||{})[k]||{ms:0}).ms/60000,((S.xp||{})[k]||0)*2/60);
+function zcheck(){if(learned().length&&!dueKeys().length){const a=act(today());if(!a.z){a.z=1;return true;}}return false;}
+function vPlan(){const P=S.plan,o=sched();let h=`<h2>Dein Plan</h2>`;
+ if(!o.plan||S.editPlan){const sOpts=PL_LV.slice(0,6).map((l,i)=>`<option value="${i}" ${i===P.s?"selected":""}>${l}</option>`).join(""),tOpts=PL_LV.slice(1).map((l,i)=>`<option value="${i+1}" ${i+1===P.t?"selected":""}>${l}</option>`).join("");
+  h+=`<div class="card"><div class="mute small">Wähle, wo du startest, wohin du willst und in welcher Zeit: Der Weg im Bereich Lernen passt sich automatisch an.</div>
+  <div class="grid2"><div><label class="f" for="pS">Aktuelles Niveau</label><select id="pS">${sOpts}</select></div><div><label class="f" for="pT">Ziel</label><select id="pT">${tOpts}</select></div></div>
+  <div class="grid2"><div><label class="f" for="pM">Monate</label><input type="number" id="pM" min="1" max="36" value="${P.m}"></div><div><label class="f" for="pD">Beginn</label><input type="date" id="pD" value="${P.start||today()}"></div></div>
+  <div id="pPrev" class="mute small" style="margin:12px 0"></div><button class="btn" id="pGo">${o.plan?"Plan speichern":"Plan starten"}</button>${o.plan?`<button class="btn ghost" id="pCancel" style="margin-top:8px">Abbrechen</button>`:""}</div>`;
+  $("#view").innerHTML=h;
+  const prev=()=>{const s=+$("#pS").value,t=+$("#pT").value,m=Math.max(1,Math.min(36,+$("#pM").value||1));if(t<=s){$("#pPrev").innerHTML=`<span style="color:var(--bad)">Das Ziel muss höher als das aktuelle Niveau sein.</span>`;$("#pGo").disabled=true;return;}
+   const C=plCalc({s,t,m});$("#pGo").disabled=false;$("#pPrev").innerHTML=`Etwa <b>${C.hw.toFixed(1).replace(".",",")} Stunden pro Woche</b> für ${C.W} Wochen · <b style="color:${C.v[1]}">${C.v[0]}</b><br>Richtwerte pro Niveau: A1 100, A2 150, B1 200, B2 250, C1 300, C2 300 Stunden (App + Hören + Sprechen + Lesen).`;};
+  ["pS","pT","pM"].forEach(id=>$("#"+id).oninput=prev);prev();
+  $("#pGo").onclick=()=>{const s=+$("#pS").value,t=+$("#pT").value;if(t<=s)return;S.plan={s,t,m:Math.max(1,Math.min(36,+$("#pM").value||1)),start:$("#pD").value||today(),ticks:(o.plan?P.ticks:{})||{}};S.pathLv=null;S.editPlan=false;save();toast("Plan gespeichert: dein Weg wurde aktualisiert");render();};
+  const c=$("#pCancel");if(c)c.onclick=()=>{S.editPlan=false;render();};return;}
+ const C=o.C,wk=Math.min(o.wk,C.W),cur=C.segs.find(g=>wk>=g.w0&&wk<=g.w1)||C.segs[0],cols=["#008C45","#CD212A","#2e7d4f","#9b1b22","#58a777","#e2545b"];
+ h+=`<div class="card"><b>${PL_LV[P.s]} → ${PL_LV[P.t]} in ${P.m} Monaten</b><div class="mute small">Vom ${wDate(P,1)} bis ${wDate(P,C.W,true)} · ${C.hw.toFixed(1).replace(".",",")} Stunden pro Woche · <span style="color:${C.v[1]};font-weight:700">${C.v[0]}</span></div>
+  <div class="seg">${C.segs.map((g,i)=>`<div style="flex:${g.w1-g.w0+1};background:${cols[i%cols.length]}">${g.lv}</div>`).join("")}</div>
+  <div class="bar"><i style="width:${Math.min(100,wk/C.W*100)}%"></i></div><div class="mute small" style="margin-top:6px">${o.done?"Plan abgeschlossen: Gratuliere!":`Woche ${wk} von ${C.W} · Phase ${cur.lv} (Wochen ${cur.w0}–${cur.w1})`}</div>
+  <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="pEdit">Ändern</button><button class="btn ghost" id="pLearn">Zum Lernweg</button></div></div>`;
+ if(zcheck())save();
+ const days=weekDays(P,wk),tm=days.reduce((s,k)=>s+minutes(k),0),share=cur.lv<"B1"?.3:cur.lv<"C1"?.25:.2,need=Math.max(2,Math.round(Math.min(C.hw,15)*share*60/15));
+ const zd=days.filter(k=>(S.act||{})[k]&&S.act[k].z).length,wu=(LV[cur.lv]||[]).filter(u=>o.map[u.id]===wk),wd=wu.filter(u=>!anyLeft(u)).length;
+ const auto=[[`${need} × 15 Minuten in der App`,Math.floor(tm/15),need,Math.round(tm)+" Min. diese Woche"],["Wiederholung an mind. 5 von 7 Tagen auf null",zd,5,""]];
+ if(wu.length)auto.unshift([`Einheiten der Woche: ${wu.map(u=>u.title).join(", ")}`,wd,wu.length,""]);
+ const man=PL_TASKS[cur.lv<"B1"?"A":cur.lv<"C1"?"B":"C"],tk=P.ticks[wk]||(P.ticks[wk]=[]);
+ const done=auto.filter(a=>a[1]>=a[2]).length+man.filter((m,i)=>tk[i]).length;
+ h+=`<h2>Ziele der Woche ${wk}</h2><div class="card"><div class="mute small" style="margin-bottom:6px">Erledigt: <b>${done} von ${auto.length+man.length}</b>. Was du in der App machst, wird automatisch abgehakt.</div>
+  ${auto.map(a=>`<div class="ck"><input type="checkbox" disabled ${a[1]>=a[2]?"checked":""} aria-label="automatisch"><div style="flex:1"><div>${esc(a[0])}</div><div class="mute tiny">Aktualisiert sich selbst · ${Math.min(a[1],a[2])}/${a[2]}${a[3]?" · "+a[3]:""}</div><div class="bar" style="margin-top:6px;height:6px"><i style="width:${Math.min(100,a[1]/a[2]*100)}%;background:var(--pine)"></i></div></div></div>`).join("")}
+  ${man.map((m,i)=>`<label class="ck"><input type="checkbox" data-tk="${i}" ${tk[i]?"checked":""}><span>${esc(m)}</span></label>`).join("")}</div>
+  <h2>Die Phasen des Plans</h2><div class="card">${C.segs.map(g=>`<div class="row"><div class="t"><b>${g.lv} · ${LVN[g.lv]}</b><span class="mute small">Wochen ${g.w0}–${g.w1} · ${wDate(P,g.w0)} → ${wDate(P,g.w1,true)} · ${(LV[g.lv]||[]).length} Einheiten</span></div></div>`).join("")}</div>`;
+ $("#view").innerHTML=h;
+ $("#pEdit").onclick=()=>{S.editPlan=true;render();};$("#pLearn").onclick=()=>{TAB="learn";render();};
+ $$("[data-tk]").forEach(c=>c.onchange=()=>{tk[+c.dataset.tk]=c.checked?1:0;save();render();});}
+
+/* ---------- Ripassa ---------- */
+function vRev(){const L=learned(),due=dueKeys().length,box=b=>L.filter(k=>S.srs[k].b>=b[0]&&S.srs[k].b<=b[1]).length;
+ const weak=L.filter(k=>S.srs[k].b<=1).slice(0,8).map(k=>ITEMS[k]);
+ $("#view").innerHTML=`<h2>Wiederholung</h2><div class="card hero">${ring(L.length?1-due/L.length:1,due)}<div style="flex:1"><b>${due?due+" Einträge fällig":"Nichts fällig"}</b><div class="mute small">Die Wiederholung in Abständen bringt jedes Wort genau dann zurück, wenn du es fast vergessen hast.</div></div></div>
+ <button class="btn" id="rGo">${due?"Jetzt wiederholen ("+Math.min(due,20)+")":"Trotzdem üben"}</button>
+ <div class="grid2" style="margin-top:10px"><button class="btn sec" id="rQ">2 Minuten</button><button class="btn sec" id="rV">Verben</button></div>
+ <h2>Dein Fortschritt</h2><div class="card"><div class="grid3" style="text-align:center"><div><div class="big" style="font-size:24px">${box([0,1])}</div><div class="mute tiny">zu festigen</div></div><div><div class="big" style="font-size:24px">${box([2,4])}</div><div class="mute tiny">im Aufbau</div></div><div><div class="big" style="font-size:24px;color:var(--pine)">${box([5,8])}</div><div class="mute tiny">sitzen</div></div></div></div>
+ ${weak.length?`<h2>Zum Festigen</h2><div class="card">${weak.map(it=>itemRow(it)).join("")}</div>`:""}`;
+ $("#rGo").onclick=startReview;$("#rQ").onclick=startQuick;$("#rV").onclick=()=>startVerbs(recVerbs().slice(0,12));}
+
+/* ---------- Frasi ---------- */
+function vPhr(){const list=PHRASES[PHC].map(s=>ITEMS["s:"+s.split("|")[0]]);
+ $("#view").innerHTML=`<h2>Nützliche Sätze</h2><div class="chips">${Object.keys(PHRASES).map(c=>`<button class="chip ${c===PHC?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+ <div class="card">${list.map(it=>itemRow(it)).join("")}</div><button class="btn sec" id="phAll">Ganze Kategorie zum Lernen hinzufügen</button>`;
+ $$("[data-c]").forEach(b=>b.onclick=()=>{PHC=b.dataset.c;render();});
+ $("#phAll").onclick=()=>{let n=0;list.forEach(it=>{if(!S.srs[it.key]){S.srs[it.key]={b:0,d:Date.now()};n++;}});save();toast(n?n+" Sätze hinzugefügt":"Sind schon alle im Lernplan");render();};}
+
+/* ---------- Verbi ---------- */
+const recVerbs=()=>VERBS.filter(v=>!mastered("v:"+v.base)).slice(0,30);
+function verbDetail(v){const k="v:"+v.base,on=!!S.srs[k];
+ modal(`<div class="mute small">Verb</div><h2 style="margin:2px 0 4px">${esc(v.base)}</h2><div class="mute">${esc(v.it)}</div>
+ <div class="card" style="margin-top:12px">${[["Infinitiv",v.base],["Präsens (io)",v.past],["Passato prossimo (io)",v.pp]].map(([a,b])=>`<div class="row"><div class="t" data-say="${esc(b)}"><span class="mute small">${a}</span><b>${esc(b)}</b></div><button class="ib" data-say="${esc(b)}" aria-label="Ascolta">${svg("spk")}</button></div>`).join("")}</div>
+ <div class="card"><b>${esc(v.ex)}</b> <span class="mute small">${esc(v.exIt)}</span></div>
+ <div class="grid2"><button class="btn ${on?"ghost":""}" id="vdA">${on?"✓ Im Lernplan":"Zum Lernen hinzufügen"}</button><button class="btn sec" id="vdT">Üben</button></div><button class="btn ghost" id="vdX" style="margin-top:8px">Schließen</button>`);
+ bindSay($("#sheet"));$("#vdA").onclick=()=>{if(addToStudy(k)){toast("Hinzugefügt");$("#vdA").textContent="✓ Im Lernplan";$("#vdA").className="btn ghost";render();}};
+ $("#vdT").onclick=()=>{closeModal();startSession([0,1,2,3].map(()=>verbStep(v)),{title:"Verb "+v.base});};$("#vdX").onclick=closeModal;}
+function vVerb(){const q=fold(VQ.trim());let list,h="";
+ const F=[["rec","Empfohlen"],["all","Alle Verben"],["phr","Redewendungen"],["mine","In meinem Lernplan"]];
+ if(VF==="phr"){list=PHV.filter(it=>!q||fold(it.en).includes(q)||fold(it.it).includes(q));}
+ else{list=VF==="rec"?recVerbs():VF==="mine"?VERBS.filter(v=>S.srs["v:"+v.base]):VERBS.slice().sort((a,b)=>a.base.localeCompare(b.base));if(q)list=VERBS.filter(v=>fold(v.base+" "+v.past+" "+v.pp).includes(q)||fold(v.it).includes(q));}
+ h=`<h2>Verben</h2><input type="search" id="vq" placeholder="Verb suchen (Italienisch oder Deutsch)" value="${esc(VQ)}"><div class="chips" style="margin-top:10px">${F.map(([k,n])=>`<button class="chip ${VF===k?"on":""}" data-f="${k}">${n}${k==="mine"?" ("+VERBS.filter(v=>S.srs["v:"+v.base]).length+")":""}</button>`).join("")}</div>`;
+ if(VF==="rec"&&!q){const m=VERBS.filter(v=>mastered("v:"+v.base)).length,toAdd=list.filter(v=>!S.srs["v:"+v.base]).slice(0,10);
+  h+=`<div class="card"><b>Die wichtigsten Verben für dich</b><div class="mute small" style="margin:4px 0 10px">Die 30 häufigsten Verben, die du noch nicht beherrschst, vom häufigsten an. Erreicht eines Stufe 5 in der Wiederholung, verschwindet es von hier und das nächste rückt nach.${m?" Schon beherrscht: <b>"+m+"</b>.":""}</div><div class="grid2">${toAdd.length?`<button class="btn" id="vAdd">Die ersten ${toAdd.length} hinzufügen</button>`:`<button class="btn" id="vRev">Wiederholen</button>`}<button class="btn sec" id="vTr">Üben</button></div></div>`;
+  setTimeout(()=>{const a=$("#vAdd");if(a)a.onclick=()=>{toAdd.forEach(v=>{if(!S.srs["v:"+v.base])S.srs["v:"+v.base]={b:0,d:Date.now()};});save();toast(toAdd.length+" Verben hinzugefügt");render();};const r=$("#vRev");if(r)r.onclick=startReview;$("#vTr").onclick=()=>startVerbs(list.slice(0,12));},0);}
+ if(VF==="mine"&&!q)h+=list.length?`<button class="btn" id="vMine" style="margin-bottom:12px">Meine Verben üben (${list.length})</button>`:`<div class="empty">Du hast noch keine Verben im Lernplan.<br>Tippe auf <b>+</b> neben einem Verb, um es hinzuzufügen.</div>`;
+ h+=`<div class="card">${VF==="phr"?list.map(it=>itemRow(it,esc(it.ex))).join(""):list.map((v,i)=>{const k="v:"+v.base,r=S.srs[k];return `<div class="row"><button class="ib" data-say="${esc(v.base+", "+v.past+", "+v.pp)}" aria-label="Ascolta">${svg("spk")}</button><div class="t" data-vd="${esc(v.base)}"><b>${VF==="rec"&&!q?`<span class="mute">${i+1}.</span> `:""}${esc(v.base)} – ${esc(v.past)} – ${esc(v.pp)}</b><span class="mute small">${esc(v.it)}${r?` · <span class="badge p">Stufe ${Math.min(r.b,5)}/5</span>`:""}</span></div>${addBtn(k)}</div>`;}).join("")||'<div class="empty">Keine Treffer</div>'}</div>`;
+ $("#view").innerHTML=h;
+ const I=$("#vq");I.oninput=()=>{VQ=I.value;clearTimeout(vVerb.h);vVerb.h=setTimeout(()=>{render();const J=$("#vq");J.focus();J.setSelectionRange(J.value.length,J.value.length);},250);};
+ $$("[data-f]").forEach(b=>b.onclick=()=>{VF=b.dataset.f;render();});$$("[data-vd]").forEach(b=>b.onclick=()=>verbDetail(VBY[b.dataset.vd]));
+ const mn=$("#vMine");if(mn)mn.onclick=()=>startVerbs(list);}
+
+/* ---------- Cerca ---------- */
+function vFind(){const q=fold(FQ.trim());let res=[];
+ if(q.length>=2){res=ALL.filter(it=>fold(it.en).includes(q)||fold(it.it).includes(q)).sort((a,b)=>{const sa=fold(a.en).startsWith(q)||fold(a.it).startsWith(q)?0:1,sb=fold(b.en).startsWith(q)||fold(b.it).startsWith(q)?0:1;return sa-sb||a.en.length-b.en.length;}).slice(0,60);}
+ const lab=it=>it.kind==="v"?"Verb · "+it.verb.past+" – "+it.verb.pp:it.phr?"Redewendung":it.cat?"Satz · "+it.cat:it.unit?(it.kind==="s"?"Satz · ":"Wort · ")+it.lv:"";
+ $("#view").innerHTML=`<h2>Suche</h2><input type="search" id="fq" placeholder="Wort oder Satz, Italienisch oder Deutsch" value="${esc(FQ)}"><div class="mute small" style="margin:8px 4px">Durchsucht ${ALL.length} Wörter, Sätze und Verben der App. Tippe auf +, um sie zum Lernen hinzuzufügen.</div>
+ ${q.length>=2?`<div class="card">${res.map(it=>itemRow(it,esc(lab(it)))).join("")||'<div class="empty">Keine Treffer. Versuch es mit einem anderen Wort.</div>'}</div>`:""}`;
+ const I=$("#fq");I.oninput=()=>{FQ=I.value;clearTimeout(vFind.h);vFind.h=setTimeout(()=>{render();const J=$("#fq");J.focus();J.setSelectionRange(J.value.length,J.value.length);},250);};}
+
+/* ---------- Profilo ---------- */
+function vMe(){const L=learned(),m=L.filter(mastered).length,days=Object.keys(S.xp).length,v=bestVoice();
+ const vo=VOICES.slice().sort((a,b)=>(/IT/.test(b.lang)-/IT/.test(a.lang))||a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));
+ $("#view").innerHTML=`<h2>Dein Profil</h2><div class="card"><div class="grid3" style="text-align:center"><div><div class="big" style="font-size:24px">${S.total||0}</div><div class="mute tiny">XP gesamt</div></div><div><div class="big" style="font-size:24px">${streakNow()}</div><div class="mute tiny">Tage in Folge</div></div><div><div class="big" style="font-size:24px">${m}</div><div class="mute tiny">sitzen</div></div></div><div class="mute small" style="margin-top:10px;text-align:center">${L.length} Einträge im Lernplan · ${days} Lerntage</div></div>
+ <div class="card"><label class="f" for="goal" style="margin-top:0">Tagesziel</label><select id="goal">${[10,20,30,50,80].map(g=>`<option value="${g}" ${g===S.goal?"selected":""}>${g} XP · ${g<=10?"locker":g<=30?"regelmäßig":g<=50?"ernsthaft":"intensiv"}</option>`).join("")}</select></div>
+ <h2>Stimme und Aussprache</h2><div class="card"><label class="f" for="voice" style="margin-top:0">Italienische Stimme</label><select id="voice"><option value="">Automatisch${v?" ("+esc(v.name)+" · "+esc(v.lang)+")":""}</option>${vo.map(x=>`<option value="${esc(x.name)}" ${x.name===S.set.voice?"selected":""}>${esc(x.name)} · ${esc(x.lang)}${/IT/.test(x.lang)?" · Italien":""}</option>`).join("")}</select>
+  <label class="f" for="rate">Tempo: <b id="rv">${(+S.set.rate).toFixed(2)}</b></label><input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${S.set.rate}" style="width:100%;accent-color:var(--red)">
+  <button class="btn sec" id="vTest" style="margin-top:10px">Stimme testen</button>
+  <div class="mute small" style="margin-top:10px">${VOICES.length?"":"Keine italienische Stimme gefunden: Am iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch eine Stimme laden. "}Für eine natürlichere Aussprache am iPhone eine «Erweitert»- oder «Premium»-Stimme (z. B. Alice oder Federica) unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Italienisch herunterladen.</div></div>
+ <h2>Am iPhone verwenden</h2><div class="card"><ol style="margin:0;padding-left:20px"><li>Öffne diese Seite in <b>Safari</b>.</li><li>Tippe auf <b>Teilen</b> (das Quadrat mit dem Pfeil).</li><li>Wähle <b>Zum Home-Bildschirm</b> und bestätige: Die App erscheint mit ihrem Symbol.</li></ol><div class="mute small" style="margin-top:8px">Speichern: ${syncState==="account"?"<b style='color:var(--pine)'>Fortschritt in deinem Konto gespeichert</b>, auf jedem Gerät verfügbar.":"Fortschritt auf diesem Gerät gespeichert. Mach ab und zu unten eine Sicherungskopie."}</div></div>
+ <h2>Sicherungskopie</h2><div class="card"><div class="mute small">Kopiere den Code und bewahre ihn auf (z. B. in Notizen). Zum Wiederherstellen hier einfügen und auf Importieren tippen.</div><textarea id="bk" rows="3" style="margin-top:10px" placeholder="Sicherungscode hier einfügen"></textarea><div class="grid2" style="margin-top:10px"><button class="btn sec" id="bkC">Code kopieren</button><button class="btn ghost" id="bkI">Importieren</button></div></div>
+ <h2>Podcasts und Ressourcen</h2><div class="card">${RES.map(r=>`<div class="row"><div class="t"><b>${esc(r.t)} <span class="badge p">${esc(r.lv)}</span></b><span class="mute small">${esc(r.d)}</span></div>${r.l.map(x=>`<a class="btn ghost auto" href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join("")}</div>`).join("")}</div>
+ <h2>Zurücksetzen</h2><div class="card"><div class="mute small">Löscht den gesamten Fortschritt auf diesem Gerät und im Konto.</div><button class="btn ghost" id="rst" style="margin-top:10px;color:var(--bad)">Fortschritt zurücksetzen</button></div>`;
+ $("#goal").onchange=e=>{S.goal=+e.target.value;save();render();};
+ $("#voice").onchange=e=>{S.set.voice=e.target.value;save();speak("Ciao! Benvenuti in Italia!");};
+ $("#rate").oninput=e=>{S.set.rate=+e.target.value;$("#rv").textContent=S.set.rate.toFixed(2);};$("#rate").onchange=()=>save();
+ $("#vTest").onclick=()=>speak("Ciao! Come va? Prendiamo un caffè e cominciamo.");
+ $("#bkC").onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$("#bk").value=code;try{await navigator.clipboard.writeText(code);toast("Code kopiert");}catch(e){$("#bk").select();toast("Code bereit: markieren und kopieren");}};
+ $("#bkI").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("#bk").value.trim()))));if(!o||typeof o!=="object"||!o.srs)throw 0;S=Object.assign(defState(),o);save();toast("Fortschritt importiert");render();}catch(e){toast("Ungültiger Code");}};
+ $("#rst").onclick=()=>{const b=$("#rst");if(b.dataset.sure){S=defState();save();toast("Fortschritt zurückgesetzt");render();}else{b.dataset.sure=1;b.textContent="Zum Bestätigen nochmal tippen";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Fortschritt zurücksetzen";}},3000);}};}
+
+if(zcheck())save();
+render();
+window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
+}
+
+</script>
+<script>try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}</script>
+</body>
+</html>
