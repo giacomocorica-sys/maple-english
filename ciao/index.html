@@ -115,7 +115,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .btn.okb{background:#1f9d55;color:#fff}.btn.nob{background:#d32f2f;color:#fff}
 input.ok{border-color:#1f9d55;background:light-dark(#e3f6ea,#123322)}input.no{border-color:#d32f2f;background:light-dark(#fde8e8,#3a1515)}
 .gbtn{border:0;background:rgba(255,255,255,.18);color:inherit;width:34px;height:34px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
-.btn.idk{margin-top:8px}
+.btn.idk{margin-top:8px}.gpr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}@media(max-width:420px){#pXp{display:none}}
 .gcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.gcta .gicon{font-size:26px}.gcta>span:nth-child(2){flex:1}
 .gcard{padding:0;overflow:hidden}.gsum{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.gsum>span:first-child{flex:1}
@@ -884,6 +884,9 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
   h=`<div class="q">Ergänze den Satz</div><div class="big" style="font-size:22px">${esc(shown)}</div><div class="mute">${esc(it.it)}</div><div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;B.innerHTML=h;
   $$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
   foot(`<button class="btn" id="ck" disabled>Prüfen</button>`);$("#ck").onclick=()=>{const ok=s.o[SES.sel]===s.ans;$$("[data-o]").forEach((b,i)=>{if(s.o[i]===s.ans)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});answer(ok,it.en);speak(it.en);};}
+ else if(s.t==="gq"){if(!s.o)s.o=shuffle(s.oo.slice());h=`<div class="q">${GL.fill} · ${esc(s.title||"")}</div><div class="big" style="font-size:21px;line-height:1.35">${esc(s.q).replace("_____",'<span style="display:inline-block;min-width:60px;border-bottom:3px solid var(--red)">&nbsp;</span>')}</div><div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;B.innerHTML=h;
+  $$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
+  foot(`<button class="btn" id="ck" disabled>${GL.check}</button>`);$("#ck").onclick=()=>{const ok=s.o[SES.sel]===s.a;$$("[data-o]").forEach((b,i)=>{if(s.o[i]===s.a)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});answer(ok,s.full);};}
  else if(s.t==="match"){const L=shuffle(s.items),R=shuffle(s.items);SES.m={l:null,done:0,err:0};
   h=`<div class="q">Ordne die Paare zu</div><div class="mt">${L.map((it,i)=>`<button class="opt" data-ml="${esc(it.key)}">${esc(it.en)}</button><button class="opt" data-mr="${esc(R[i].key)}">${esc(R[i].it)}</button>`).join("")}</div>`;B.innerHTML=h;foot(`<div class="mute small" style="text-align:center">Tippe auf ein italienisches Wort und dann auf die Übersetzung</div>`);
   $$("[data-ml]").forEach(b=>b.onclick=()=>{if(b.disabled)return;$$("[data-ml]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.m.l=b.dataset.ml;speak(ITEMS[b.dataset.ml].en);});
@@ -896,7 +899,7 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
   if(s.mc){s.o=s.o||shuffle([target].concat(shuffle(VERBS.filter(x=>x.base!==v.base)).slice(0,3).map(x=>x[s.f])));h+=`<div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;}
   else h+=`<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Hier schreiben…" style="margin-top:14px">`;
   B.innerHTML=h;foot(`<button class="btn" id="ck" ${s.mc?"disabled":""}>Prüfen</button>`);
-  const fin=a=>{const okv=target.split("/").map(x=>norm(x.replace(/\(.*?\)/g,""))).concat((target.match(/\((.*?)\)/)||[]).slice(1).map(norm));const ok=okv.includes(norm(a));answer(ok,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);return ok;};
+  const fin=a=>{const okv=[norm(target),norm(target.replace(/\(.*?\)/g,""))].concat(/o\/a$/.test(target)?[norm(target.replace(/o\/a$/,"o")),norm(target.replace(/o\/a$/,"a"))]:[]).concat(target.split("/").map(x=>norm(x.replace(/\(.*?\)/g,"")))).concat((target.match(/\((.*?)\)/)||[]).slice(1).map(norm));const ok=okv.includes(norm(a));answer(ok,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);return ok;};
   if(s.mc){$$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
    $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
   else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
@@ -1062,7 +1065,7 @@ if(zcheck())save();
 render();
 
 /* ================= «Non lo so» e Grammatica ================= */
-const GL={"idk": "Weiß ich nicht", "sol": "Die richtigen Paare:", "next": "Weiter", "title": "Grammatik", "intro": "Alle Regeln von A1 bis C2: {n} Themen, einfach erklärt. Tippe auf ein Thema, um es zu öffnen.", "ph": "Regel suchen (z. B. congiuntivo)", "all": "Alle", "lesson": "Lektion:", "none": "Keine Regel gefunden.", "cta": "Alle Regeln von A1 bis C2"};
+const GL={"idk": "Weiß ich nicht", "sol": "Die richtigen Paare:", "next": "Weiter", "title": "Grammatik", "intro": "Alle Regeln von A1 bis C2: {n} Themen, einfach erklärt. Tippe auf ein Thema, um es zu öffnen.", "ph": "Regel suchen (z. B. congiuntivo)", "all": "Alle", "lesson": "Lektion:", "none": "Keine Regel gefunden.", "cta": "Alle Regeln von A1 bis C2", "fill": "Ergänze", "check": "Prüfen", "prac": "Üben:", "ex": "Übungen", "noex": "Für diese Regel gibt es noch keine Übungen"};
 function addIdk(s){if(!s||s.t==="intro"||s.t==="dialogue"||SES.answered)return;const F=$("#sesFoot");if(!F||$("#idk"))return;
  F.insertAdjacentHTML("beforeend",`<button class="btn ghost idk" id="idk">${GL.idk}</button>`);$("#idk").onclick=()=>idk(s);}
 function idk(s){if(SES.answered)return;const I=$("#inp");if(I)I.disabled=true;
@@ -1070,6 +1073,7 @@ function idk(s){if(SES.answered)return;const I=$("#inp");if(I)I.disabled=true;
  if(s.t==="mc_it"||s.t==="mc_en"||s.t==="listen"){const f=s.t==="mc_it"?"it":"en";mark(s.item[f]);answer(false,s.item.en+" = "+s.item.it);if(s.t!=="mc_it")speak(s.item.en);}
  else if(s.t==="type"||s.t==="arrange"){answer(false,s.item.en+(s.t==="type"?"":" = "+s.item.it));speak(s.item.en);}
  else if(s.t==="gap"){mark(s.ans);answer(false,s.item.en);speak(s.item.en);}
+ else if(s.t==="gq"){mark(s.a);answer(false,s.full);}
  else if(s.t==="verb"){const v=s.v;mark(v[s.f]);answer(false,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);}
  else if(s.t==="match"){SES.answered=true;SES.tot++;s.items.forEach(it=>grade(it,false));$$("[data-ml],[data-mr]").forEach(b=>{b.disabled=true;});
   foot(`<div class="fb no">${GL.sol}<div style="font-weight:500;margin-top:4px">${s.items.map(it=>esc(it.en)+" = "+esc(it.it)).join("<br>")}</div></div><button class="btn nob" id="nx">${GL.next}</button>`);$("#nx").onclick=next;}
@@ -1085,10 +1089,30 @@ function vGram(){const all=gramList(),q=fold(GQ.trim());
   <input type="search" id="gq" placeholder="${GL.ph}" value="${esc(GQ)}">
   <div class="chips" style="margin:10px 0 6px">${lvs.map(l=>`<button class="chip ${GLV===l?"on":""}" data-glv="${l}">${l==="all"?GL.all:l}</button>`).join("")}</div>
   ${list.length?LVS.filter(lv=>list.some(g=>g.lv===lv)).map(lv=>`<h2 style="margin-top:18px">${lv} <span class="mute small" style="font-weight:600">· ${esc(LVN[lv]||"")}</span></h2>`+list.filter(g=>g.lv===lv).map(g=>{const k=g.lv+"|"+g.t,op=GOPEN[k]||!!q;
-   return `<div class="card gcard"><button class="gsum" data-gk="${esc(k)}" aria-expanded="${op}"><span><b>${esc(g.t)}</b>${g.u?`<span class="mute tiny" style="display:block">${GL.lesson} ${esc(g.u.title)}</span>`:""}</span><span class="gchev">${op?"−":"+"}</span></button>${op?`<div class="gbody tipbody">${g.h}</div>`:""}</div>`;}).join("")).join(""):`<div class="empty">${GL.none}</div>`}`;
+   return `<div class="card gcard"><button class="gsum" data-gk="${esc(k)}" aria-expanded="${op}"><span><b>${esc(g.t)}</b>${g.u?`<span class="mute tiny" style="display:block">${GL.lesson} ${esc(g.u.title)}</span>`:""}</span><span class="gchev">${op?"−":"+"}</span></button>${op?`<div class="gbody tipbody">${g.h}<div class="gpr"><span class="mute small">${GL.prac}</span>${[5,10,20].map(n=>`<button class="chip" data-gp="${esc(k)}" data-gn="${n}">${n} ${GL.ex}</button>`).join("")}</div></div>`:""}</div>`;}).join("")).join(""):`<div class="empty">${GL.none}</div>`}`;
  const gq=$("#gq");gq.oninput=()=>{GQ=gq.value;const pos=gq.selectionStart;vGram();const n=$("#gq");n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};
  $$("[data-glv]").forEach(b=>b.onclick=()=>{GLV=b.dataset.glv;vGram();});
- $$("[data-gk]").forEach(b=>b.onclick=()=>{GOPEN[b.dataset.gk]=!GOPEN[b.dataset.gk];vGram();});}
+ $$("[data-gk]").forEach(b=>b.onclick=()=>{GOPEN[b.dataset.gk]=!GOPEN[b.dataset.gk];vGram();});
+ $$("[data-gp]").forEach(b=>b.onclick=()=>{const g=all.find(x=>x.lv+"|"+x.t===b.dataset.gp);if(g)startGram(g,+b.dataset.gn);});}
+function clozeItems(html,title){const d=document.createElement("div");d.innerHTML=html.replace(/<div class="ca">[\s\S]*?<\/div>/g,"");
+ const uniq=[...new Set([...d.querySelectorAll("b")].map(b=>b.textContent.trim()).filter(x=>x&&x.length<=30))],out=[],seen=new Set(),segs=[];
+ d.querySelectorAll("tr").forEach(tr=>{const cells=[...tr.children];cells.forEach((td,ci)=>td.querySelectorAll("b").forEach(b=>segs.push({cells,ci,b})));});
+ d.querySelectorAll("p,li").forEach(p=>p.querySelectorAll("b").forEach(b=>segs.push({cells:[p],ci:0,b})));
+ segs.forEach(({cells,ci,b})=>{const a=b.textContent.trim();if(!a||a.length>30||a.split(/\s+/).length>3)return;
+  const allB=c=>c.textContent.replace(/\s+/g,"").trim()===[...c.querySelectorAll("b")].map(x=>x.textContent).join("").replace(/\s+/g,"");if(cells.length>1&&cells.every(allB))return;const rest=cells.map(c=>c.textContent).join(" ").replace(/\s+/g," ").replace(a,"").replace(/[^A-Za-zÀ-ÿßÄÖÜäöü]/g,"");if(rest.length<2)return;
+  const parts=cells.map((c,i)=>{if(i!==ci)return c.textContent.replace(/\s+/g," ").trim();const cl=c.cloneNode(true);const tb=[...cl.querySelectorAll("b")][[...cells[ci].querySelectorAll("b")].indexOf(b)];if(tb)tb.replaceWith("_____");return cl.textContent.replace(/\s+/g," ").trim();}).filter(Boolean);
+  const q=parts.join("  ·  ");if(q.length>170||!q.includes("_____")||seen.has(q))return;
+  const lw=a.toLowerCase(),cap=a[0]===a[0].toUpperCase(),qq=" "+q.toLowerCase().split("_____").join(" ")+" ";
+  const tb=b.closest("table"),near=tb?[...new Set([...tb.querySelectorAll("b")].map(x=>x.textContent.trim()))]:[];const okd=x=>x&&x.length<=30&&x.toLowerCase()!==lw&&!qq.includes(" "+x.toLowerCase()+" ")&&Math.abs(x.length-a.length)<=Math.max(4,a.length);let ds=shuffle(near.filter(okd)).concat(shuffle(uniq.filter(x=>okd(x)&&!near.includes(x))));
+  {const sn=new Set();ds=ds.filter(x=>{const k=x.toLowerCase();if(sn.has(k))return false;sn.add(k);return true;}).slice(0,3);}
+  if(ds.length<2)return;seen.add(q);out.push({t:"gq",q,a,oo:[a].concat(ds),o:shuffle([a].concat(ds)),full:q.replace("_____",a),title,noretry:false});});
+ return out;}
+function startGram(g,n){const cz=shuffle(clozeItems(g.h,g.t));let ex=[];
+ if(g.u)ex=shuffle(g.u.S).map(s=>exFor(s,["arrange","gap","type","mc_it"])).concat(shuffle(g.u.W).slice(0,4).map(w=>exFor(w,["mc_en","type"])));
+ else ex=shuffle((LV[g.lv]||[]).filter(u=>!u.review).flatMap(u=>u.S)).slice(0,n).map(s=>exFor(s,["arrange","gap","mc_it"]));
+ const wantG=Math.min(cz.length,Math.max(Math.ceil(n*0.6),n-ex.length));let st=cz.slice(0,wantG).concat(ex.slice(0,n-wantG));
+ let k=0;while(st.length<n&&cz.length&&k<cz.length){st.push(Object.assign({},cz[k],{o:shuffle(cz[k].o.slice())}));k++;}
+ if(!st.length){toast(GL.noex);return;}startSession(shuffle(st).slice(0,n),{title:g.t});}
 function openGram(){TAB="gram";if(location.hash!=="#gram")history.replaceState(null,"","#gram");render();try{window.scrollTo(0,0);}catch(e){}}
 {const gb=document.getElementById("gBtn");if(gb)gb.onclick=openGram;}
 window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
