@@ -115,7 +115,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .btn.okb{background:#1f9d55;color:#fff}.btn.nob{background:#d32f2f;color:#fff}
 input.ok{border-color:#1f9d55;background:light-dark(#e3f6ea,#123322)}input.no{border-color:#d32f2f;background:light-dark(#fde8e8,#3a1515)}
 .gbtn{border:0;background:rgba(255,255,255,.18);color:inherit;width:34px;height:34px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
-.btn.idk{margin-top:8px}.gpr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.btn.idk{margin-top:8px}.curow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}.curow input{width:20px;height:20px;accent-color:var(--red);flex:none}.curow>span{flex:1}.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gpr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
 .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}@media(max-width:420px){#pXp{display:none}}
 .gcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.gcta .gicon{font-size:26px}.gcta>span:nth-child(2){flex:1}
 .gcard{padding:0;overflow:hidden}.gsum{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.gsum>span:first-child{flex:1}
@@ -934,7 +934,7 @@ function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched()
  let lv=S.pathLv&&LVS.includes(S.pathLv)?S.pathLv:o.curLv;const us=LV[lv]||[],g=o.plan?o.inPlan[lv]:null;
  let h=`<button class="card gcta" id="gCta"><span class="gicon">📘</span><span><b>Grammatik</b><span class="mute small" style="display:block">Alle Regeln von A1 bis C2</span></span><span class="gchev">›</span></button><div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Buongiorno":new Date().getHours()<18?"Buon pomeriggio":"Buonasera"}!</div><div class="mh2">${streakNow()?streakNow()+(streakNow()===1?" Tag":" Tage")+" in Folge · weiter so":"Starte heute deine Serie"}</div></div><svg viewBox="0 0 30 20" class="mhflag" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg></div>
  <div class="card hero">${ring(x/S.goal,Math.min(x,999))}<div style="flex:1"><h2 style="margin:0 0 4px;font-size:19px">${x>=S.goal?"Tagesziel erreicht!":"Tagesziel: "+S.goal+" XP"}</h2><div class="mute small">${x>=S.goal?"Super. Eine Wiederholung mehr schadet nie.":"Dir fehlen "+(S.goal-x)+" XP: etwa "+Math.max(1,Math.ceil((S.goal-x)/10))+" Übungen."}</div></div></div>
- <div class="grid3"><button class="btn sec" id="goQ">2 Minuten</button><button class="btn sec" id="goR">Wiederh.${due?" · "+due:""}</button><button class="btn" id="goN">Weiter</button></div>
+ <div class="grid4"><button class="btn sec" id="goQ">2 Minuten</button><button class="btn sec" id="goT">Training</button><button class="btn sec" id="goR">Wiederh.${due?" · "+due:""}</button><button class="btn" id="goN">Weiter</button></div>
  ${nu?`<div class="mute small" style="margin:8px 4px 0">Nächste Einheit: <b>${esc(nu.lv)} · ${esc(nu.title)}</b></div>`:""}`;
  const title=o.plan&&g?(o.done?"Dein Weg · Plan abgeschlossen":`Dein Weg · Woche ${Math.min(o.wk,o.C.W)} von ${o.C.W}`):`Dein Weg · ${lv}`;
  const plTxt=o.plan?`${PL_LV[o.P.s]} → ${PL_LV[o.P.t]} in ${o.P.m} Monaten`:"";
@@ -946,7 +946,7 @@ function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched()
   h+=`<div class="card unit ${now?"now":""}"><div class="head">${ring(p,Math.round(p*100)+"%")}<div style="flex:1"><div>${now?'<span class="badge">Diese Woche</span> ':late?'<span class="badge">Nachholen</span> ':""}<span class="mute tiny">${w?`Woche ${w} · ${weekRange(o.P,w)}`:`Einheit ${k+1}`}</span></div><h3>${esc(u.title)}</h3><div class="mute small">${esc(u.sub)}</div></div></div>
   <div class="lessons">${names.map((n,i)=>{const d=S.done[u.id+":"+i];return `<button class="lesson ${d?"done":""}" data-u="${u.id}" data-l="${i}"><span class="ic">${d?"✓":ic[i]}</span>${n}${d>1?`<span class="tiny">${"★".repeat(Math.min(3,d-1))}</span>`:""}</button>`;}).join("")}</div></div>`;});
  $("#view").innerHTML=h;
- $("#goQ").onclick=startQuick;{const g=$("#gCta");if(g)g.onclick=openGram;}$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
+ $("#goQ").onclick=startQuick;{const t=$("#goT");if(t)t.onclick=openCustom;}{const g=$("#gCta");if(g)g.onclick=openGram;}$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
  $("#lvSel").onchange=e=>{S.pathLv=e.target.value===o.curLv?null:e.target.value;save();render();};
  const bk=$("#lvBack");if(bk)bk.onclick=()=>{S.pathLv=null;save();render();};$("#lvPlan").onclick=()=>{TAB="plan";render();window.scrollTo(0,0);};
  $$(".lesson").forEach(b=>b.onclick=()=>openLesson(UBY[b.dataset.u],+b.dataset.l));}
@@ -1115,6 +1115,30 @@ function startGram(g,n){const cz=shuffle(clozeItems(g.h,g.t));let ex=[];
  if(!st.length){toast(GL.noex);return;}startSession(shuffle(st).slice(0,n),{title:g.t});}
 function openGram(){TAB="gram";if(location.hash!=="#gram")history.replaceState(null,"","#gram");render();try{window.scrollTo(0,0);}catch(e){}}
 {const gb=document.getElementById("gBtn");if(gb)gb.onclick=openGram;}
+
+/* ================= Allenamento personalizzato ================= */
+const CL={"btn": "Training", "title": "Training", "intro": "Hake die Themen an, die du schon gelernt hast und wiederholen möchtest, und wähle, wie viele Übungen du machen willst.", "ex": "Übungen", "w": "Wörter", "s": "Sätze", "g": "Grammatik", "topics": "Themen", "all": "Alle", "no": "Keine", "go": "Starten ({n} Übungen)", "none": "Schließ zuerst mindestens eine Lektion ab: Hier erscheinen dann die gelernten Themen", "empty": "In den gewählten Themen gibt es noch keine gelernten Wörter oder Sätze"};
+function openCustom(){const us=[];LVS.forEach(lv=>(LV[lv]||[]).forEach(u=>{if(u.review)return;if(u.W.concat(u.S).some(i=>S.srs[i.key])||[0,1,2].some(i=>S.done[u.id+":"+i]))us.push(Object.assign(u,{_lv:lv}));}));
+ if(!us.length){toast(CL.none);return;}
+ const C=S.custom||{};const sel=new Set(C.u&&C.u.length?C.u.filter(id=>us.some(u=>u.id===id)):us.slice(-5).map(u=>u.id));let N=C.n||20,inc=Object.assign({w:true,s:true,g:true},C.inc||{});
+ const draw=()=>{modal(`<h2 style="margin:0 0 4px">${CL.title}</h2><div class="mute small" style="margin-bottom:10px">${CL.intro}</div>
+  <div class="chips">${[10,20,30,50].map(n=>`<button class="chip ${N===n?"on":""}" data-cn="${n}">${n} ${CL.ex}</button>`).join("")}</div>
+  <div class="chips">${[["w",CL.w],["s",CL.s],["g",CL.g]].map(([k,l])=>`<button class="chip ${inc[k]?"on":""}" data-ci="${k}">${inc[k]?"✓ ":""}${l}</button>`).join("")}</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0"><b>${CL.topics} (${sel.size}/${us.length})</b><span><button class="chip" id="cuAll">${CL.all}</button> <button class="chip" id="cuNone">${CL.no}</button></span></div>
+  <div style="max-height:42vh;overflow-y:auto">${LVS.filter(lv=>us.some(u=>u._lv===lv)).map(lv=>`<div class="mute small" style="margin:10px 0 2px;font-weight:800">${lv}</div>`+us.filter(u=>u._lv===lv).map(u=>`<label class="curow"><input type="checkbox" data-cu="${u.id}" ${sel.has(u.id)?"checked":""}><span><b>${esc(u.title)}</b><span class="mute small" style="display:block">${esc(u.tip?u.tip.title:(u.sub||""))}</span></span></label>`).join("")).join("")}</div>
+  <button class="btn" id="cuGo" style="margin-top:14px" ${sel.size&&(inc.w||inc.s||inc.g)?"":"disabled"}>${CL.go.replace("{n}",N)}</button>`);
+  $$("[data-cn]").forEach(b=>b.onclick=()=>{N=+b.dataset.cn;draw();});
+  $$("[data-ci]").forEach(b=>b.onclick=()=>{inc[b.dataset.ci]=!inc[b.dataset.ci];draw();});
+  $$("[data-cu]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.cu):sel.delete(c.dataset.cu);draw();});
+  $("#cuAll").onclick=()=>{us.forEach(u=>sel.add(u.id));draw();};$("#cuNone").onclick=()=>{sel.clear();draw();};
+  $("#cuGo").onclick=()=>{S.custom={u:[...sel],n:N,inc};save();const ch=us.filter(u=>sel.has(u.id)),W=[],Sx=[],G=[];
+   ch.forEach(u=>{if(inc.w)u.W.filter(w=>S.srs[w.key]).forEach(w=>W.push(exFor(w,["mc_it","mc_en","listen","type"])));
+    if(inc.s)u.S.filter(s=>S.srs[s.key]).forEach(s=>Sx.push(exFor(s,["arrange","gap","type","mc_it"])));
+    if(inc.g&&u.tip&&!(typeof GRAM_SKIP!=="undefined"&&GRAM_SKIP.includes(u.id)))clozeItems(u.tip.html,u.tip.title).forEach(x=>G.push(x));});
+   const lists=[shuffle(W),shuffle(Sx),shuffle(G)].filter(l=>l.length);if(!lists.length){toast(CL.empty);return;}
+   const out=[];let k=0;while(out.length<N&&lists.some(l=>l.length)){const l=lists[k++%lists.length];if(l.length)out.push(l.shift());}
+   closeModal();startSession(shuffle(out),{title:CL.title+" · "+out.length+" "+CL.ex,bonus:Math.round(out.length/2)});};};
+ draw();}
 window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
 }
 
