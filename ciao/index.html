@@ -60,7 +60,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .row .t{flex:1;cursor:pointer}.row b{display:block}
 .empty{text-align:center;color:var(--mute);padding:24px 10px}
 </style>
-<div class="top"><div class="in"><svg class="flagsvg" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg><h1>Ciao Italiano</h1><span class="pill" id="pStreak">0 Tage</span><span class="pill" id="pXp">0 XP</span></div></div>
+<div class="top"><div class="in"><svg class="flagsvg" viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg><h1>Ciao Italiano</h1><button class="gbtn" id="gBtn" aria-label="Grammatik"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button><span class="pill" id="pStreak">0 Tage</span><span class="pill" id="pXp">0 XP</span></div></div>
 <div class="flagbar" aria-hidden="true"><i></i><b></b><u></u></div>
 <style>
 .flagbar{display:flex;height:7px}.flagbar i{flex:1;background:#008C45}.flagbar b{flex:1;background:#fff}.flagbar u{flex:1;background:#CD212A}
@@ -114,6 +114,12 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .fb.ok{background:light-dark(#e3f6ea,#123322);color:light-dark(#1b7a43,#5ed39a)}.fb.no{background:light-dark(#fde8e8,#3a1515);color:light-dark(#c62828,#ff7b7b)}
 .btn.okb{background:#1f9d55;color:#fff}.btn.nob{background:#d32f2f;color:#fff}
 input.ok{border-color:#1f9d55;background:light-dark(#e3f6ea,#123322)}input.no{border-color:#d32f2f;background:light-dark(#fde8e8,#3a1515)}
+.gbtn{border:0;background:rgba(255,255,255,.18);color:inherit;width:34px;height:34px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.btn.idk{margin-top:8px}
+.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}@media(max-width:420px){#pXp{display:none}}
+.gcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.gcta .gicon{font-size:26px}.gcta>span:nth-child(2){flex:1}
+.gcard{padding:0;overflow:hidden}.gsum{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.gsum>span:first-child{flex:1}
+.gchev{font-size:22px;font-weight:700;color:var(--red);width:22px;text-align:center}.gbody{padding:0 16px 14px;border-top:1px solid var(--line)}.gbody table{width:100%;border-collapse:collapse;margin:10px 0}.gbody td{border-bottom:1px solid var(--line);padding:6px 6px;vertical-align:top;font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;display:none;max-width:90vw;text-align:center}
 </style>
 <div class="ses" id="ses" role="dialog" aria-modal="true"><div class="hd"><button class="ib" id="sesX" aria-label="Übung schließen"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="sesBar" style="width:0"></i></div><span class="small mute" id="sesN"></span></div><div class="bd" id="sesBody"></div><div class="ft"><div class="in" id="sesFoot"></div></div></div>
@@ -615,6 +621,76 @@ const RES=[
 {t:"Kroatische Botschaft Rom",lv:"Leben",d:"Konsularische Hilfe und Informationen für kroatische Staatsbürger in Italien.",l:[["Öffnen","https://it.mvep.gov.hr/"]]}
 ];
 
+/* Ciao Italiano – zusätzliche Grammatikregeln (zu denen aus den Lektionen) */
+const GRAM_SKIP=["c1u4","c1u5","c2u1","c2u2","c2u6"];
+const GRAM_X={
+A1:[
+{t:"Nomen: Geschlecht und Plural",h:`<table><tr><td>-o (meist männlich)</td><td>il libr<b>o</b> → i libr<b>i</b></td></tr><tr><td>-a (meist weiblich)</td><td>la cas<b>a</b> → le cas<b>e</b></td></tr><tr><td>-e (m. oder w.)</td><td>il padr<b>e</b> → i padr<b>i</b>, la chiav<b>e</b> → le chiav<b>i</b></td></tr><tr><td>unveränderlich</td><td>betonte Endsilbe, Fremdwörter, Kurzwörter: la città → le città, il bar → i bar, la foto → le foto</td></tr></table>
+<p>Ausnahmen: il problem<b>a</b> (m.), la man<b>o</b> → le man<b>i</b>, l'uomo → gli <b>uomini</b>, il braccio → le <b>braccia</b>.</p>`},
+{t:"Unbestimmter Artikel",h:`<table><tr><td><b>un</b></td><td>männlich: un libro, un amico</td></tr><tr><td><b>uno</b></td><td>männlich vor s + Konsonant, z, gn, ps, y: uno studente, uno zaino</td></tr><tr><td><b>una</b></td><td>weiblich: una casa</td></tr><tr><td><b>un'</b></td><td>weiblich vor Vokal: un'amica</td></tr></table>
+<p>Kein Apostroph bei männlichen Wörtern: <b>un amico</b> (nicht «un'amico»).</p>`},
+{t:"Adjektive: Angleichung und Stellung",h:`<table><tr><td>-o / -a / -i / -e</td><td>un ragazz<b>o</b> alt<b>o</b>, una ragazz<b>a</b> alt<b>a</b>, ragazz<b>i</b> alt<b>i</b>, ragazz<b>e</b> alt<b>e</b></td></tr><tr><td>-e / -i</td><td>un uomo gentil<b>e</b>, donne gentil<b>i</b></td></tr></table>
+<p>Das Adjektiv steht meist <b>nach</b> dem Nomen: una macchina <b>rossa</b>. Einige kurze stehen oft davor und ändern dann leicht die Bedeutung: un <b>grande</b> uomo (ein großartiger Mann) / un uomo <b>grande</b> (ein großer Mann).</p>
+<p><b>bello</b> und <b>buono</b> verhalten sich vor dem Nomen wie Artikel: un <b>bel</b> giorno, un <b>bell'</b>albero, un <b>buon</b> caffè.</p>`},
+{t:"Verneinung",h:`<p><b>non</b> steht immer direkt vor dem Verb (und vor Objektpronomen):</p>
+<table><tr><td><b>Non</b> parlo inglese.</td><td>Ich spreche kein Englisch.</td></tr><tr><td><b>Non lo</b> so.</td><td>Ich weiß es nicht.</td></tr></table>
+<p>Doppelte Verneinung ist im Italienischen <b>richtig</b>: <b>Non</b> vedo <b>niente</b>. <b>Non</b> c'è <b>nessuno</b>. <b>Non</b> vado <b>mai</b>. <b>Non</b> ho <b>più</b> soldi.</p>`},
+{t:"Fragewörter",h:`<table><tr><td><b>Chi?</b></td><td>wer?</td></tr><tr><td><b>Che cosa / Cosa?</b></td><td>was?</td></tr><tr><td><b>Dove?</b></td><td>wo? wohin?</td></tr><tr><td><b>Quando?</b></td><td>wann?</td></tr><tr><td><b>Come?</b></td><td>wie?</td></tr><tr><td><b>Perché?</b></td><td>warum? (Antwort: perché = weil)</td></tr><tr><td><b>Quanto / quanta / quanti / quante?</b></td><td>wie viel(e)? (wird angeglichen)</td></tr><tr><td><b>Quale / quali?</b></td><td>welche(r)?</td></tr><tr><td><b>Di dove?</b></td><td>woher?</td></tr></table>
+<p>Ja/Nein-Fragen erkennt man nur an der Satzmelodie: Parli italiano? ↗</p>`},
+{t:"Reflexive Verben",h:`<table><tr><td><b>mi</b> chiamo</td><td><b>ci</b> chiamiamo</td></tr><tr><td><b>ti</b> chiami</td><td><b>vi</b> chiamate</td></tr><tr><td><b>si</b> chiama</td><td><b>si</b> chiamano</td></tr></table>
+<p>Viele Verben sind reflexiv wie im Deutschen (alzarsi, lavarsi, vestirsi), einige nicht: sich freuen = <b>essere contento</b>.</p>
+<p>Im passato prossimo immer mit <b>essere</b>: <b>mi sono</b> alzata.</p>`}
+],
+A2:[
+{t:"piacere",h:`<p>Im Italienischen ist das, was gefällt, das <b>Subjekt</b>:</p>
+<table><tr><td><b>Mi piace</b> la pizza.</td><td>Mir gefällt die Pizza. (Einzahl)</td></tr><tr><td><b>Mi piacciono</b> gli spaghetti.</td><td>Mir schmecken Spaghetti. (Mehrzahl)</td></tr><tr><td><b>Mi piace</b> ballare.</td><td>Ich tanze gern. (Infinitiv = Einzahl)</td></tr><tr><td>A Marco <b>piace</b> il calcio.</td><td>Marco mag Fußball.</td></tr></table>
+<p>Im passato prossimo mit essere: Il film <b>mi è piaciuto</b>. Le vacanze <b>mi sono piaciute</b>.</p>`},
+{t:"Futuro semplice",h:`<table><tr><td>parl<b>erò</b></td><td>parler<b>emo</b></td></tr><tr><td>parler<b>ai</b></td><td>parler<b>ete</b></td></tr><tr><td>parler<b>à</b></td><td>parler<b>anno</b></td></tr></table>
+<p>-are wird zu -er-: parlare → parlerò. Unregelmäßig: essere → <b>sarò</b>, avere → <b>avrò</b>, andare → <b>andrò</b>, venire → <b>verrò</b>, fare → <b>farò</b>, volere → <b>vorrò</b>.</p>
+<p>Auch für Vermutungen: Sarà a casa. (Er wird wohl zu Hause sein.)</p>`},
+{t:"Imperativ",h:`<table><tr><td></td><td>parlare</td><td>prendere</td><td>sentire</td></tr><tr><td>tu</td><td>parl<b>a</b>!</td><td>prend<b>i</b>!</td><td>sent<b>i</b>!</td></tr><tr><td>Lei</td><td>parl<b>i</b>!</td><td>prend<b>a</b>!</td><td>sent<b>a</b>!</td></tr><tr><td>noi</td><td>parliamo!</td><td>prendiamo!</td><td>sentiamo!</td></tr><tr><td>voi</td><td>parlate!</td><td>prendete!</td><td>sentite!</td></tr></table>
+<p>Verneint bei tu: <b>non</b> + Infinitiv: <b>Non parlare!</b> Kurzformen: va', fa', da', di', sta'.</p>`},
+{t:"Possessivpronomen mit und ohne Artikel",h:`<p>Possessiva stehen normalerweise <b>mit Artikel</b>: <b>la mia</b> casa, <b>il tuo</b> lavoro.</p>
+<p>Ohne Artikel bei <b>Familienmitgliedern in der Einzahl</b>: <b>mia</b> madre, <b>tuo</b> fratello. Aber: <b>i miei</b> fratelli, <b>la mia</b> mamma (Koseform), <b>il loro</b> padre (loro immer mit Artikel).</p>
+<p>Das Possessiv richtet sich nach dem <b>Besitz</b>, nicht nach dem Besitzer: Marco e <b>la sua</b> ragazza / Anna e <b>il suo</b> ragazzo.</p>`},
+{t:"Präpositionen: a, in, da",h:`<table><tr><td><b>a</b></td><td>Städte: a Roma, a Vienna; abitare a, andare a casa</td></tr><tr><td><b>in</b></td><td>Länder, Regionen, Verkehrsmittel: in Italia, in Toscana, in treno, in macchina</td></tr><tr><td><b>da</b></td><td>bei / zu Personen: vado <b>dal</b> medico, ceno <b>da</b> Giulia; seit: <b>da</b> tre anni; von … her: vengo <b>da</b> Vienna</td></tr><tr><td><b>di</b></td><td>Herkunft mit essere: sono <b>di</b> Vienna</td></tr></table>`}
+],
+B1:[
+{t:"Doppelte Pronomen (glielo, me lo …)",h:`<p>Indirektes Pronomen + direktes: mi/ti/ci/vi werden zu <b>me/te/ce/ve</b>, gli/le zu <b>glie-</b>:</p>
+<table><tr><td>me lo, me la, me li, me ne</td><td>Me lo dai? (Gibst du es mir?)</td></tr><tr><td>te lo, ce lo, ve lo</td><td>Te la porto domani.</td></tr><tr><td><b>glielo</b>, <b>gliela</b>, <b>glieli</b>, <b>gliene</b></td><td>Glielo dico io. (ihm / ihr / Ihnen)</td></tr></table>
+<p>Im passato prossimo gleicht sich das Partizip an: Le chiavi? <b>Te le</b> ho dat<b>e</b>.</p>`},
+{t:"Gerundio",h:`<table><tr><td>parl<b>ando</b></td><td>prend<b>endo</b></td><td>dorm<b>endo</b></td></tr></table>
+<p>Unregelmäßig: fare → <b>facendo</b>, dire → <b>dicendo</b>, bere → <b>bevendo</b>.</p>
+<p>Gebrauch: <b>stare</b> + gerundio (gerade tun); als Nebensatz: <b>Studiando</b> ogni giorno, imparerai presto. (Wenn du jeden Tag lernst …)</p>
+<p>Das Subjekt muss dasselbe sein wie im Hauptsatz.</p>`},
+{t:"Congiuntivo imperfetto",h:`<table><tr><td></td><td>parlare</td><td>prendere</td><td>dormire</td></tr><tr><td>che io / tu</td><td>parl<b>assi</b></td><td>prend<b>essi</b></td><td>dorm<b>issi</b></td></tr><tr><td>che lui/lei</td><td>parl<b>asse</b></td><td>prend<b>esse</b></td><td>dorm<b>isse</b></td></tr><tr><td>che noi</td><td>parl<b>assimo</b></td><td>prend<b>essimo</b></td><td>dorm<b>issimo</b></td></tr><tr><td>che voi</td><td>parl<b>aste</b></td><td>prend<b>este</b></td><td>dorm<b>iste</b></td></tr><tr><td>che loro</td><td>parl<b>assero</b></td><td>prend<b>essero</b></td><td>dorm<b>issero</b></td></tr></table>
+<p>Unregelmäßig: essere → <b>fossi</b>, dare → <b>dessi</b>, stare → <b>stessi</b>, fare → <b>facessi</b>, dire → <b>dicessi</b>.</p>
+<p>Gebrauch: nach Hauptsatz in der Vergangenheit (Pensavo che <b>fosse</b> …), nach <b>se</b> in irrealen Bedingungen, nach <b>vorrei che</b>, <b>magari</b>.</p>`},
+{t:"Relativpronomen il quale und chi",h:`<table><tr><td><b>il quale, la quale, i quali, le quali</b></td><td>formell statt che/cui, eindeutig im Geschlecht: la sorella di Marco, <b>la quale</b> vive a Roma</td></tr><tr><td><b>chi</b></td><td>= derjenige, der: <b>Chi</b> cerca trova. (Wer sucht, der findet.)</td></tr><tr><td><b>ciò che / quello che</b></td><td>das, was: Fai <b>quello che</b> vuoi.</td></tr><tr><td><b>il cui</b></td><td>dessen / deren: l'amica <b>il cui</b> figlio …</td></tr></table>`}
+],
+B2:[
+{t:"Si impersonale und si passivante",h:`<table><tr><td>si + Verb 3. Person Einzahl</td><td>man: <b>Si mangia</b> bene qui.</td></tr><tr><td>si + Verb, angeglichen an das Objekt</td><td><b>Si vendono</b> case. (Häuser werden verkauft.)</td></tr><tr><td>reflexive Verben</td><td><b>Ci si</b> alza presto. (man steht früh auf)</td></tr><tr><td>mit Adjektiv: Plural!</td><td>Quando <b>si è</b> stanch<b>i</b>, … (wenn man müde ist)</td></tr><tr><td>passato prossimo: immer essere</td><td><b>Si è</b> parlato molto.</td></tr></table>`},
+{t:"Congiuntivo trapassato und passato",h:`<table><tr><td>congiuntivo passato</td><td>abbia / sia + Partizip: Credo che <b>abbia</b> già <b>mangiato</b>.</td></tr><tr><td>congiuntivo trapassato</td><td>avessi / fossi + Partizip: Pensavo che <b>fosse</b> già <b>partita</b>. Se <b>avessi saputo</b>, …</td></tr></table>`},
+{t:"Gebrauch von essere oder avere im passato prossimo",h:`<table><tr><td><b>essere</b></td><td>Bewegung mit Ziel (andare, venire, arrivare, partire), Zustandsänderung (nascere, morire, diventare), stare, restare, piacere, reflexive Verben, Verben wie succedere, costare</td></tr><tr><td><b>avere</b></td><td>alle Verben mit direktem Objekt und die meisten anderen</td></tr><tr><td>beides</td><td>Ho finito il lavoro / Il film <b>è</b> finito; <b>ho</b> cominciato / La lezione <b>è</b> cominciata; Wetterverben: è / ha piovuto</td></tr></table>
+<p>Mit essere gleicht sich das Partizip an: Giulia è arrivat<b>a</b>.</p>`},
+{t:"Präpositionen mit Infinitiv nach Adjektiven und Nomen",h:`<table><tr><td>Adjektiv + <b>da</b> + Infinitiv</td><td>passiv / Zweck: un libro <b>da leggere</b>, una casa <b>da affittare</b>, facile <b>da capire</b></td></tr><tr><td>Adjektiv + <b>di</b> + Infinitiv</td><td>contento <b>di</b> vederti, stanco <b>di</b> aspettare</td></tr><tr><td>Nomen + <b>di</b> + Infinitiv</td><td>la voglia <b>di</b> partire, il tempo <b>di</b> mangiare</td></tr></table>`}
+],
+C1:[
+{t:"Consecutio temporum (Zeitenfolge) vollständig",h:`<table><tr><td>Hauptsatz Gegenwart / Zukunft</td><td>vorher: congiuntivo passato · gleichzeitig: congiuntivo presente · nachher: futuro</td></tr><tr><td>Hauptsatz Vergangenheit</td><td>vorher: congiuntivo trapassato · gleichzeitig: congiuntivo imperfetto · nachher: condizionale passato</td></tr></table>
+<p>Pensavo che <b>fosse partito</b> / che <b>partisse</b> / che <b>sarebbe partito</b> il giorno dopo.</p>`},
+{t:"Der Infinitiv als Nomen und der Infinito passato",h:`<table><tr><td>Infinitiv als Nomen</td><td><b>Il mangiare</b> sano è importante. <b>Viaggiare</b> apre la mente.</td></tr><tr><td>Infinito passato (aver / esser + Partizip)</td><td>Dopo <b>aver mangiato</b>, … / Dopo <b>essere arrivata</b>, … / Mi scuso per <b>essere arrivata</b> tardi.</td></tr></table>`},
+{t:"Hervorhebung: Spaltsätze und Dislokation",h:`<table><tr><td>Spaltsatz</td><td><b>È</b> Marco <b>che</b> ha chiamato. <b>È</b> per questo <b>che</b> sono venuta.</td></tr><tr><td>Dislokation nach links</td><td><b>Il caffè lo</b> prendo amaro. (Den Kaffee nehme ich bitter.)</td></tr><tr><td>Dislokation nach rechts</td><td><b>L'</b>hai visto, <b>il film</b>?</td></tr></table>
+<p>Typisch für gesprochenes Italienisch; das Pronomen wiederholt das hervorgehobene Objekt.</p>`}
+],
+C2:[
+{t:"Passato remoto vollständig",h:`<p>Wichtige unregelmäßige Formen (1. und 3. Person Einzahl, 3. Plural):</p>
+<table><tr><td>avere: ebbi, ebbe, ebbero</td><td>fare: feci, fece, fecero</td></tr><tr><td>dire: dissi, disse, dissero</td><td>vedere: vidi, vide, videro</td></tr><tr><td>venire: venni, venne, vennero</td><td>prendere: presi, prese, presero</td></tr><tr><td>scrivere: scrissi, scrisse, scrissero</td><td>nascere: nacqui, nacque, nacquero</td></tr><tr><td>vivere: vissi, visse, vissero</td><td>volere: volli, volle, vollero</td></tr></table>
+<p>Die anderen Personen (tu, noi, voi) sind regelmäßig: avesti, avemmo, aveste.</p>`},
+{t:"Trapassato remoto und stilistische Zeiten",h:`<p><b>Trapassato remoto</b> = passato remoto von avere/essere + Partizip, nur nach <b>dopo che, appena, quando</b> in literarischen Texten:</p>
+<table><tr><td><b>Dopo che ebbe finito</b>, uscì.</td><td>Nachdem er fertig war, ging er hinaus.</td></tr></table>
+<p>Das <b>imperfetto narrativo</b> («Nel 1945 finiva la guerra») ersetzt in Zeitungen das passato remoto für mehr Lebendigkeit.</p>`}
+]};
+
 </script>
 <script>
 {
@@ -824,7 +900,7 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
   if(s.mc){$$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
    $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
   else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
- B.scrollTop=0;bindSay(B);}
+ addIdk(s);B.scrollTop=0;bindSay(B);}
 function answer(ok,sol){SES.answered=true;const I0=document.querySelector("#inp");if(I0)I0.classList.add(ok?"ok":"no");const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
  if(s.item&&!s.nograde)grade(s.item,ok);if(!ok&&!s.noretry&&!s.retried)SES.steps.push(Object.assign({},s,{retried:true,o:null,sh:null,gi:null}));
  foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Richtig!":"Nicht ganz."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"okb":"nob"}" id="nx">Weiter</button>`);$("#nx").onclick=next;$("#nx").focus();}
@@ -845,7 +921,7 @@ $$("[data-tab]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;if(location.hash!==
 if(/^#(learn|plan|rev|phr|verb|find|me)$/.test(location.hash))TAB=location.hash.slice(1);
 function render(){$("#pStreak").textContent=streakNow()+(streakNow()===1?" Tag":" Tage");$("#pXp").textContent=(S.total||0)+" XP";
  $$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
- ({learn:vLearn,plan:vPlan,rev:vRev,phr:vPhr,verb:vVerb,find:vFind,me:vMe})[TAB]();bindSay($("#view"));}
+ ({learn:vLearn,plan:vPlan,rev:vRev,phr:vPhr,verb:vVerb,find:vFind,me:vMe,gram:vGram})[TAB]();bindSay($("#view"));}
 function addBtn(k){const on=!!S.srs[k];return `<button class="ib ${on?"on":""}" data-add="${esc(k)}" aria-label="${on?"Schon im Lernplan":"Zum Lernen hinzufügen"}">${svg(on?"check":"plus")}</button>`;}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-add]");if(!b)return;e.stopPropagation();const k=b.dataset.add;
  if(addToStudy(k)){b.classList.add("on");b.innerHTML=svg("check");toast("Hinzugefügt: du findest es in der Wiederholung");}else toast("Schon im Lernplan");},true);
@@ -853,7 +929,7 @@ function itemRow(it,extra){return `<div class="row"><button class="ib" data-say=
 
 function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched();
  let lv=S.pathLv&&LVS.includes(S.pathLv)?S.pathLv:o.curLv;const us=LV[lv]||[],g=o.plan?o.inPlan[lv]:null;
- let h=`<div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Buongiorno":new Date().getHours()<18?"Buon pomeriggio":"Buonasera"}!</div><div class="mh2">${streakNow()?streakNow()+(streakNow()===1?" Tag":" Tage")+" in Folge · weiter so":"Starte heute deine Serie"}</div></div><svg viewBox="0 0 30 20" class="mhflag" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg></div>
+ let h=`<button class="card gcta" id="gCta"><span class="gicon">📘</span><span><b>Grammatik</b><span class="mute small" style="display:block">Alle Regeln von A1 bis C2</span></span><span class="gchev">›</span></button><div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Buongiorno":new Date().getHours()<18?"Buon pomeriggio":"Buonasera"}!</div><div class="mh2">${streakNow()?streakNow()+(streakNow()===1?" Tag":" Tage")+" in Folge · weiter so":"Starte heute deine Serie"}</div></div><svg viewBox="0 0 30 20" class="mhflag" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg></div>
  <div class="card hero">${ring(x/S.goal,Math.min(x,999))}<div style="flex:1"><h2 style="margin:0 0 4px;font-size:19px">${x>=S.goal?"Tagesziel erreicht!":"Tagesziel: "+S.goal+" XP"}</h2><div class="mute small">${x>=S.goal?"Super. Eine Wiederholung mehr schadet nie.":"Dir fehlen "+(S.goal-x)+" XP: etwa "+Math.max(1,Math.ceil((S.goal-x)/10))+" Übungen."}</div></div></div>
  <div class="grid3"><button class="btn sec" id="goQ">2 Minuten</button><button class="btn sec" id="goR">Wiederh.${due?" · "+due:""}</button><button class="btn" id="goN">Weiter</button></div>
  ${nu?`<div class="mute small" style="margin:8px 4px 0">Nächste Einheit: <b>${esc(nu.lv)} · ${esc(nu.title)}</b></div>`:""}`;
@@ -867,7 +943,7 @@ function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched()
   h+=`<div class="card unit ${now?"now":""}"><div class="head">${ring(p,Math.round(p*100)+"%")}<div style="flex:1"><div>${now?'<span class="badge">Diese Woche</span> ':late?'<span class="badge">Nachholen</span> ':""}<span class="mute tiny">${w?`Woche ${w} · ${weekRange(o.P,w)}`:`Einheit ${k+1}`}</span></div><h3>${esc(u.title)}</h3><div class="mute small">${esc(u.sub)}</div></div></div>
   <div class="lessons">${names.map((n,i)=>{const d=S.done[u.id+":"+i];return `<button class="lesson ${d?"done":""}" data-u="${u.id}" data-l="${i}"><span class="ic">${d?"✓":ic[i]}</span>${n}${d>1?`<span class="tiny">${"★".repeat(Math.min(3,d-1))}</span>`:""}</button>`;}).join("")}</div></div>`;});
  $("#view").innerHTML=h;
- $("#goQ").onclick=startQuick;$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
+ $("#goQ").onclick=startQuick;{const g=$("#gCta");if(g)g.onclick=openGram;}$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
  $("#lvSel").onchange=e=>{S.pathLv=e.target.value===o.curLv?null:e.target.value;save();render();};
  const bk=$("#lvBack");if(bk)bk.onclick=()=>{S.pathLv=null;save();render();};$("#lvPlan").onclick=()=>{TAB="plan";render();window.scrollTo(0,0);};
  $$(".lesson").forEach(b=>b.onclick=()=>openLesson(UBY[b.dataset.u],+b.dataset.l));}
@@ -984,6 +1060,37 @@ function vMe(){const L=learned(),m=L.filter(mastered).length,days=Object.keys(S.
 
 if(zcheck())save();
 render();
+
+/* ================= «Non lo so» e Grammatica ================= */
+const GL={"idk": "Weiß ich nicht", "sol": "Die richtigen Paare:", "next": "Weiter", "title": "Grammatik", "intro": "Alle Regeln von A1 bis C2: {n} Themen, einfach erklärt. Tippe auf ein Thema, um es zu öffnen.", "ph": "Regel suchen (z. B. congiuntivo)", "all": "Alle", "lesson": "Lektion:", "none": "Keine Regel gefunden.", "cta": "Alle Regeln von A1 bis C2"};
+function addIdk(s){if(!s||s.t==="intro"||s.t==="dialogue"||SES.answered)return;const F=$("#sesFoot");if(!F||$("#idk"))return;
+ F.insertAdjacentHTML("beforeend",`<button class="btn ghost idk" id="idk">${GL.idk}</button>`);$("#idk").onclick=()=>idk(s);}
+function idk(s){if(SES.answered)return;const I=$("#inp");if(I)I.disabled=true;
+ const mark=v=>$$("[data-o]").forEach((b,i)=>{if(s.o&&s.o[i]===v)b.classList.add("ok");});
+ if(s.t==="mc_it"||s.t==="mc_en"||s.t==="listen"){const f=s.t==="mc_it"?"it":"en";mark(s.item[f]);answer(false,s.item.en+" = "+s.item.it);if(s.t!=="mc_it")speak(s.item.en);}
+ else if(s.t==="type"||s.t==="arrange"){answer(false,s.item.en+(s.t==="type"?"":" = "+s.item.it));speak(s.item.en);}
+ else if(s.t==="gap"){mark(s.ans);answer(false,s.item.en);speak(s.item.en);}
+ else if(s.t==="verb"){const v=s.v;mark(v[s.f]);answer(false,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);}
+ else if(s.t==="match"){SES.answered=true;SES.tot++;s.items.forEach(it=>grade(it,false));$$("[data-ml],[data-mr]").forEach(b=>{b.disabled=true;});
+  foot(`<div class="fb no">${GL.sol}<div style="font-weight:500;margin-top:4px">${s.items.map(it=>esc(it.en)+" = "+esc(it.it)).join("<br>")}</div></div><button class="btn nob" id="nx">${GL.next}</button>`);$("#nx").onclick=next;}
+ else answer(false,"");}
+let GLV="all",GQ="",GOPEN={};
+function gramList(){const out=[];LVS.forEach(lv=>{(LV[lv]||[]).forEach(u=>{if(u.review||!u.tip||(typeof GRAM_SKIP!=="undefined"&&GRAM_SKIP.includes(u.id)))return;
+  out.push({lv,t:u.tip.title,h:u.tip.html.replace(/<div class="ca">[\s\S]*?<\/div>/g,""),u});});
+  ((typeof GRAM_X!=="undefined"&&GRAM_X[lv])||[]).forEach(x=>out.push({lv,t:x.t,h:x.h}));});return out;}
+function vGram(){const all=gramList(),q=fold(GQ.trim());
+ const list=all.filter(g=>(GLV==="all"||g.lv===GLV)&&(!q||fold(g.t+" "+g.h.replace(/<[^>]+>/g," ")).includes(q)));
+ const lvs=["all"].concat(LVS);
+ $("#view").innerHTML=`<h2>${GL.title}</h2><div class="mute small" style="margin:-4px 4px 12px">${GL.intro.replace("{n}",all.length)}</div>
+  <input type="search" id="gq" placeholder="${GL.ph}" value="${esc(GQ)}">
+  <div class="chips" style="margin:10px 0 6px">${lvs.map(l=>`<button class="chip ${GLV===l?"on":""}" data-glv="${l}">${l==="all"?GL.all:l}</button>`).join("")}</div>
+  ${list.length?LVS.filter(lv=>list.some(g=>g.lv===lv)).map(lv=>`<h2 style="margin-top:18px">${lv} <span class="mute small" style="font-weight:600">· ${esc(LVN[lv]||"")}</span></h2>`+list.filter(g=>g.lv===lv).map(g=>{const k=g.lv+"|"+g.t,op=GOPEN[k]||!!q;
+   return `<div class="card gcard"><button class="gsum" data-gk="${esc(k)}" aria-expanded="${op}"><span><b>${esc(g.t)}</b>${g.u?`<span class="mute tiny" style="display:block">${GL.lesson} ${esc(g.u.title)}</span>`:""}</span><span class="gchev">${op?"−":"+"}</span></button>${op?`<div class="gbody tipbody">${g.h}</div>`:""}</div>`;}).join("")).join(""):`<div class="empty">${GL.none}</div>`}`;
+ const gq=$("#gq");gq.oninput=()=>{GQ=gq.value;const pos=gq.selectionStart;vGram();const n=$("#gq");n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};
+ $$("[data-glv]").forEach(b=>b.onclick=()=>{GLV=b.dataset.glv;vGram();});
+ $$("[data-gk]").forEach(b=>b.onclick=()=>{GOPEN[b.dataset.gk]=!GOPEN[b.dataset.gk];vGram();});}
+function openGram(){TAB="gram";if(location.hash!=="#gram")history.replaceState(null,"","#gram");render();try{window.scrollTo(0,0);}catch(e){}}
+{const gb=document.getElementById("gBtn");if(gb)gb.onclick=openGram;}
 window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
 }
 

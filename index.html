@@ -60,7 +60,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .row .t{flex:1;cursor:pointer}.row b{display:block}
 .empty{text-align:center;color:var(--mute);padding:24px 10px}
 </style>
-<div class="top"><div class="in"><svg class="flagsvg" viewBox="0 0 40 20" aria-hidden="true"><rect width="40" height="20" fill="#fff"/><rect width="10" height="20" fill="#d52b1e"/><rect x="30" width="10" height="20" fill="#d52b1e"/><path transform="translate(14.1 2.2) scale(.49)" fill="#d52b1e" d="M12 2l1.6 3.6 2.4-1-.6 4 3-2.2.4 2.8 2.7.3-2.2 3 1.2.9-4.9 1.6.4 1.5-3.6-.5V21h-1v-4.9l-3.6.5.4-1.5L3.5 13.5l1.2-.9-2.2-3 2.7-.3.4-2.8 3 2.2-.6-4 2.4 1z"/></svg><h1>Maple English</h1><span class="pill" id="pStreak">0 giorni</span><span class="pill" id="pXp">0 XP</span></div></div>
+<div class="top"><div class="in"><svg class="flagsvg" viewBox="0 0 40 20" aria-hidden="true"><rect width="40" height="20" fill="#fff"/><rect width="10" height="20" fill="#d52b1e"/><rect x="30" width="10" height="20" fill="#d52b1e"/><path transform="translate(14.1 2.2) scale(.49)" fill="#d52b1e" d="M12 2l1.6 3.6 2.4-1-.6 4 3-2.2.4 2.8 2.7.3-2.2 3 1.2.9-4.9 1.6.4 1.5-3.6-.5V21h-1v-4.9l-3.6.5.4-1.5L3.5 13.5l1.2-.9-2.2-3 2.7-.3.4-2.8 3 2.2-.6-4 2.4 1z"/></svg><h1>Maple English</h1><button class="gbtn" id="gBtn" aria-label="Grammatica"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button><span class="pill" id="pStreak">0 giorni</span><span class="pill" id="pXp">0 XP</span></div></div>
 <div class="flagbar" aria-hidden="true"><i></i><b></b><i></i></div>
 <style>
 .flagbar{display:flex;height:7px}.flagbar i{flex:1;background:var(--flag)}.flagbar b{flex:2;background:#fff}
@@ -109,6 +109,12 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .dl .who{font-size:12px;font-weight:700;color:var(--mute)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none;align-items:flex-end;justify-content:center}.modal.on{display:flex}
 .sheet{background:var(--card);width:100%;max-width:680px;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.gbtn{border:0;background:rgba(255,255,255,.18);color:inherit;width:34px;height:34px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.btn.idk{margin-top:8px}
+.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}@media(max-width:420px){#pXp{display:none}}
+.gcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.gcta .gicon{font-size:26px}.gcta>span:nth-child(2){flex:1}
+.gcard{padding:0;overflow:hidden}.gsum{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.gsum>span:first-child{flex:1}
+.gchev{font-size:22px;font-weight:700;color:var(--red);width:22px;text-align:center}.gbody{padding:0 16px 14px;border-top:1px solid var(--line)}.gbody table{width:100%;border-collapse:collapse;margin:10px 0}.gbody td{border-bottom:1px solid var(--line);padding:6px 6px;vertical-align:top;font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;display:none;max-width:90vw;text-align:center}
 </style>
 <div class="ses" id="ses" role="dialog" aria-modal="true"><div class="hd"><button class="ib" id="sesX" aria-label="Chiudi esercizio"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="sesBar" style="width:0"></i></div><span class="small mute" id="sesN"></span></div><div class="bd" id="sesBody"></div><div class="ft"><div class="in" id="sesFoot"></div></div></div>
@@ -516,6 +522,81 @@ const RES=[
 {t:"Government of Canada – Immigration",lv:"Lavoro",d:"Permessi di lavoro, residenza e servizi per nuovi arrivati (IRCC).",l:[["Apri","https://www.canada.ca/en/services/immigration-citizenship.html"]]}
 ];
 
+/* Maple English – regole di grammatica in più (oltre a quelle delle lezioni) */
+const GRAM_SKIP=["b2u2","b2u8","c1u6","c2u1","c2u3"];
+const GRAM_X={
+A1:[
+{t:"Pronomi personali soggetto e oggetto",h:`<table><tr><td><b>soggetto</b></td><td><b>oggetto</b></td><td></td></tr><tr><td>I</td><td>me</td><td>io / mi, me</td></tr><tr><td>you</td><td>you</td><td>tu / ti, te</td></tr><tr><td>he / she / it</td><td>him / her / it</td><td>lui, lei / lo, la, gli, le</td></tr><tr><td>we</td><td>us</td><td>noi / ci</td></tr><tr><td>they</td><td>them</td><td>loro / li, le</td></tr></table>
+<p>In inglese il soggetto <b>non si può mai omettere</b>: «Is cold» ✗ → «<b>It</b> is cold» ✓. Il pronome oggetto va <b>dopo</b> il verbo: I love <b>her</b> (la amo).</p>`},
+{t:"Il plurale dei nomi",h:`<table><tr><td>regola generale</td><td>+ <b>s</b>: doctor → doctors</td></tr><tr><td>-s, -sh, -ch, -x</td><td>+ <b>es</b>: bus → buses, watch → watches</td></tr><tr><td>consonante + y</td><td>→ <b>ies</b>: baby → babies (ma day → days)</td></tr><tr><td>-f / -fe</td><td>→ <b>ves</b>: knife → knives</td></tr><tr><td>irregolari</td><td>man → <b>men</b>, woman → <b>women</b>, child → <b>children</b>, person → <b>people</b>, foot → <b>feet</b>, tooth → <b>teeth</b></td></tr></table>
+<p>Gli aggettivi <b>non</b> prendono mai la -s: two <b>big</b> rooms (non «bigs»).</p>`},
+{t:"Le parole per le domande",h:`<table><tr><td><b>What</b></td><td>che cosa / quale</td></tr><tr><td><b>Who</b></td><td>chi</td></tr><tr><td><b>Where</b></td><td>dove</td></tr><tr><td><b>When</b></td><td>quando</td></tr><tr><td><b>Why</b></td><td>perché (risposta: because)</td></tr><tr><td><b>How</b></td><td>come</td></tr><tr><td><b>How much / How many</b></td><td>quanto (non numerabile) / quanti (numerabile)</td></tr><tr><td><b>Which</b></td><td>quale (tra pochi)</td></tr><tr><td><b>Whose</b></td><td>di chi</td></tr></table>
+<p>Ordine: parola interrogativa + ausiliare + soggetto + verbo: <b>Where do you</b> work? <b>What is</b> your name?</p>`},
+{t:"Il genitivo sassone ('s)",h:`<p>Per dire di chi è una cosa si usa <b>'s</b> dopo il possessore:</p>
+<table><tr><td>Anna<b>'s</b> car</td><td>la macchina di Anna</td></tr><tr><td>my brother<b>'s</b> house</td><td>la casa di mio fratello</td></tr><tr><td>the doctors<b>'</b> room</td><td>la stanza dei medici (plurale in -s: solo apostrofo)</td></tr><tr><td>the children<b>'s</b> toys</td><td>i giochi dei bambini</td></tr></table>
+<p>Per le cose si preferisce <b>of</b>: the end <b>of</b> the film.</p>`},
+{t:"Preposizioni di tempo: in, on, at",h:`<table><tr><td><b>at</b></td><td>ore e momenti precisi: at 8 o'clock, at night, at the weekend</td></tr><tr><td><b>on</b></td><td>giorni e date: on Monday, on 3rd May, on Christmas Day</td></tr><tr><td><b>in</b></td><td>mesi, anni, stagioni, parti del giorno: in July, in 2025, in winter, in the morning</td></tr></table>
+<p>Senza preposizione: <b>today, tomorrow, yesterday, next week, last year, every day</b> (non «in next week»).</p>`},
+{t:"Avverbi di frequenza",h:`<p>always (100%) – usually – often – sometimes – rarely – never (0%)</p>
+<table><tr><td>prima del verbo principale</td><td>I <b>often</b> work at night.</td></tr><tr><td>dopo il verbo <b>to be</b></td><td>She is <b>always</b> late.</td></tr></table>
+<p>Domanda: <b>How often</b> do you go? – Once a week / twice a month / every day.</p>`}
+],
+A2:[
+{t:"Nomi numerabili e non numerabili",h:`<table><tr><td>numerabili</td><td>a pill, two pills, many pills, a few pills</td></tr><tr><td>non numerabili</td><td>water, money, information, advice, news, furniture: <b>much</b> water, <b>a little</b> money</td></tr></table>
+<p>Attenzione: <b>information, advice, news</b> sono singolari e non hanno plurale: «some advice» (dei consigli), «a piece of advice» (un consiglio).</p>
+<p><b>A lot of</b> va bene con entrambi. <b>Some</b> nelle affermazioni, <b>any</b> nelle domande e nelle negazioni.</p>`},
+{t:"Il superlativo",h:`<table><tr><td>parole brevi</td><td>the + aggettivo + <b>-est</b>: the cheap<b>est</b>, the big<b>gest</b></td></tr><tr><td>parole lunghe</td><td>the <b>most</b> + aggettivo: the most expensive</td></tr><tr><td>irregolari</td><td>good → <b>the best</b>, bad → <b>the worst</b>, far → <b>the furthest</b></td></tr></table>
+<p>Con il superlativo si usa <b>in</b> per luoghi e gruppi: the tallest building <b>in</b> Toronto (non «of»).</p>`},
+{t:"Avverbi di modo (-ly)",h:`<p>L'avverbio dice <b>come</b> si fa qualcosa: aggettivo + <b>-ly</b>.</p>
+<table><tr><td>slow → slow<b>ly</b></td><td>careful → careful<b>ly</b></td><td>easy → eas<b>ily</b></td></tr><tr><td>good → <b>well</b></td><td>fast → <b>fast</b></td><td>hard → <b>hard</b> (hardly = a malapena!)</td></tr></table>
+<p>She is a <b>careful</b> driver (aggettivo) / She drives <b>carefully</b> (avverbio).</p>`},
+{t:"Il futuro: will, going to, present continuous",h:`<table><tr><td><b>will</b></td><td>decisione presa adesso, promessa, previsione: I'll call you. It will rain.</td></tr><tr><td><b>going to</b></td><td>intenzione già decisa, previsione con prove: I'm going to study medicine. Look, it's going to rain!</td></tr><tr><td><b>present continuous</b></td><td>appuntamento fissato: I'm meeting Dr. Lee at 3.</td></tr><tr><td><b>present simple</b></td><td>orari e programmi: The train leaves at 9.</td></tr></table>`},
+{t:"Present perfect o past simple?",h:`<table><tr><td><b>past simple</b></td><td>momento finito e preciso: I <b>saw</b> him <b>yesterday</b> / <b>in 2020</b> / <b>two days ago</b>.</td></tr><tr><td><b>present perfect</b></td><td>tempo non precisato o non concluso: I <b>have seen</b> this film. I've worked here <b>since</b> May.</td></tr></table>
+<p>Parole tipiche del present perfect: <b>ever, never, already, yet, just, so far</b>. Con <b>ago, yesterday, last…</b> sempre past simple.</p>`},
+{t:"Il gerundio come soggetto e dopo le preposizioni",h:`<p>Dopo una <b>preposizione</b> il verbo va sempre in <b>-ing</b>:</p>
+<table><tr><td>I'm good <b>at</b> cook<b>ing</b>.</td><td>Sono bravo a cucinare.</td></tr><tr><td>Thanks <b>for</b> help<b>ing</b>.</td><td>Grazie per l'aiuto.</td></tr><tr><td><b>Before</b> leav<b>ing</b>, …</td><td>Prima di partire, …</td></tr></table>
+<p>Come soggetto: <b>Smoking</b> is bad for you. (Fumare fa male.)</p>`}
+],
+B1:[
+{t:"Il primo condizionale (if + presente)",h:`<p>Situazioni <b>reali o probabili</b> nel futuro:</p>
+<table><tr><td><b>If</b> + present simple, <b>will</b> + verbo</td><td>If it rains, I'll stay at home.</td></tr><tr><td>Unless = if not</td><td><b>Unless</b> you hurry, you'll miss the bus.</td></tr></table>
+<p>Mai «will» dopo <b>if, when, as soon as, before, after</b>: «When I <b>will arrive</b>» ✗ → «When I <b>arrive</b>, I'll call you» ✓.</p>`},
+{t:"Past perfect",h:`<p>= <b>had</b> + participio passato. Un'azione <b>prima</b> di un'altra nel passato.</p>
+<table><tr><td>When I arrived, the train <b>had left</b>.</td><td>Quando sono arrivato, il treno era partito.</td></tr><tr><td>I realised I <b>had forgotten</b> my keys.</td><td>Mi sono accorto di aver dimenticato le chiavi.</td></tr></table>`},
+{t:"Present perfect continuous",h:`<p>= <b>have/has been</b> + verbo in <b>-ing</b>. Un'azione iniziata nel passato che <b>continua</b> o si è appena fermata, con l'accento sulla durata.</p>
+<table><tr><td>I<b>'ve been waiting</b> for an hour.</td><td>Aspetto da un'ora.</td></tr><tr><td>She's tired: she<b>'s been working</b> all night.</td><td>È stanca: ha lavorato tutta la notte.</td></tr></table>
+<p>Con i verbi di stato (know, like, have = possedere) si usa il present perfect semplice: I've <b>known</b> him for years.</p>`},
+{t:"Pronomi riflessivi e each other",h:`<table><tr><td>myself, yourself, himself, herself, itself, ourselves, yourselves, themselves</td></tr></table>
+<p>Si usano quando soggetto e oggetto sono la stessa persona: I cut <b>myself</b>. Enjoy <b>yourself</b>!</p>
+<p>Molti verbi riflessivi in italiano <b>non</b> lo sono in inglese: alzarsi = get up, lavarsi = wash, sentirsi = feel.</p>
+<p><b>each other</b> = a vicenda: They love <b>each other</b>. (Si amano.)</p>`},
+{t:"so, such, too, enough",h:`<table><tr><td><b>so</b> + aggettivo</td><td>It's <b>so</b> cold!</td></tr><tr><td><b>such</b> (a) + aggettivo + nome</td><td>It's <b>such a</b> cold day!</td></tr><tr><td><b>too</b> + aggettivo (troppo, negativo)</td><td>It's <b>too</b> expensive.</td></tr><tr><td>aggettivo + <b>enough</b></td><td>He isn't old <b>enough</b>.</td></tr><tr><td><b>enough</b> + nome</td><td>We don't have <b>enough</b> time.</td></tr></table>`}
+],
+B2:[
+{t:"Condizionali misti",h:`<p>Mescolano passato e presente:</p>
+<table><tr><td>condizione passata → risultato presente</td><td>If I <b>had studied</b> medicine, I <b>would be</b> a doctor now.</td></tr><tr><td>condizione presente → risultato passato</td><td>If I <b>were</b> braver, I <b>would have asked</b> her out.</td></tr></table>`},
+{t:"Futuro continuo e futuro anteriore",h:`<table><tr><td><b>will be + -ing</b></td><td>azione in corso a un momento futuro: This time tomorrow I<b>'ll be flying</b> to Calgary.</td></tr><tr><td><b>will have + participio</b></td><td>azione conclusa prima di un momento futuro: By June I<b>'ll have finished</b> my residency.</td></tr></table>
+<p>Parole tipiche: <b>by</b> (entro), <b>by the time</b>, <b>this time next week</b>.</p>`},
+{t:"Gli articoli: quando non si usa «the»",h:`<table><tr><td>concetti in generale</td><td><b>Life</b> is short. I love <b>music</b>. <b>Doctors</b> work hard.</td></tr><tr><td>pasti, sport, lingue</td><td>have <b>breakfast</b>, play <b>hockey</b>, speak <b>French</b></td></tr><tr><td>istituzioni nella loro funzione</td><td>go to <b>hospital</b> (come paziente, inglese britannico), go to <b>school</b>, go to <b>bed</b>, be in <b>prison</b></td></tr><tr><td>molti nomi propri</td><td><b>Canada</b>, <b>Lake Ontario</b>, <b>Main Street</b> (ma <b>the</b> USA, <b>the</b> Rockies)</td></tr></table>
+<p>Nell'inglese nordamericano si dice <b>go to the hospital</b>.</p>`},
+{t:"Verbi di percezione e have/get something done",h:`<table><tr><td>see / hear + oggetto + <b>infinito</b></td><td>azione completa: I saw him <b>cross</b> the road.</td></tr><tr><td>see / hear + oggetto + <b>-ing</b></td><td>azione in corso: I heard her <b>crying</b>.</td></tr><tr><td><b>make</b> + oggetto + infinito</td><td>costringere: They made me <b>wait</b>.</td></tr><tr><td><b>let</b> + oggetto + infinito</td><td>permettere: Let me <b>help</b>.</td></tr></table>`},
+{t:"Frasi relative: definenti e non definenti",h:`<table><tr><td>definenti (necessarie)</td><td>The nurse <b>who/that</b> helped me is Anna. – niente virgole, si può usare that, si può omettere il pronome oggetto: the book (that) I read</td></tr><tr><td>non definenti (informazione in più)</td><td>Dr. Lee<b>, who</b> works in ICU<b>,</b> is from Halifax. – con virgole, mai that, mai omesso</td></tr></table>`}
+],
+C1:[
+{t:"Frasi participiali",h:`<p>Al posto di una frase secondaria, per uno stile più compatto:</p>
+<table><tr><td><b>Feeling</b> tired, I went to bed.</td><td>= Because I felt tired …</td></tr><tr><td><b>Having finished</b> the shift, she went home.</td><td>= After she had finished …</td></tr><tr><td><b>Written</b> in 1867, the act …</td><td>= Which was written …</td></tr></table>
+<p>Il soggetto deve essere lo stesso della frase principale: «Walking home, the rain started» ✗.</p>`},
+{t:"Il congiuntivo formale",h:`<p>Dopo <b>suggest, recommend, insist, demand, it is essential/vital that</b> si usa il verbo alla forma base, uguale per tutte le persone:</p>
+<table><tr><td>We recommend that he <b>stop</b> smoking.</td></tr><tr><td>It is essential that the patient <b>be</b> fasting.</td></tr></table>
+<p>Più informale: … that he <b>should stop</b> …</p>`},
+{t:"Ellissi e sostituzione",h:`<table><tr><td><b>so / not</b></td><td>I think <b>so</b>. I hope <b>not</b>.</td></tr><tr><td>ausiliare da solo</td><td>She can swim and so <b>can</b> I. – "Have you finished?" "Yes, I <b>have</b>."</td></tr><tr><td><b>one / ones</b></td><td>I'd like the blue <b>one</b>.</td></tr><tr><td><b>do so</b></td><td>If you wish to apply, please <b>do so</b> by Friday.</td></tr></table>`}
+],
+C2:[
+{t:"Inversione dopo espressioni negative",h:`<p>Molto formale, per dare enfasi:</p>
+<table><tr><td><b>Never have I</b> seen such a case.</td></tr><tr><td><b>Not only did</b> he miss the meeting, but he also …</td></tr><tr><td><b>Only after</b> the scan <b>did we</b> understand.</td></tr><tr><td><b>No sooner had</b> I arrived <b>than</b> the phone rang.</td></tr><tr><td><b>Little did</b> she know …</td></tr></table>`},
+{t:"Sfumature dei modali",h:`<table><tr><td>must / have to</td><td>obbligo interno / esterno</td></tr><tr><td>needn't have done / didn't need to</td><td>l'hai fatto ma non serviva / non serviva e (forse) non l'hai fatto</td></tr><tr><td>may / might / could</td><td>possibilità decrescente</td></tr><tr><td>would rather / had better</td><td>preferenza / consiglio forte con avvertimento</td></tr><tr><td>be bound to / be supposed to</td><td>sicuramente succederà / si dovrebbe (ma spesso non si fa)</td></tr></table>`}
+]};
+
 </script>
 <script>
 {
@@ -725,7 +806,7 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
   if(s.mc){$$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
    $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
   else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
- B.scrollTop=0;bindSay(B);}
+ addIdk(s);B.scrollTop=0;bindSay(B);}
 function answer(ok,sol){SES.answered=true;const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
  if(s.item&&!s.nograde)grade(s.item,ok);if(!ok&&!s.noretry&&!s.retried)SES.steps.push(Object.assign({},s,{retried:true,o:null,sh:null,gi:null}));
  foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Giusto!":"Non proprio."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"pine":""}" id="nx">Continua</button>`);$("#nx").onclick=next;$("#nx").focus();}
@@ -746,7 +827,7 @@ $$("[data-tab]").forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;if(location.hash!==
 if(/^#(learn|plan|rev|phr|verb|find|me)$/.test(location.hash))TAB=location.hash.slice(1);
 function render(){$("#pStreak").textContent=streakNow()+(streakNow()===1?" giorno":" giorni");$("#pXp").textContent=(S.total||0)+" XP";
  $$("[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));
- ({learn:vLearn,plan:vPlan,rev:vRev,phr:vPhr,verb:vVerb,find:vFind,me:vMe})[TAB]();bindSay($("#view"));}
+ ({learn:vLearn,plan:vPlan,rev:vRev,phr:vPhr,verb:vVerb,find:vFind,me:vMe,gram:vGram})[TAB]();bindSay($("#view"));}
 function addBtn(k){const on=!!S.srs[k];return `<button class="ib ${on?"on":""}" data-add="${esc(k)}" aria-label="${on?"Già nello studio":"Aggiungi allo studio"}">${svg(on?"check":"plus")}</button>`;}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-add]");if(!b)return;e.stopPropagation();const k=b.dataset.add;
  if(addToStudy(k)){b.classList.add("on");b.innerHTML=svg("check");toast("Aggiunto allo studio: lo trovi nel ripasso");}else toast("Già nello studio");},true);
@@ -754,7 +835,7 @@ function itemRow(it,extra){return `<div class="row"><button class="ib" data-say=
 
 function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched();
  let lv=S.pathLv&&LVS.includes(S.pathLv)?S.pathLv:o.curLv;const us=LV[lv]||[],g=o.plan?o.inPlan[lv]:null;
- let h=`<div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening"}, eh!</div><div class="mh2">${streakNow()?streakNow()+" giorni di fila · continua così":"Comincia oggi la tua serie"}</div></div><svg viewBox="0 0 40 20" class="mhflag" aria-hidden="true"><rect width="40" height="20" fill="#fff"/><rect width="10" height="20" fill="#d52b1e"/><rect x="30" width="10" height="20" fill="#d52b1e"/><path transform="translate(14.1 2.2) scale(.49)" fill="#d52b1e" d="M12 2l1.6 3.6 2.4-1-.6 4 3-2.2.4 2.8 2.7.3-2.2 3 1.2.9-4.9 1.6.4 1.5-3.6-.5V21h-1v-4.9l-3.6.5.4-1.5L3.5 13.5l1.2-.9-2.2-3 2.7-.3.4-2.8 3 2.2-.6-4 2.4 1z"/></svg></div>
+ let h=`<button class="card gcta" id="gCta"><span class="gicon">📘</span><span><b>Grammatica</b><span class="mute small" style="display:block">Tutte le regole dalla A1 alla C2</span></span><span class="gchev">›</span></button><div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening"}, eh!</div><div class="mh2">${streakNow()?streakNow()+" giorni di fila · continua così":"Comincia oggi la tua serie"}</div></div><svg viewBox="0 0 40 20" class="mhflag" aria-hidden="true"><rect width="40" height="20" fill="#fff"/><rect width="10" height="20" fill="#d52b1e"/><rect x="30" width="10" height="20" fill="#d52b1e"/><path transform="translate(14.1 2.2) scale(.49)" fill="#d52b1e" d="M12 2l1.6 3.6 2.4-1-.6 4 3-2.2.4 2.8 2.7.3-2.2 3 1.2.9-4.9 1.6.4 1.5-3.6-.5V21h-1v-4.9l-3.6.5.4-1.5L3.5 13.5l1.2-.9-2.2-3 2.7-.3.4-2.8 3 2.2-.6-4 2.4 1z"/></svg></div>
  <div class="card hero">${ring(x/S.goal,Math.min(x,999))}<div style="flex:1"><h2 style="margin:0 0 4px;font-size:19px">${x>=S.goal?"Obiettivo di oggi raggiunto!":"Obiettivo di oggi: "+S.goal+" XP"}</h2><div class="mute small">${x>=S.goal?"Ottimo. Un ripasso in più non fa mai male.":"Ti mancano "+(S.goal-x)+" XP: circa "+Math.max(1,Math.ceil((S.goal-x)/10))+" esercizi."}</div></div></div>
  <div class="grid3"><button class="btn sec" id="goQ">2 minuti</button><button class="btn sec" id="goR">Ripasso${due?" · "+due:""}</button><button class="btn" id="goN">Continua</button></div>
  ${nu?`<div class="mute small" style="margin:8px 4px 0">Prossima unità: <b>${esc(nu.lv)} · ${esc(nu.title)}</b></div>`:""}`;
@@ -768,7 +849,7 @@ function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched()
   h+=`<div class="card unit ${now?"now":""}"><div class="head">${ring(p,Math.round(p*100)+"%")}<div style="flex:1"><div>${now?'<span class="badge">Questa settimana</span> ':late?'<span class="badge">Da recuperare</span> ':""}<span class="mute tiny">${w?`Settimana ${w} · ${weekRange(o.P,w)}`:`Unità ${k+1}`}</span></div><h3>${esc(u.title)}</h3><div class="mute small">${esc(u.sub)}</div></div></div>
   <div class="lessons">${names.map((n,i)=>{const d=S.done[u.id+":"+i];return `<button class="lesson ${d?"done":""}" data-u="${u.id}" data-l="${i}"><span class="ic">${d?"✓":ic[i]}</span>${n}${d>1?`<span class="tiny">${"★".repeat(Math.min(3,d-1))}</span>`:""}</button>`;}).join("")}</div></div>`;});
  $("#view").innerHTML=h;
- $("#goQ").onclick=startQuick;$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Hai completato tutto il percorso!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
+ $("#goQ").onclick=startQuick;{const g=$("#gCta");if(g)g.onclick=openGram;}$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Hai completato tutto il percorso!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
  $("#lvSel").onchange=e=>{S.pathLv=e.target.value===o.curLv?null:e.target.value;save();render();};
  const bk=$("#lvBack");if(bk)bk.onclick=()=>{S.pathLv=null;save();render();};$("#lvPlan").onclick=()=>{TAB="plan";render();window.scrollTo(0,0);};
  $$(".lesson").forEach(b=>b.onclick=()=>openLesson(UBY[b.dataset.u],+b.dataset.l));}
@@ -885,6 +966,37 @@ function vMe(){const L=learned(),m=L.filter(mastered).length,days=Object.keys(S.
 
 if(zcheck())save();
 render();
+
+/* ================= «Non lo so» e Grammatica ================= */
+const GL={"idk": "Non lo so", "sol": "Le coppie giuste:", "next": "Continua", "title": "Grammatica", "intro": "Tutte le regole, dalla A1 alla C2: {n} argomenti spiegati in modo semplice. Tocca un argomento per aprirlo.", "ph": "Cerca una regola (es. present perfect)", "all": "Tutti", "lesson": "Lezione:", "none": "Nessuna regola trovata.", "cta": "Tutte le regole dalla A1 alla C2"};
+function addIdk(s){if(!s||s.t==="intro"||s.t==="dialogue"||SES.answered)return;const F=$("#sesFoot");if(!F||$("#idk"))return;
+ F.insertAdjacentHTML("beforeend",`<button class="btn ghost idk" id="idk">${GL.idk}</button>`);$("#idk").onclick=()=>idk(s);}
+function idk(s){if(SES.answered)return;const I=$("#inp");if(I)I.disabled=true;
+ const mark=v=>$$("[data-o]").forEach((b,i)=>{if(s.o&&s.o[i]===v)b.classList.add("ok");});
+ if(s.t==="mc_it"||s.t==="mc_en"||s.t==="listen"){const f=s.t==="mc_it"?"it":"en";mark(s.item[f]);answer(false,s.item.en+" = "+s.item.it);if(s.t!=="mc_it")speak(s.item.en);}
+ else if(s.t==="type"||s.t==="arrange"){answer(false,s.item.en+(s.t==="type"?"":" = "+s.item.it));speak(s.item.en);}
+ else if(s.t==="gap"){mark(s.ans);answer(false,s.item.en);speak(s.item.en);}
+ else if(s.t==="verb"){const v=s.v;mark(v[s.f]);answer(false,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);}
+ else if(s.t==="match"){SES.answered=true;SES.tot++;s.items.forEach(it=>grade(it,false));$$("[data-ml],[data-mr]").forEach(b=>{b.disabled=true;});
+  foot(`<div class="fb no">${GL.sol}<div style="font-weight:500;margin-top:4px">${s.items.map(it=>esc(it.en)+" = "+esc(it.it)).join("<br>")}</div></div><button class="btn nob" id="nx">${GL.next}</button>`);$("#nx").onclick=next;}
+ else answer(false,"");}
+let GLV="all",GQ="",GOPEN={};
+function gramList(){const out=[];LVS.forEach(lv=>{(LV[lv]||[]).forEach(u=>{if(u.review||!u.tip||(typeof GRAM_SKIP!=="undefined"&&GRAM_SKIP.includes(u.id)))return;
+  out.push({lv,t:u.tip.title,h:u.tip.html.replace(/<div class="ca">[\s\S]*?<\/div>/g,""),u});});
+  ((typeof GRAM_X!=="undefined"&&GRAM_X[lv])||[]).forEach(x=>out.push({lv,t:x.t,h:x.h}));});return out;}
+function vGram(){const all=gramList(),q=fold(GQ.trim());
+ const list=all.filter(g=>(GLV==="all"||g.lv===GLV)&&(!q||fold(g.t+" "+g.h.replace(/<[^>]+>/g," ")).includes(q)));
+ const lvs=["all"].concat(LVS);
+ $("#view").innerHTML=`<h2>${GL.title}</h2><div class="mute small" style="margin:-4px 4px 12px">${GL.intro.replace("{n}",all.length)}</div>
+  <input type="search" id="gq" placeholder="${GL.ph}" value="${esc(GQ)}">
+  <div class="chips" style="margin:10px 0 6px">${lvs.map(l=>`<button class="chip ${GLV===l?"on":""}" data-glv="${l}">${l==="all"?GL.all:l}</button>`).join("")}</div>
+  ${list.length?LVS.filter(lv=>list.some(g=>g.lv===lv)).map(lv=>`<h2 style="margin-top:18px">${lv} <span class="mute small" style="font-weight:600">· ${esc(LVN[lv]||"")}</span></h2>`+list.filter(g=>g.lv===lv).map(g=>{const k=g.lv+"|"+g.t,op=GOPEN[k]||!!q;
+   return `<div class="card gcard"><button class="gsum" data-gk="${esc(k)}" aria-expanded="${op}"><span><b>${esc(g.t)}</b>${g.u?`<span class="mute tiny" style="display:block">${GL.lesson} ${esc(g.u.title)}</span>`:""}</span><span class="gchev">${op?"−":"+"}</span></button>${op?`<div class="gbody tipbody">${g.h}</div>`:""}</div>`;}).join("")).join(""):`<div class="empty">${GL.none}</div>`}`;
+ const gq=$("#gq");gq.oninput=()=>{GQ=gq.value;const pos=gq.selectionStart;vGram();const n=$("#gq");n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}};
+ $$("[data-glv]").forEach(b=>b.onclick=()=>{GLV=b.dataset.glv;vGram();});
+ $$("[data-gk]").forEach(b=>b.onclick=()=>{GOPEN[b.dataset.gk]=!GOPEN[b.dataset.gk];vGram();});}
+function openGram(){TAB="gram";if(location.hash!=="#gram")history.replaceState(null,"","#gram");render();try{window.scrollTo(0,0);}catch(e){}}
+{const gb=document.getElementById("gBtn");if(gb)gb.onclick=openGram;}
 window.__maple={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
 }
 
