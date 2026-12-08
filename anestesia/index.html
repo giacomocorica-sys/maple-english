@@ -87,7 +87,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .dn{grid-column:1/-1;padding:0 12px 10px;font-size:13px;color:var(--mut)}
 </style>
 <nav id="nv" role="tablist">
-<button data-t="ce">Cerca</button><button data-t="fa">Farmaci</button><button data-t="in">Infusioni</button><button data-t="li">Liquidi</button><button data-t="em">Emergenze</button><button data-t="po">Preoperatorio</button><button data-t="sa">Sala</button><button data-t="pe">Pediatria</button><button data-t="tl">Terapia intensiva</button><button data-t="ut">Utili</button><button data-t="lbk">Logbook</button><button data-t="lg">Linee guida</button><button data-t="pr">Protocolli</button>
+<button data-t="ce">Cerca</button><button data-t="fa">Farmaci</button><button data-t="in">Infusioni</button><button data-t="li">Liquidi</button><button data-t="em">Emergenze</button><button data-t="po">Preoperatorio</button><button data-t="sa">Sala</button><button data-t="pe">Pediatria</button><button data-t="tl">Terapia intensiva</button><button data-t="ut">Utili</button><button data-t="lbk">Logbook</button><button data-t="ai">Assistente</button><button data-t="lg">Linee guida</button><button data-t="pr">Protocolli</button>
 </nav>
 <main>
 
@@ -184,6 +184,33 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <p class="note">Formule e soglie di uso comune: l'interpretazione resta clinica. Unità: glucosio, urea e creatinina in mg/dL; albumina in g/L.</p>
 </section>
 
+<style>
+.ans{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px;margin:10px 0;font-size:15px}
+.ans.me{background:var(--bg);border-style:dashed}.ans p{margin:6px 0}.ans ul,.ans ol{margin:6px 0;padding-left:20px}.ans h4{margin:10px 0 4px;font-size:15px}
+.oe{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#1a3c8f;color:#fff;font-weight:700;text-decoration:none;padding:0 14px;margin-top:8px;text-align:center}
+</style>
+<section class="pg" id="ai">
+<h2>Assistente</h2>
+<div id="aiSet" class="rg" hidden>
+<div><b>Collega Gemini gratuito</b></div>
+<p>Serve una chiave personale gratuita di Google AI Studio, senza fatturazione: è la stessa che usi in Folio.</p>
+<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Crea o copia la chiave su aistudio.google.com/apikey</a></p>
+<input id="aiK" type="password" placeholder="Incolla la chiave API" autocomplete="off">
+<div class="mb"><button class="bt" id="aiKs" style="background:var(--tl);color:#fff;border:0">Salva e collega</button></div>
+<p class="note" id="aiKm"></p>
+</div>
+<div id="aiChat"></div>
+<textarea id="aiQ" placeholder="Fai una domanda clinica, senza dati che identifichino il paziente" style="min-height:96px"></textarea>
+<label class="note" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="aiP" style="width:20px;height:20px;min-height:0">Includi sesso, altezza e peso del riquadro in alto</label>
+<div class="mb"><button class="bt" id="aiGo" style="background:var(--tl);color:#fff;border:0">Chiedi</button><button class="bt" id="aiNew">Nuova conversazione</button></div>
+<a class="oe" id="aiOE" href="https://www.openevidence.com/" target="_blank" rel="noopener">Approfondisci su OpenEvidence</a>
+<p class="note">Il pulsante copia la domanda e apre OpenEvidence: incollala nella barra di ricerca. OpenEvidence richiede un account da professionista sanitario.</p>
+<details class="tc" style="margin-top:12px"><summary>Impostazioni dell'assistente</summary><div class="tb">
+<label class="note" for="aiM">Modello</label><select id="aiM"></select>
+<div class="mb"><button class="bt" id="aiKr">Cambia chiave</button></div>
+<p class="note">La chiave resta salvata solo su questo telefono. Le risposte dell'AI possono contenere errori: verifica sempre con linee guida e schede tecniche.</p>
+</div></details>
+</section>
 <section class="pg" id="lg">
 <h2>Linee guida</h2>
 <input id="gq" type="search" placeholder="Cerca: ARDS, ictus, sepsi, digiuno…" aria-label="Cerca linee guida">
@@ -652,6 +679,28 @@ function rCo(){if(!$("#coL"))return;$("#coL").innerHTML=co.map((c,i)=>`<div><spa
  const now=new Date(todayISO()+"T12:00:00");$("#caL").innerHTML=[...ca].map((c,i)=>({...c,i})).sort((a,b)=>a.d.localeCompare(b.d)).map(c=>{const d=new Date(c.d+"T12:00:00"),days=(d-now)/864e5;return `<div class="${days<0?"old":days<=30?"soon":""}"><span><b>${esc(c.n)}</b> scade il ${d.toLocaleDateString("it-IT")}</span><button data-cadel="${c.i}" aria-label="Elimina">×</button></div>`}).join("")||`<p class="note">Nessun elemento.</p>`}
 function rDe(){const q=($("#deQ")?.value||"").trim().toLowerCase();$("#deL").innerHTML=DE.filter(([i,d])=>!q||(i+" "+d).toLowerCase().includes(q)).map(([i,d])=>`<div class="ph"><b>${d}</b><span>${i}</span></div>`).join("")}
 
+
+// ===== assistente gratuito (Gemini, chiave personale) + OpenEvidence
+const GB="https://generativelanguage.googleapis.com/v1beta";
+let ai={k:"",m:"",models:[],h:[]};try{const v=JSON.parse(localStorage.getItem("anest_ai"));if(v)ai=Object.assign(ai,v,{h:[]})}catch(e){}
+const ais=()=>{try{localStorage.setItem("anest_ai",JSON.stringify({k:ai.k,m:ai.m,models:ai.models}))}catch(e){}};
+const AISYS="Sei un consulente esperto di anestesia, terapia intensiva e medicina perioperatoria che risponde a un medico specializzando in anestesia che lavora a Vienna. Rispondi in italiano, in modo conciso e pratico: prima la risposta, poi i punti chiave con dosi e unità quando servono. Cita per nome le linee guida rilevanti (ESAIC, ESICM, ERC, DAS, ASRA, SSC, ESC e altre) e dì chiaramente quando le evidenze sono incerte o le pratiche variano. Non inventare riferimenti. Ricorda che le dosi vanno verificate con la scheda tecnica e il protocollo locale.";
+function pickModel(list){const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);const fl=list.filter(n=>/flash/.test(n)&&!/lite|image|tts|audio|live|thinking-exp|embedding/.test(n));const pool=fl.length?fl:list;return pool.sort((a,b)=>v(b)-v(a)||a.length-b.length)[0]||""}
+async function aiModels(k){const r=await fetch(GB+"/models?pageSize=100&key="+encodeURIComponent(k));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||("Errore "+r.status));return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(n=>n.startsWith("gemini"))}
+function mdLite(t){const L=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split("\n");let o="",lst=null;const close=()=>{if(lst){o+=`</${lst}>`;lst=null}};
+ for(const ln of L){let m;if((m=ln.match(/^\s*[-*•]\s+(.*)/))){if(lst!=="ul"){close();o+="<ul>";lst="ul"}o+=`<li>${m[1]}</li>`}else if((m=ln.match(/^\s*\d+[.)]\s+(.*)/))){if(lst!=="ol"){close();o+="<ol>";lst="ol"}o+=`<li>${m[1]}</li>`}else if((m=ln.match(/^#{1,6}\s+(.*)/))){close();o+=`<h4>${m[1]}</h4>`}else if(ln.trim()){close();o+=`<p>${ln}</p>`}else close()}
+ close();return o}
+function rAi(){$("#aiSet").hidden=!!ai.k;$("#aiM").innerHTML=(ai.models||[]).map(n=>`<option${n===ai.m?" selected":""}>${n}</option>`).join("")||"<option>–</option>";
+ $("#aiChat").innerHTML=ai.h.map(x=>`<div class="ans${x.role==="user"?" me":""}">${x.role==="user"?"<b>Tu:</b> "+esc(x.parts[0].text.replace(/^\[Paziente:[^\]]*\]\n/,"")):mdLite(x.parts[0].text)}</div>`).join("")}
+async function aiAsk(){const q=$("#aiQ").value.trim();if(!q)return;if(!ai.k){rAi();$("#aiKm").textContent="Collega prima la chiave gratuita.";return}
+ const W=wts(),pre=$("#aiP").checked&&isFinite(W.TBW)?`[Paziente: ${st.pt.s==="f"?"donna":"uomo"}, ${st.pt.h} cm, ${st.pt.w} kg, peso ideale ${nf(W.IBW)} kg]\n`:"";
+ ai.h.push({role:"user",parts:[{text:pre+q}]});$("#aiQ").value="";ai.last=q;rAi();const wait=document.createElement("div");wait.className="ans";wait.textContent="Sto pensando…";$("#aiChat").appendChild(wait);$("#aiGo").disabled=true;
+ try{const r=await fetch(GB+"/models/"+ai.m+":generateContent?key="+encodeURIComponent(ai.k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:AISYS}]},contents:ai.h,generationConfig:{temperature:0.3}})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||("Errore "+r.status));
+  const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("")||"Nessuna risposta (il contenuto potrebbe essere stato bloccato).";ai.h.push({role:"model",parts:[{text:t}]})}
+ catch(e){ai.h.pop();$("#aiQ").value=q;wait.remove();const er=document.createElement("div");er.className="ans";er.textContent=/fetch|network|Failed/i.test(e.message)?"Serve internet. In questa anteprima su claude.ai l'assistente non può collegarsi: usalo nell'app sul telefono.":"Errore: "+e.message;$("#aiChat").appendChild(er);$("#aiGo").disabled=false;return}
+ $("#aiGo").disabled=false;rAi();$("#aiChat").lastElementChild?.scrollIntoView({block:"start"})}
+
 // ===== ricerca globale
 function rSearch(){const q=$("#sq").value.trim().toLowerCase();if(q.length<2){$("#sres").innerHTML=`<p class="note">Scrivi almeno 2 lettere.</p>`;return}
  const rx=new RegExp("(^|[^a-zà-ú0-9])"+q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),hit=t=>rx.test(t);
@@ -687,6 +736,13 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='caA'){const n=$('#caN').value.trim(),d=$('#caD').value;if(n&&d){ca.push({n,d});cos();$('#caN').value='';rCo()}}});
 document.addEventListener('input',e=>{if(e.target.id==='deQ')rDe()});
 $('#sq').addEventListener('input',rSearch);
+$("#aiGo").addEventListener("click",aiAsk);
+$("#aiNew").addEventListener("click",()=>{ai.h=[];rAi()});
+$("#aiM").addEventListener("change",e=>{ai.m=e.target.value;ais()});
+$("#aiKr").addEventListener("click",()=>{ai.k="";ais();rAi();$("#aiK").focus()});
+$("#aiKs").addEventListener("click",async()=>{const k=$("#aiK").value.trim();if(!k)return;$("#aiKm").textContent="Verifico la chiave…";try{const ms=await aiModels(k);if(!ms.length)throw new Error("Nessun modello disponibile per questa chiave.");ai.k=k;ai.models=ms;ai.m=pickModel(ms);ais();$("#aiK").value="";$("#aiKm").textContent="";rAi()}catch(e){$("#aiKm").textContent=/fetch|network|Failed/i.test(e.message)?"Serve internet (in questa anteprima su claude.ai non è possibile: usa l'app).":"Chiave non valida: "+e.message}});
+$("#aiOE").addEventListener("click",()=>{const q=($("#aiQ").value.trim()||ai.last||"");if(q)copyText(q,$("#aiOE"))});
+
 $('#lbt').innerHTML=LBT.map(t=>`<option>${t}</option>`).join('');$('#lbd').value=todayISO();
 $('#lba').addEventListener('click',()=>{lb.push({d:$('#lbd').value||todayISO(),t:$('#lbt').value,s:$('#lbs').value,e:$('#lbe').value,n:$('#lbn').value.trim()});lbs();$('#lbn').value='';rLb()});
 $('#lbc').addEventListener('click',e=>copyText('Data\tProcedura\tRuolo\tEsito\tNota\n'+lb.map(x=>[x.d,x.t,x.s,x.e,x.n].join('\t')).join('\n'),e.target));
@@ -713,13 +769,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 7';
+const PAGE='8 dicembre 2026 · 8';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();cpRender();rSearch();preset();all();tab(st.tab||'fa');
+rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();cpRender();rSearch();preset();all();tab(st.tab||'fa');
 }
 </script>
 </body></html>
