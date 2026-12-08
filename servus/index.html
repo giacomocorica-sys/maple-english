@@ -16266,23 +16266,49 @@ const SKIP=["u12","u13","c1u7","c2u1","c2u4"];
 const GEN={m:"maschile",f:"femminile",n:"neutro",p:"plurale"};
 function unitOf(id){ if(!id) return null; const all=[].concat(typeof UNITS!=="undefined"?UNITS:[]); const L=window.LV_DATA||{}; for(const k in L) all.push(...L[k]); return all.find(u=>u&&u.id===id)||null; }
 function firstLine(html){ const d=document.createElement("div"); d.innerHTML=String(html||"").replace(/<div class="ca">[\s\S]*?<\/div>/g,""); for(const x of d.querySelectorAll("p")){ const p=x.textContent.trim(); if(p.length<12) continue; const m=p.match(/^.{12,170}?[.!:](\s|$)/); const r=(m?m[0]:p.slice(0,170)+(p.length>170?"…":"")).trim(); if(!r.endsWith(":")) return r; } return ""; }
+function allU(){ const all=[].concat(typeof UNITS!=="undefined"?UNITS:[]); const L=window.LV_DATA||{}; for(const k in L) all.push(...L[k]); return all; }
+function unitByTip(title){ return allU().find(u=>u&&u.tip&&u.tip.title===title)||null; }
+function lnk(u){ return `<button class="lref" data-lref="${esc(u.id)}">📚 Lezione: <u>${esc(u.title)}</u> ›</button>`; }
+function peek(id){
+  const u=unitOf(id); if(!u) return; let P=document.getElementById("lpeek");
+  if(!P){ P=document.createElement("div"); P.id="lpeek"; document.body.appendChild(P); }
+  const W=(u.W||[]), Sx=(u.S||[]);
+  P.innerHTML=`<div class="lp-top"><button class="lp-x" id="lpX" aria-label="Chiudi">✕</button><div style="flex:1;min-width:0"><div class="mute small">Lezione · resta aperto il tuo esercizio</div><b class="lp-t">${esc(u.title)}</b></div></div>
+   <div class="lp-body">${u.sub?`<p class="mute" style="margin:0 0 10px">${esc(u.sub)}</p>`:""}
+   ${u.tip?`<div class="card" style="margin-bottom:12px"><h3 style="margin:0 0 6px">📘 ${esc(u.tip.title)}</h3><div class="tip">${u.tip.html}</div></div>`:""}
+   ${W.length?`<h3 style="margin:14px 2px 6px">Parole</h3><div class="card" style="padding:4px 14px">${W.map(w=>`<div class="lp-row"><button class="lp-say" data-say="${esc(disp(w))}" aria-label="Ascolta">🔊</button><span><b>${esc(disp(w))}</b>${w.pl?` <span class="mute small">(die ${esc(w.pl)})</span>`:""}<br><span class="mute">${esc(w.it)}</span></span></div>`).join("")}</div>`:""}
+   ${Sx.length?`<h3 style="margin:14px 2px 6px">Frasi</h3><div class="card" style="padding:4px 14px">${Sx.map(s=>`<div class="lp-row"><button class="lp-say" data-say="${esc(s.de)}" aria-label="Ascolta">🔊</button><span><b>${esc(s.de)}</b><br><span class="mute">${esc(s.it)}</span></span></div>`).join("")}</div>`:""}
+   <button class="btn" id="lpBack" style="margin:16px 0 30px">Torna all'esercizio</button></div>`;
+  P.classList.add("on");
+  const close=()=>P.classList.remove("on");
+  document.getElementById("lpX").onclick=close; document.getElementById("lpBack").onclick=close;
+  P.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ try{ speak(b.dataset.say); }catch(e){} });
+}
+window.peekLesson=peek;
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-lref]"); if(!b) return; e.preventDefault(); e.stopPropagation(); peek(b.dataset.lref); },true);
 function expl(st,ok){
   if(!st) return ""; const it=st.item, R=[];
-  if(st.t==="gq") return `📘 <b>Regola:</b> ${esc(st.title||"")}`;
+  if(st.t==="gq"){ const u=unitByTip(st.title); return `📘 <b>Regola:</b> ${esc(st.title||"")}`+(u?"<br>"+lnk(u):""); }
   if(st.t==="verb"&&st.v){ try{ const tense=st.tense||"Präsens"; const f=conj(st.v,tense); const pr=["ich","du","er/sie","wir","ihr","sie/Sie"]; R.push(`🔤 <b>${esc(tense)}</b>: ${f.map((x,i)=>pr[i]+" <b>"+esc(x)+"</b>").join(" · ")}`); }catch(e){} return R.join("<br>"); }
   if(!it||st.t==="match"||st.t==="dialogue") return "";
   if(it.kind==="w"){
     if(ok) R.push(`🔤 <b>${esc(disp(it))}</b> = ${esc(it.it)}`);
     if(it.g&&it.g!=="p") R.push(`🏷️ ${ART[it.g]} = ${GEN[it.g]}${it.pl?` · plurale: <b>die ${esc(it.pl)}</b>`:""}`);
     if(it.ex) R.push(`💬 ${esc(it.ex)}<br><span class="mute">${esc(it.exIt||"")}</span>`);
-    else { const u=unitOf(it.unit); if(u) R.push(`📚 Lezione: ${esc(u.title)}`); }
+    else { const u=unitOf(it.unit); if(u) R.push(lnk(u)); }
   } else if(it.kind==="s"){
     if(ok) R.push(`🔤 ${esc(it.de)}<br><span class="mute">${esc(it.it)}</span>`);
-    const u=unitOf(it.unit); if(u&&u.tip&&!SKIP.includes(u.id)){ const f=firstLine(u.tip.html); R.push(`📘 <b>${esc(u.tip.title)}</b>${f?": "+esc(f):""}`); } else if(u) R.push(`📚 Lezione: ${esc(u.title)}`);
+    const u=unitOf(it.unit); if(u&&u.tip&&!SKIP.includes(u.id)){ const f=firstLine(u.tip.html); R.push(`📘 <b>${esc(u.tip.title)}</b>${f?": "+esc(f):""}`); R.push(lnk(u)); } else if(u) R.push(lnk(u));
   }
   return R.join("<br>");
 }
-const css=document.createElement("style"); css.textContent=`.expl{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.45;max-height:30vh;overflow-y:auto;text-align:left}`; document.head.appendChild(css);
+const css=document.createElement("style"); css.textContent=`.lref{display:inline-block;margin-top:4px;padding:0;border:0;background:none;color:var(--pri);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+#lpeek{position:fixed;inset:0;z-index:100000;background:var(--bg);display:none;flex-direction:column}#lpeek.on{display:flex}
+.lp-top{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.lp-x{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font-size:18px;flex:none}
+.lp-t{font-size:19px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lp-body{flex:1;overflow-y:auto;padding:14px 16px}
+.lp-row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}.lp-row:last-child{border-bottom:0}.lp-say{border:0;background:none;font-size:18px;padding:0 2px;flex:none}
+.expl{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.45;max-height:30vh;overflow-y:auto;text-align:left}`; document.head.appendChild(css);
 const _a=answer;
 answer=function(){ const was=!!(SES&&SES.answered); const r=_a.apply(this,arguments); if(!was){ try{ const h=expl(SES.steps[SES.i],!!arguments[0]); const nx=document.getElementById("nx"); if(h&&nx) nx.insertAdjacentHTML("beforebegin",`<div class="expl">${h}</div>`); }catch(e){} } return r; };
 })();
