@@ -7,3 +7,7 @@ Su iPhone: apri https://giacomocorica-sys.github.io/maple-english/ in Safari →
 ## Servus Deutsch
 
 App web (PWA) per imparare il tedesco austriaco: https://giacomocorica-sys.github.io/maple-english/servus/ — su Android apri in Chrome → ⋮ → Aggiungi a schermata Home. Si aggiorna da sola.
+
+## Calcolatore anestesia
+
+Pagina dell'app Android Anestesia (dosi, infusioni, emergenze, linee guida): https://giacomocorica-sys.github.io/maple-english/anestesia/ — l'app la scarica da qui e si aggiorna da sola.
