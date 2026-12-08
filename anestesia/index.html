@@ -312,12 +312,12 @@ if(k==='w')o.w=t.value;else{const v=parseFloat(t.value);if(isFinite(v)&&v>0)o[k]
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 3';
+const PAGE='8 dicembre 2026 · 4';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
-$('#nbb').addEventListener('click',()=>{try{AndroidApp.reload()}catch(e){location.reload()}});
+$('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
 rProt();rGl();preset();all();tab(st.tab||'fa');
 }
 </script>
