@@ -25,7 +25,11 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 <style>
 .hd{background:var(--tl);color:#fff;padding:18px max(4vw,16px) 18px}
 .hd>div{max-width:760px;margin:0 auto}
-.hd h1{font-size:22px;margin:0 0 12px;line-height:1.1}
+.hd h1{font-size:22px;margin:0;line-height:1.1}
+.ht{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.ub{min-height:40px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:0 12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.nb{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;background:#10181a;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.nb button{min-height:44px;border:0;border-radius:10px;background:#ffe500;color:#111;font-weight:700;padding:0 14px;cursor:pointer}
 .pt{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
 .pt label{font-size:13px;opacity:.85;display:block;margin-bottom:2px}
 .pt input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}
@@ -39,7 +43,7 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 .bm{font-size:13px;opacity:.85;margin:8px 0 0}
 </style>
 <header class="hd"><div>
-<h1>Calcolatore anestesia</h1>
+<div class="ht"><h1>Calcolatore anestesia</h1><button class="ub" id="ub" hidden>Aggiorna</button></div>
 <div class="pt">
 <div><label>Sesso</label><div class="sx" id="sx"><button data-s="m">M</button><button data-s="f">F</button></div></div>
 <div><label for="h">Altezza (cm)</label><input id="h" type="number" inputmode="decimal" min="120" max="230"></div>
@@ -151,9 +155,10 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <p class="note">Modifica dosi, concentrazioni e peso di riferimento: le modifiche restano salvate su questo telefono. TBW reale · IBW ideale (Devine) · LBW massa magra (Janmahasatian) · ABW = IBW + 0,4 × (TBW − IBW).</p>
 <div id="pl"></div>
 <button class="bt" id="rs">Ripristina i valori predefiniti</button>
-<div id="ap" hidden style="margin-top:24px"><p class="note" id="av"></p><button class="bt" id="au">Controlla aggiornamenti</button></div>
+<div id="ap" hidden style="margin-top:24px"><p class="note" id="av"></p><p class="note" id="pv"></p><button class="bt" id="au">Controlla aggiornamenti</button></div>
 </section>
 </main>
+<div class="nb" id="nb" hidden><span>Sono arrivati contenuti nuovi</span><button id="nbb">Aggiorna ora</button></div>
 
 <script>
 {
@@ -307,7 +312,12 @@ if(k==='w')o.w=t.value;else{const v=parseFloat(t.value);if(isFinite(v)&&v>0)o[k]
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();e.target.textContent='Valori predefiniti ripristinati'});
 
-if(window.AndroidApp){try{$('#ap').hidden=false;$('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',()=>AndroidApp.checkUpdate())}catch(e){}}
+const PAGE='8 dicembre 2026 · 3';
+$("#pv").textContent='Contenuti del '+PAGE;
+if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
+$('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
+window.appUpdateReady=()=>{$('#nb').hidden=false};
+$('#nbb').addEventListener('click',()=>{try{AndroidApp.reload()}catch(e){location.reload()}});
 rProt();rGl();preset();all();tab(st.tab||'fa');
 }
 </script>
