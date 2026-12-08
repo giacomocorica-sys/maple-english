@@ -16313,5 +16313,9 @@ const _a=answer;
 answer=function(){ const was=!!(SES&&SES.answered); const r=_a.apply(this,arguments); if(!was){ try{ const h=expl(SES.steps[SES.i],!!arguments[0]); const nx=document.getElementById("nx"); if(h&&nx) nx.insertAdjacentHTML("beforebegin",`<div class="expl">${h}</div>`); }catch(e){} } return r; };
 })();
 </script>
+<script>
+/* La pagina nuova è stata scaricata dall'app Android: se non stai facendo esercizi la applica subito */
+window.__pageUpdated=function(){ try{ const busy=(typeof SES!=="undefined"&&SES)||document.querySelector("#modal.on,#lpeek.on"); if(busy){ window.__reloadLater=true; return; } toast("Aggiornamento scaricato: riavvio la pagina…"); setTimeout(()=>location.reload(),900); }catch(e){} };
+</script>
 </body>
 </html>
