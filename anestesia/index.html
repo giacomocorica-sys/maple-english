@@ -61,11 +61,12 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .dr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:end}
 .lb{grid-column:1/-1;padding:6px 12px;color:#111;font:700 15px/1.25 "IBM Plex Sans Condensed",sans-serif;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .lb small{font:600 13px "IBM Plex Sans",sans-serif;text-transform:none}
-.c-ind{background:#ffe500}.c-bzd{background:#f7941d}.c-opi{background:#7fcdee}.c-nmb{background:#ff5a47}.c-vas{background:#d9b8e8}.c-ach{background:#a4d870}.c-la{background:#c6c6c6}
+.c-ind{background:#ffe500}.c-bzd{background:#f7941d}.c-opi{background:#7fcdee}.c-nmb{background:#ff5a47}.c-vas{background:#d9b8e8}.c-ach{background:#a4d870}.c-la,.c-ana{background:#c6c6c6}
 .c-rev{background:repeating-linear-gradient(-45deg,#ff5a47 0 8px,#fff 8px 16px)}.c-rev span,.c-rev small{background:#fff;padding:0 5px;border-radius:3px}
 .dd{padding:6px 12px 10px}.ml{padding:6px 12px 10px;text-align:right}
 .dd .d,.ml b{font-size:22px;font-weight:600;line-height:1.15}
 .m{color:var(--mut);font-size:13px}
+.if{grid-column:1/-1;margin:0 12px 10px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px dashed var(--line);display:grid;gap:1px;font-size:14px}.if span:first-child{font-size:13px;color:var(--mut)}.if b{font-size:16px}
 .dn{grid-column:1/-1;padding:0 12px 10px;font-size:13px;color:var(--mut)}
 </style>
 <nav id="nv" role="tablist">
@@ -86,6 +87,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .big b{font-size:clamp(40px,13vw,60px);line-height:1;font-weight:600}
 .big span{font-size:20px;margin-left:4px}
 .big p{margin:6px 0 0;font-size:14px;opacity:.85}
+.rg{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:-4px 0 14px;background:var(--card)}.rg div{display:grid;gap:1px}.rg span{font-size:13px;color:var(--mut)}.rg b{font-size:18px}.rg p{margin:6px 0 0;font-size:14px}.rg.warn{border-color:#e08a00;background:light-dark(#fff4e0,#33260f)}
 .rw{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .rw b{font-size:20px;font-weight:600}
 </style>
@@ -99,6 +101,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <div><label for="ic">Concentrazione (<span id="icu"></span>)</label><input id="ic" type="number" step="any" inputmode="decimal"></div>
 </div>
 <div class="big"><b class="num" id="ib">–</b><span>mL/h</span><p id="ibs"></p></div>
+<div id="irg" class="rg" hidden></div>
 <label class="note" for="ir">Oppure inserisci la velocità della pompa (mL/h) per ricavare la dose</label>
 <input id="ir" type="number" step="any" inputmode="decimal">
 <p class="note">Concentrazioni preimpostate tipiche: modificale secondo le diluizioni del tuo reparto.</p>
@@ -156,14 +159,14 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 {
 const $=s=>document.querySelector(s);
 const nf=x=>{if(!isFinite(x))return'–';const a=Math.abs(x);return x.toLocaleString('it-IT',{maximumFractionDigits:a>=100?0:a>=10?1:2})};
-const G={ind:'Ipnotici',bzd:'Benzodiazepine',opi:'Oppioidi',nmb:'Miorilassanti',rev:'Antagonisti',vas:'Vasoattivi · boli',ach:'Anticolinergici',la:'Anestetici locali · dose massima'};
+const G={ind:'Ipnotici',bzd:'Benzodiazepine',opi:'Oppioidi',nmb:'Miorilassanti',rev:'Antagonisti',vas:'Vasoattivi · boli',ach:'Anticolinergici',la:'Anestetici locali · dose massima',ana:'Analgesia endovenosa'};
 // id, nome, classe, min, max, unità, peso, concentrazione, nota, tetto massimo
 const D0=[
-['prop','Propofol','ind',1.5,2.5,'mg/kg','LBW',10,''],
-['keta','Ketamina','ind',1,2,'mg/kg','IBW',10,'Concentrazione diluita; fiala pura 50 mg/mL.'],
-['etom','Etomidate','ind',0.2,0.3,'mg/kg','LBW',2,''],
-['tiop','Tiopentale','ind',3,5,'mg/kg','LBW',25,''],
-['mida','Midazolam','bzd',0.02,0.05,'mg/kg','IBW',1,'Sedazione e premedicazione: titolare.'],
+['prop','Propofol','ind',1.5,2.5,'mg/kg','LBW',10,'',0,[[4,12,'mg/kg/h','ABW','Mantenimento (TIVA)'],[0.3,4,'mg/kg/h','ABW','Sedazione; oltre 4 mg/kg/h rischio di sindrome da infusione']]],
+['keta','Ketamina','ind',1,2,'mg/kg','IBW',10,'Concentrazione diluita; fiala pura 50 mg/mL. Per l\'analgesia vedi «Analgesia endovenosa».',0,[[0.5,2,'mg/kg/h','IBW','Sedazione o anestesia, dose indicativa']]],
+['etom','Etomidate','ind',0.2,0.3,'mg/kg','LBW',2,'Solo bolo: non usare in infusione continua (soppressione surrenalica).'],
+['tiop','Tiopentale','ind',3,5,'mg/kg','LBW',25,'',0,[[1,5,'mg/kg/h','LBW','Coma barbiturico, guidato da EEG']]],
+['mida','Midazolam','bzd',0.02,0.05,'mg/kg','IBW',1,'Sedazione e premedicazione: titolare.',0,[[0.02,0.2,'mg/kg/h','IBW','Sedazione in terapia intensiva']]],
 ['fent','Fentanyl','opi',1,3,'µg/kg','LBW',50,''],
 ['sufe','Sufentanil','opi',0.1,0.5,'µg/kg','LBW',5,''],
 ['morf','Morfina','opi',0.05,0.1,'mg/kg','IBW',1,'Titolare a boli.'],
@@ -185,9 +188,26 @@ const D0=[
 ['lido','Lidocaina','la',4.5,4.5,'mg/kg','LBW',10,'Con adrenalina massimo 7 mg/kg. 10 mg/mL = 1%.'],
 ['bupi','Bupivacaina','la',2,2,'mg/kg','LBW',5,'5 mg/mL = 0,5%.'],
 ['levo','Levobupivacaina','la',2,2,'mg/kg','LBW',5,'5 mg/mL = 0,5%.'],
-['ropi','Ropivacaina','la',3,3,'mg/kg','LBW',7.5,'7,5 mg/mL = 0,75%.']
+['ropi','Ropivacaina','la',3,3,'mg/kg','LBW',7.5,'7,5 mg/mL = 0,75%.'],
+['lidiv','Lidocaina endovenosa analgesica','ana',1.5,1.5,'mg/kg','IBW',20,'Bolo massimo, in 10 min. Farmaco ad alto rischio: non insieme ad altri anestetici locali, 4 h di distanza da un blocco nervoso (consenso internazionale 2021). 20 mg/mL = 2%.',0,[[1,1.5,'mg/kg/h','IBW','Infusione per non più di 24 h']]],
+['ketan','Ketamina analgesica','ana',0.1,0.35,'mg/kg','IBW',10,'Bolo massimo 0,35 mg/kg (ASRA 2018).',0,[[0.1,1,'mg/kg/h','IBW','Infusione; oltre 1 mg/kg/h solo con monitoraggio intensivo']]]
 ];
-const I0=[['Noradrenalina','µg/kg/min',0.1,100,'TBW'],['Adrenalina','µg/kg/min',0.05,100,'TBW'],['Dobutamina','µg/kg/min',5,5000,'TBW'],['Propofol 1%','mg/kg/h',6,10,'ABW'],['Remifentanil','µg/kg/min',0.15,50,'LBW'],['Dexmedetomidina','µg/kg/h',0.7,4,'TBW'],['Ketamina','mg/kg/h',0.2,10,'IBW'],['Rocuronio','mg/kg/h',0.3,10,'IBW'],['Lidocaina analgesica','mg/kg/h',1.5,20,'IBW'],['Personalizzata','µg/kg/min',0.1,100,'TBW']];
+// nome, unità, dose iniziale, concentrazione, peso, minimo, massimo, nota
+const I0=[
+['Noradrenalina','µg/kg/min',0.1,100,'TBW',0.01,0.5,'Oltre 0,5 µg/kg/min: shock refrattario, valutare un secondo vasopressore.'],
+['Adrenalina','µg/kg/min',0.05,100,'TBW',0.01,0.5,''],
+['Dobutamina','µg/kg/min',5,5000,'TBW',2,20,''],
+['Propofol 1% · anestesia (TIVA)','mg/kg/h',6,10,'ABW',4,12,''],
+['Propofol 1% · sedazione','mg/kg/h',1.5,10,'ABW',0.3,4,'Oltre 4 mg/kg/h aumenta il rischio di sindrome da infusione di propofol.'],
+['Remifentanil','µg/kg/min',0.15,50,'LBW',0.05,0.5,'Intervallo abituale in anestesia; titolare sullo stimolo chirurgico.'],
+['Sufentanil','µg/kg/h',0.3,5,'LBW',0.15,0.7,'Mantenimento in anestesia.'],
+['Dexmedetomidina','µg/kg/h',0.7,4,'TBW',0.2,1.4,'Massimo 1,4 µg/kg/h; in terapia intensiva il bolo iniziale non è raccomandato.'],
+['Midazolam','mg/kg/h',0.05,1,'IBW',0.02,0.2,'Sedazione in terapia intensiva.'],
+['Ketamina analgesica','mg/kg/h',0.2,10,'IBW',0.1,1,'Boli ≤ 0,35 mg/kg; senza monitoraggio intensivo non superare 1 mg/kg/h (ASRA 2018).'],
+['Lidocaina endovenosa analgesica','mg/kg/h',1.5,20,'IBW',1,1.5,'Massimo 1,5 mg/kg/h per non più di 24 h; bolo ≤ 1,5 mg/kg in 10 min (consenso 2021).'],
+['Rocuronio','mg/kg/h',0.4,10,'IBW',0.3,0.6,'Titolare con il TOF.'],
+['Tiopentale','mg/kg/h',3,25,'LBW',1,5,'Coma barbiturico, guidato da EEG.'],
+['Personalizzata','µg/kg/min',0.1,100,'TBW',null,null,'']];
 const F={'µg/kg/min':60,'µg/kg/h':1,'mg/kg/h':1},CU={'µg/kg/min':'µg/mL','µg/kg/h':'µg/mL','mg/kg/h':'mg/mL'};
 const K='anestesia_v1';let st={pt:{s:'m',h:178,w:80},ov:{},tab:'fa'};
 try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.pt)st=Object.assign(st,v)}catch(e){}
@@ -209,7 +229,7 @@ const pk=d.u.includes('/kg'),wt=pk?W[d.w]:1,du=d.u.split('/')[0];let lo=d.lo*wt,
 const rg=(a,b)=>Math.abs(a-b)<1e-9?nf(a):nf(a)+'–'+nf(b);
 out+=`<div class="dr"><div class="lb c-${d.g}"><span>${d.n}</span><small>${rg(d.lo,d.hi)} ${d.u}${pk?' · '+d.w:''}</small></div>
 <div class="dd"><div class="d num">${rg(lo,hi)} ${du}</div><div class="m">${pk?'su '+nf(wt)+' kg':'dose fissa'}</div></div>
-<div class="ml"><b class="num">${rg(lo/d.c,hi/d.c)} mL</b><div class="m">a ${nf(d.c)} ${du}/mL</div></div>${d.note?`<div class="dn">${d.note}</div>`:''}</div>`}
+<div class="ml"><b class="num">${rg(lo/d.c,hi/d.c)} mL</b><div class="m">a ${nf(d.c)} ${du}/mL</div></div>${(r[10]||[]).map(([a,b,u,wn,l])=>{const w2=W[wn],f=u.endsWith('/h')?1:60,a1=a*w2*f,b1=b*w2*f,hu=u.split('/')[0]+'/h';return`<div class="if"><span>Infusione · ${l}</span><b class="num">${rg(a,b)} ${u}</b><span class="num">${rg(a1,b1)} ${hu} = ${rg(a1/d.c,b1/d.c)} mL/h (${wn})</span></div>`}).join('')}${d.note?`<div class="dn">${d.note}</div>`:''}</div>`}
 $('#dl').innerHTML=out||'<p class="note">Nessun farmaco trovato.</p>'}
 
 const ip=$('#ip');ip.innerHTML=I0.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('');
@@ -217,7 +237,9 @@ function preset(){const x=I0[ip.value];$('#iu').value=x[1];$('#id').value=x[2];$
 function calcI(from){const u=$('#iu').value,wn=$('#iw').value,wt=wts()[wn],c=parseFloat($('#ic').value),f=F[u];$('#idu').textContent=u;$('#icu').textContent=CU[u];
 if(from==='r'){const r=parseFloat($('#ir').value),d=r*c/(wt*f);$('#id').value=isFinite(d)?+d.toFixed(3):''}
 else{const d=parseFloat($('#id').value),r=d*wt*f/c;$('#ir').value=isFinite(r)?+r.toFixed(1):''}
-$('#ib').textContent=nf(parseFloat($('#ir').value));$('#ibs').textContent=`${nf(parseFloat($('#id').value))} ${u} su ${nf(wt)} kg (${wn}) a ${nf(c)} ${CU[u]}`}
+$('#ib').textContent=nf(parseFloat($('#ir').value));
+const x=I0[ip.value],rg=$('#irg');if(x[5]!=null&&u===x[1]){const d=parseFloat($('#id').value),out=d<x[5]?'Sotto il minimo consigliato':d>x[6]?'Sopra il massimo consigliato':'';
+rg.hidden=false;rg.className='rg'+(out?' warn':'');rg.innerHTML=`<div><span>Dose consigliata</span><b class="num">${nf(x[5])}–${nf(x[6])} ${u}</b><span class="num">${nf(x[5]*wt*f/c)}–${nf(x[6]*wt*f/c)} mL/h</span></div>${out?`<p><b>${out}</b></p>`:''}${x[7]?`<p>${x[7]}</p>`:''}`}else rg.hidden=true;$('#ibs').textContent=`${nf(parseFloat($('#id').value))} ${u} su ${nf(wt)} kg (${wn}) a ${nf(c)} ${CU[u]}`}
 
 function rFl(){const W=wts(),t=W.TBW,k=st.pt.s==='f'?65:70;const m=t<=10?4*t:t<=20?40+2*(t-10):60+(t-20),ebv=k*t;
 const h0=parseFloat($('#h0').value),h1=parseFloat($('#h1').value),ab=ebv*(h0-h1)/h0;const row=(a,b)=>`<div class="rw"><span>${a}</span><b class="num">${b}</b></div>`;
