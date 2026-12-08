@@ -202,7 +202,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <div id="aiChat"></div>
 <textarea id="aiQ" placeholder="Fai una domanda clinica, senza dati che identifichino il paziente" style="min-height:96px"></textarea>
 <label class="note" style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="aiP" style="width:20px;height:20px;min-height:0">Includi sesso, altezza e peso del riquadro in alto</label>
-<div class="mb"><button class="bt" id="aiGo" style="background:var(--tl);color:#fff;border:0">Chiedi</button><button class="bt" id="aiNew">Nuova conversazione</button></div>
+<div class="mb"><button class="bt" id="aiGo" style="background:var(--tl);color:#fff;border:0">Chiedi</button><button class="bt" id="vA" hidden>Detta</button><button class="bt" id="aiNew">Nuova conversazione</button></div>
 <a class="oe" id="aiOE" href="https://www.openevidence.com/" target="_blank" rel="noopener">Approfondisci su OpenEvidence</a>
 <p class="note">Il pulsante copia la domanda e apre OpenEvidence: incollala nella barra di ricerca. OpenEvidence richiede un account da professionista sanitario.</p>
 <details class="tc" style="margin-top:12px"><summary>Impostazioni dell'assistente</summary><div class="tb">
@@ -227,6 +227,15 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <h2>I tuoi protocolli</h2>
 <p class="note">Modifica dosi, concentrazioni e peso di riferimento: le modifiche restano salvate su questo telefono. TBW reale · IBW ideale (Devine) · LBW massa magra (Janmahasatian) · ABW = IBW + 0,4 × (TBW − IBW).</p>
 <div class="rg" id="pm" style="margin:0 0 12px"></div>
+<details class="tc" id="tc_prof"><summary>Profili, condivisione e blocco</summary><div class="tb">
+<label class="note" for="prS">Profilo attivo del tuo protocollo</label><select id="prS"></select>
+<div class="fg" style="margin-top:8px"><input id="prNm" type="text" placeholder="Nome del nuovo profilo"><button class="bt" id="prN">Salva come nuovo profilo</button></div>
+<div class="mb"><button class="bt" id="prD">Elimina il profilo attivo</button><button class="bt" id="prE">Copia il protocollo da condividere</button></div>
+<textarea id="prI" placeholder="Incolla qui un protocollo ricevuto da un collega" style="min-height:70px;margin-top:8px"></textarea>
+<div class="mb"><button class="bt" id="prL">Importa nel profilo attivo</button></div>
+<label class="note" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="prLock" style="width:20px;height:20px;min-height:0">Blocca le modifiche (sola lettura, per mostrare l'app ad altri)</label>
+<p class="note" id="prMsg"></p></div></details>
+<details class="tc" id="tc_bk"><summary>Backup di tutti i dati</summary><div class="tb"><p class="note">Protocolli, logbook, contatti, liste e impostazioni. Nell'app Android il backup si salva come file, anche su Google Drive.</p><div class="mb"><button class="bt" id="bkE">Esporta il backup</button><button class="bt" id="bkI">Ripristina un backup</button></div><textarea id="bkT" hidden placeholder="Incolla qui il backup e tocca di nuovo «Ripristina»" style="min-height:80px"></textarea><p class="note" id="bkM"></p></div></details>
 <div id="pl"></div>
 <button class="bt" id="rs">Ripristina i valori predefiniti</button>
 <div id="ap" hidden style="margin-top:24px"><p class="note" id="av"></p><p class="note" id="pv"></p><button class="bt" id="au">Controlla aggiornamenti</button></div>
@@ -248,12 +257,16 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .sr small{display:block;color:var(--mut);font-size:12px}
 textarea{width:100%;min-height:160px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
 body.emg main{zoom:1.25}
+.fav{border:0;background:none;color:var(--acc);font-weight:600;padding:0 0 8px;min-height:36px;cursor:pointer}
+@media(min-width:900px){main{max-width:1180px}#tls,#pos,#sas,#uts,#crs,#pes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}#tls .tc,#pos .tc,#sas .tc,#uts .tc,#crs .tc,#pes .tc{margin-bottom:0}}
+@media print{.hd,nav,.mb,.fav,#prtB,.nb{display:none!important}details.tc{break-inside:avoid}body{background:#fff;color:#000}}
 .ph{border-bottom:1px solid var(--line);padding:8px 0}.ph b{display:block}.ph span{color:var(--mut);font-size:14px}
 </style>
 
 <section class="pg" id="ce">
 <h2>Cerca in tutta l'app</h2>
-<input id="sq" type="search" placeholder="Farmaco, strumento, linea guida, crisi…" aria-label="Cerca in tutta l'app">
+<div style="display:flex;gap:8px"><input id="sq" type="search" placeholder="Farmaco, strumento, linea guida, crisi…" aria-label="Cerca in tutta l'app"><button class="bt" id="vS" hidden>Detta</button></div>
+<div id="favs" style="margin-top:12px"></div>
 <div id="sres" style="margin-top:10px"></div>
 </section>
 
@@ -304,6 +317,7 @@ body.emg main{zoom:1.25}
 <button class="op" data-src="mio"><b>Il mio protocollo</b><span id="mos"></span></button>
 <div class="mb"><button class="bt" id="moe">Modifica il mio protocollo</button><button class="bt" id="moc">Chiudi</button></div>
 </div></div>
+<div style="max-width:760px;margin:0 auto;padding:0 max(4vw,16px) 32px"><button class="bt" id="prtB" hidden>Stampa o salva in PDF questa sezione</button></div>
 <div class="nb" id="nb" hidden><span>Sono arrivati contenuti nuovi</span><button id="nbb">Aggiorna ora</button></div>
 
 <script>
@@ -488,7 +502,7 @@ for(const e of LL){const [c,t,y,u,p]=e,ar=area(e);if(ga!=='all'&&ar!==ga&&ar!=='
 out+=`<div class="gl" id="g_${L.indexOf(e)}">${y?`<span class="y">${y}</span>`:''}<a href="${u}" target="_blank" rel="noopener">${t}</a>${p.length?`<ul>${p.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
 $('#gl').innerHTML=out||'<p class="note">Nessuna linea guida trovata.</p>'}
 
-function rProt(){rSrc();$('#pl').innerHTML=D0.map(r=>{const d=mine(r),pk=d.u.includes('/kg'),du=d.u.split('/')[0],a=`type="number" step="any" inputmode="decimal" data-id="${d.id}"`;
+function rProt(){rSrc();setTimeout(applyLock,0);$('#pl').innerHTML=D0.map(r=>{const d=mine(r),pk=d.u.includes('/kg'),du=d.u.split('/')[0],a=`type="number" step="any" inputmode="decimal" data-id="${d.id}"`;
 return`<div class="pr"><div class="lb c-${d.g}"><span>${d.n}</span><small>${d.u}</small></div><div class="pf">
 <label>Minimo<input ${a} data-k="lo" value="${d.lo}"></label><label>Massimo<input ${a} data-k="hi" value="${d.hi}"></label><label>${du}/mL<input ${a} data-k="c" value="${d.c}"></label>
 ${pk?`<label>Peso<select data-id="${d.id}" data-k="w">${['TBW','IBW','LBW','ABW'].map(x=>`<option${x===d.w?' selected':''}>${x}</option>`).join('')}</select></label>`:''}</div></div>`}).join('')}
@@ -535,7 +549,7 @@ function fieldHTML(id,[k,l,u,d,o]){
  if(o==="time")return `<label>${l}<input type="time" data-tool="${id}" data-k="${k}" value="${d}"></label>`;
  if(o)return `<label>${l}<select data-tool="${id}" data-k="${k}">${o.map(([v,ll])=>`<option value="${v}"${v==d?" selected":""}>${ll}</option>`).join("")}</select></label>`;
  return `<label>${l}${u?" ("+u+")":""}<input type="number" step="any" inputmode="decimal" data-tool="${id}" data-k="${k}" value="${d}"></label>`}
-function cardHTML(t){return `<details class="tc" id="tc_${t.id}"><summary>${t.t}</summary><div class="tb">${t.f&&t.f.length?`<div class="tf">${t.f.map(f=>fieldHTML(t.id,f)).join("")}</div>`:""}${t.c?`<div class="to" id="to_${t.id}"></div>`:""}${t.h||""}${t.n?`<p class="note">${t.n}</p>`:""}</div></details>`}
+function cardHTML(t){return `<details class="tc" id="tc_${t.id}"><summary>${t.t}</summary><div class="tb"><button class="fav" data-fav="${t.id}">${(st.fav||[]).includes(t.id)?"★ Nei preferiti":"☆ Aggiungi ai preferiti"}</button>${t.f&&t.f.length?`<div class="tf">${t.f.map(f=>fieldHTML(t.id,f)).join("")}</div>`:""}${t.c?`<div class="to" id="to_${t.id}"></div>`:""}${t.h||""}${t.n?`<p class="note">${t.n}</p>`:""}</div></details>`}
 function rTools(sel,arr,tb){for(const t of arr){t._tab=tb;ALL[t.id]=t}$(sel).innerHTML=arr.map(cardHTML).join("");for(const t of arr)if(t.c)cT(t.id)}
 function cT(id){const t=ALL[id],x={};for(const el of document.querySelectorAll(`[data-tool="${id}"]`))x[el.dataset.k]=(el.type==="date"||el.type==="time")?el.value:parseFloat(el.value);let r;try{r=t.c(x,wts())}catch(e){r=[["Controlla i valori","–"]]}
  $("#to_"+id).innerHTML=r.map(([a,b,w])=>`<div class="rw${w?" wn":""}"><span>${a}</span><b>${b}</b></div>`).join("")}
@@ -686,7 +700,7 @@ let ai={k:"",m:"",models:[],h:[]};try{const v=JSON.parse(localStorage.getItem("a
 const ais=()=>{try{localStorage.setItem("anest_ai",JSON.stringify({k:ai.k,m:ai.m,models:ai.models}))}catch(e){}};
 const AISYS="Sei un consulente esperto di anestesia, terapia intensiva e medicina perioperatoria che risponde a un medico specializzando in anestesia che lavora a Vienna. Rispondi in italiano, in modo conciso e pratico: prima la risposta, poi i punti chiave con dosi e unità quando servono. Cita per nome le linee guida rilevanti (ESAIC, ESICM, ERC, DAS, ASRA, SSC, ESC e altre) e dì chiaramente quando le evidenze sono incerte o le pratiche variano. Non inventare riferimenti. Ricorda che le dosi vanno verificate con la scheda tecnica e il protocollo locale.";
 function pickModel(list){const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);const fl=list.filter(n=>/flash/.test(n)&&!/lite|image|tts|audio|live|thinking-exp|embedding/.test(n));const pool=fl.length?fl:list;return pool.sort((a,b)=>v(b)-v(a)||a.length-b.length)[0]||""}
-async function aiModels(k){const r=await fetch(GB+"/models?pageSize=100&key="+encodeURIComponent(k));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||("Errore "+r.status));return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(n=>n.startsWith("gemini"))}
+async function aiModels(k){const r=await gfetch(GB+"/models?pageSize=100&key="+encodeURIComponent(k));const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||("Errore "+r.status));return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")).map(m=>m.name.replace("models/","")).filter(n=>n.startsWith("gemini"))}
 function mdLite(t){const L=esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").split("\n");let o="",lst=null;const close=()=>{if(lst){o+=`</${lst}>`;lst=null}};
  for(const ln of L){let m;if((m=ln.match(/^\s*[-*•]\s+(.*)/))){if(lst!=="ul"){close();o+="<ul>";lst="ul"}o+=`<li>${m[1]}</li>`}else if((m=ln.match(/^\s*\d+[.)]\s+(.*)/))){if(lst!=="ol"){close();o+="<ol>";lst="ol"}o+=`<li>${m[1]}</li>`}else if((m=ln.match(/^#{1,6}\s+(.*)/))){close();o+=`<h4>${m[1]}</h4>`}else if(ln.trim()){close();o+=`<p>${ln}</p>`}else close()}
  close();return o}
@@ -695,11 +709,113 @@ function rAi(){$("#aiSet").hidden=!!ai.k;$("#aiM").innerHTML=(ai.models||[]).map
 async function aiAsk(){const q=$("#aiQ").value.trim();if(!q)return;if(!ai.k){rAi();$("#aiKm").textContent="Collega prima la chiave gratuita.";return}
  const W=wts(),pre=$("#aiP").checked&&isFinite(W.TBW)?`[Paziente: ${st.pt.s==="f"?"donna":"uomo"}, ${st.pt.h} cm, ${st.pt.w} kg, peso ideale ${nf(W.IBW)} kg]\n`:"";
  ai.h.push({role:"user",parts:[{text:pre+q}]});$("#aiQ").value="";ai.last=q;rAi();const wait=document.createElement("div");wait.className="ans";wait.textContent="Sto pensando…";$("#aiChat").appendChild(wait);$("#aiGo").disabled=true;
- try{const r=await fetch(GB+"/models/"+ai.m+":generateContent?key="+encodeURIComponent(ai.k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:AISYS}]},contents:ai.h,generationConfig:{temperature:0.3}})});
+ try{const r=await gfetch(GB+"/models/"+ai.m+":generateContent?key="+encodeURIComponent(ai.k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:AISYS}]},contents:ai.h,generationConfig:{temperature:0.3}})});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||("Errore "+r.status));
   const t=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("")||"Nessuna risposta (il contenuto potrebbe essere stato bloccato).";ai.h.push({role:"model",parts:[{text:t}]})}
  catch(e){ai.h.pop();$("#aiQ").value=q;wait.remove();const er=document.createElement("div");er.className="ans";er.textContent=/fetch|network|Failed/i.test(e.message)?"Serve internet. In questa anteprima su claude.ai l'assistente non può collegarsi: usalo nell'app sul telefono.":"Errore: "+e.message;$("#aiChat").appendChild(er);$("#aiGo").disabled=false;return}
  $("#aiGo").disabled=false;rAi();$("#aiChat").lastElementChild?.scrollIntoView({block:"start"})}
+
+// ===== tappa 2: sala, ostetricia, specialistiche
+const LAC=[["ropi","Ropivacaina"],["bupi","Bupivacaina"],["levo","Levobupivacaina"],["lido","Lidocaina"]];
+const BLK=[["Interscalenico","10–20 mL"],["Sovraclaveare","20–30 mL"],["Infraclaveare","20–30 mL"],["Ascellare","20–30 mL (5–10 mL per nervo)"],["Erector spinae (ESP)","20–30 mL per lato"],["Serrato anteriore","20–30 mL"],["PECS I / PECS II","10 mL / 20 mL aggiuntivi"],["TAP","15–20 mL per lato"],["Quadrato dei lombi","20–30 mL per lato"],["Guaina dei retti","10–15 mL per lato"],["Fascia iliaca sovrainguinale","30–40 mL"],["PENG","15–20 mL"],["Femorale","15–20 mL"],["Canale degli adduttori","10–20 mL"],["iPACK","15–20 mL"],["Sciatico popliteo","20–30 mL"]];
+TS.push(
+{id:"blk",t:"Blocchi periferici: volumi e controllo della dose",f:[["dr","Farmaco","",0,LAC.map(([k,l],i)=>[i,l])],["pc","Concentrazione","%",0.5],["ml","Volume totale","mL",30]],c:(x,W)=>{const [k,l]=LAC[x.dr],d=drug(D0.find(z=>z[0]===k)),mx=d.lo*W[d.w],mg=x.pc*10*x.ml;return[["Dose",nf(mg)+" mg di "+l.toLowerCase()],["Massimo per il paziente",nf(mx)+" mg"],["Percentuale del massimo",nf(mg/mx*100)+"%",mg>mx]]},h:`<div class="lst">${BLK.map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join("")}</div>`,n:"Volumi tipici nell'adulto, da adattare al paziente e alla tecnica. Additivi: il desametasone 4–8 mg EV prolunga il blocco; molte società preferiscono la via EV a quella perineurale. Somma tutte le dosi nello strumento della dose cumulativa."},
+{id:"obs",t:"Ostetricia: cesareo e preeclampsia",c:()=>[["Spinale: bupivacaina iperbarica 0,5%","10–12,5 mg (2–2,5 mL)"],["Con fentanyl","10–25 µg"],["Con morfina","50–150 µg"],["Fenilefrina in infusione profilattica","25–50 µg/min, da titolare"],["Ossitocina nel cesareo elettivo","1 UI in bolo lento, poi 2,5–7,5 UI/h"],["Carbetocina","100 µg EV lenta"],["Magnesio nella preeclampsia","4 g in 15–20 min, poi 1 g/h"]],n:"Valori dei consensi internazionali su vasopressori e uterotonici nel cesareo e dello schema di Zuspan per il magnesio. Con il magnesio controlla riflessi, respiro e diuresi; antidoto: calcio gluconato 10% 10 mL."},
+{id:"spec",t:"Anestesie specialistiche: riferimenti rapidi",h:`<div class="lst"><div><b>Toracica</b><span>Tubo a doppio lume: donna 35–37 Fr, uomo 39–41 Fr. Ventilazione monopolmonare 4–6 mL/kg di peso predetto, PEEP 5, controlla la driving pressure</span></div><div><b>Neuroanestesia</b><span>PaCO₂ 35–40 mmHg, pressione di perfusione cerebrale 60–70 mmHg, normoglicemia e normotermia</span></div><div><b>Cardioanestesia</b><span>Eparina 300–400 UI/kg per la circolazione extracorporea, ACT > 400–480 s; protamina 1 mg ogni 100 UI</span></div><div><b>Laparoscopia e robotica</b><span>Pressione addominale 12–15 mmHg; Trendelenburg spinta: protezione oculare, edema delle vie aeree, ventilazione protettiva</span></div><div><b>Day surgery</b><span>Profilassi PONV multimodale, analgesia senza oppioidi quando possibile, dimissione con PADSS ≥ 9</span></div></div>`},
+{id:"prosp",t:"Analgesia per intervento (PROSPECT) e percorsi ERAS",h:`<p>Raccomandazioni per singolo intervento: <a href="https://esraeurope.org/prospect/" target="_blank" rel="noopener">PROSPECT (ESRA)</a>. Percorsi di recupero rapido: <a href="https://erassociety.org/guidelines/" target="_blank" rel="noopener">ERAS Society</a>.</p>${CL(["Base per tutti: paracetamolo e FANS o metamizolo, salvo controindicazioni","Desametasone EV se non controindicato","Tecnica regionale o infiltrazione adatta all'intervento","Oppioidi solo di salvataggio","ERAS: niente digiuno prolungato, carboidrati preoperatori, normotermia, liquidi mirati, mobilizzazione e alimentazione precoci"])}`},
+{id:"hypot",t:"Ipotermia intraoperatoria",h:CL(["Misura la temperatura centrale se l'anestesia dura più di 30 minuti","Preriscaldamento attivo 10–30 minuti prima dell'induzione","Aria calda forzata durante l'intervento","Liquidi e sangue riscaldati se più di 500 mL/h","Obiettivo ≥ 36 °C, anche all'arrivo in sala risveglio"])}
+);
+
+// ===== tappa 2: terapia intensiva
+TI2.push(
+{id:"vanco",t:"Vancomicina: dose iniziale",f:[["cr","Clearance della creatinina","mL/min",90]],c:(x,W)=>{const w=W.TBW,iv=x.cr>90?"ogni 8 h":x.cr>=50?"ogni 12 h":"ogni 24 h o secondo i livelli";return[["Carico 20–35 mg/kg (max 3 g)",nf(Math.min(20*w,3000))+"–"+nf(Math.min(35*w,3000))+" mg"],["Mantenimento 15–20 mg/kg",nf(15*w)+"–"+nf(20*w)+" mg "+iv],["Infusione continua dopo carico di 15–20 mg/kg",nf(30*w)+"–"+nf(40*w)+" mg/die"],["Obiettivo","AUC 400–600 mg·h/L"]]},n:"Secondo il consenso ASHP/IDSA 2020. Dosi iniziali: poi aggiusta con i livelli e il servizio di farmacia."},
+{id:"amino",t:"Aminoglicosidi: dose unica giornaliera",c:(x,W)=>{const w=W.bmi>=30?W.ABW:W.TBW;return[["Peso usato",nf(w)+" kg"+(W.bmi>=30?" (aggiustato)":"")],["Gentamicina 5–7 mg/kg",nf(5*w)+"–"+nf(7*w)+" mg"],["Amikacina 15–20 mg/kg",nf(15*w)+"–"+nf(20*w)+" mg"],["Amikacina nello shock settico 25–30 mg/kg",nf(25*w)+"–"+nf(30*w)+" mg"]]},n:"Intervallo successivo secondo i livelli e la funzione renale."},
+{id:"ins",t:"Insulina in terapia intensiva",h:CL(["Obiettivo glicemico 140–180 mg/dL nella maggior parte dei pazienti critici","Inizia l'infusione se la glicemia resta sopra 180 mg/dL","Controlli ogni 1–2 h durante l'infusione, più spesso dopo modifiche","Ipoglicemia < 70 mg/dL: sospendi l'insulina e dai glucosio, ricontrolla dopo 15 min","Attenzione quando si sospende la nutrizione: riduci o sospendi l'insulina","Passaggio al sottocute prima di sospendere l'infusione"]),n:"Obiettivi secondo gli Standards of Care ADA 2026. Le velocità seguono il protocollo del tuo reparto."},
+{id:"form",t:"Nutrizione: velocità della formula",f:[["kcal","Obiettivo","kcal/die",1800],["dens","Densità della formula","kcal/mL",1.25],["prot","Proteine della formula","g/L",63],["h","Ore di infusione","h",24]],c:(x,W)=>{const ml=x.kcal/x.dens,p=ml/1000*x.prot;return[["Volume",nf(ml)+" mL/die"],["Velocità",nf(ml/x.h)+" mL/h"],["Proteine fornite",nf(p)+" g = "+nf(p/W.TBW)+" g/kg"]]},n:"I fabbisogni sono nello strumento ESPEN. Valori di densità e proteine dall'etichetta della formula."},
+{id:"refeed",t:"Rischio di sindrome da rialimentazione (NICE)",h:CL(["Alto rischio con almeno uno: BMI < 16; perdita di peso > 15% in 3–6 mesi; apporto scarso o nullo da più di 10 giorni; potassio, fosfato o magnesio bassi prima di nutrire","Oppure almeno due: BMI < 18,5; perdita di peso > 10% in 3–6 mesi; apporto scarso da più di 5 giorni; abuso di alcol o farmaci come insulina, chemioterapia, antiacidi, diuretici","Se a rischio: inizia con al massimo 10 kcal/kg/die e aumenta lentamente","Tiamina prima di iniziare e per i primi giorni","Controlla potassio, fosfato e magnesio ogni giorno e reintegra"])},
+{id:"prone",t:"Pronazione: checklist",h:CL(["Indicazione: ARDS con P/F < 150 mmHg; sedute di almeno 16 h","Équipe di almeno 5 persone, un leader alla testa","Tubo fissato, aspirato, misura annotata; cateteri e drenaggi controllati","Pre-ossigenazione con FiO₂ 100%","Occhi protetti, cuscini su viso, torace, bacino e ginocchia","Dopo la manovra: posizione del tubo, ventilazione, emodinamica","Cambia la posizione della testa e delle braccia ogni 2–4 h"])},
+{id:"trach",t:"Emergenza da tracheostomia",h:CL(["Chiama aiuto: anestesista ed esperto di vie aeree","O₂ ad alto flusso sia sul viso sia sulla stomia","Valuta la pervietà: capnografia, sondino d'aspirazione","Togli la cannula interna, sgonfia la cuffia","Se non è pervia: rimuovi la cannula","Respira? Se no, ventila dalla bocca (stomia coperta) o dalla stomia","Intubazione orale (se via aerea superiore pervia) o nella stomia con tubo piccolo","Laringectomizzati: si ventila solo dalla stomia"]),n:"Struttura degli algoritmi del National Tracheostomy Safety Project."},
+{id:"pocus",t:"Ecografia point-of-care: valori di riferimento",h:`<div class="lst"><div><b>Vena cava inferiore</b><span>&lt; 2,1 cm e collasso &gt; 50%: pressione atriale destra bassa (circa 3 mmHg); &gt; 2,1 cm e collasso &lt; 50%: alta (circa 15)</span></div><div><b>Linee B</b><span>≥ 3 per campo polmonare: sindrome interstiziale</span></div><div><b>VTI nel tratto di efflusso sinistro</b><span>Normale circa 18–22 cm; sotto 18 cm gittata ridotta</span></div><div><b>TAPSE</b><span>&lt; 17 mm: disfunzione ventricolare destra</span></div><div><b>E/e' medio</b><span>&gt; 14: pressioni di riempimento sinistre elevate</span></div><div><b>VExUS</b><span>Grado 0–3 da vena cava, sovraepatiche, porta e vene renali: grado 3 = congestione grave</span></div></div><p class="note">Protocolli: BLUE (dispnea), FAST ed eFAST (trauma), RUSH (shock).</p>`},
+{id:"bd",t:"Morte cerebrale e donazione",h:CL(["Prerequisiti: causa nota, assenza di farmaci sedativi o miorilassanti attivi, normotermia, assenza di alterazioni metaboliche gravi","Esame clinico: coma, assenza dei riflessi del tronco, test di apnea","Esami strumentali quando richiesti dalla legge o dalla situazione","Medici e tempi di osservazione secondo la normativa nazionale","Contatta presto il coordinamento trapianti"]),n:"Austria: raccomandazioni del Consiglio superiore di sanità (Oberster Sanitätsrat) sulla diagnosi di morte cerebrale. Italia: Decreto ministeriale 11 aprile 2008 e Centro nazionale trapianti."},
+{id:"fam",t:"Colloqui con le famiglie e cure palliative",h:`<p class="note">Schema VALUE per i colloqui in terapia intensiva:</p>${CL(["Valorizza ciò che dicono i familiari","Riconosci (Acknowledge) le emozioni","Ascolta (Listen)","Comprendi (Understand) chi era il paziente come persona","Sollecita (Elicit) le loro domande"])}<p class="note">Cure palliative: controlla dolore, dispnea, secrezioni e agitazione; coinvolgi presto il team di cure palliative quando gli obiettivi cambiano.</p>`}
+);
+
+// ===== tappa 2: utili
+const GLO=[["Propofol","Diprivan","Diprivan","Disoprivan"],["Rocuronio","Esmeron","Esmeron","Esmeron"],["Sugammadex","Bridion","Bridion","Bridion"],["Succinilcolina","Lysthenon","Midarine","Lysthenon"],["Esketamina","Ketanest S","–","Ketanest S"],["Sufentanil","Sufenta","Fentatienil","Sufenta"],["Remifentanil","Ultiva","Ultiva","Ultiva"],["Piritramide","Dipidolor","–","Dipidolor"],["Midazolam","Dormicum","Ipnovel","Dormicum"],["Dexmedetomidina","Dexdor","Dexdor","Dexdor"],["Ropivacaina","Naropin","Naropina","Naropin"],["Bupivacaina","Carbostesin","Marcaina","Carbostesin"],["Levobupivacaina","Chirocaine","Chirocaine","Chirocain"],["Lidocaina","Xylocain","Xylocaina","Xylocain"],["Noradrenalina","Arterenol","Noradrenalina","Arterenol"],["Urapidil","Ebrantil","Ebrantil","Ebrantil"],["Amiodarone","Sedacoron","Cordarone","Cordarex"],["Metamizolo","Novalgin","Novalgina","Novalgin"],["Paracetamolo EV","Perfalgan","Perfalgan","Perfalgan"],["Ondansetron","Zofran","Zofran","Zofran"],["Metoclopramide","Paspertin","Plasil","Paspertin"],["Desametasone","Fortecortin","Soldesam","Fortecortin"],["Enoxaparina","Lovenox","Clexane","Clexane"],["Acido tranexamico","Cyklokapron","Tranex","Cyklokapron"],["Furosemide","Lasix","Lasix","Lasix"]];
+const EN=[["Il paziente è stato intubato senza difficoltà.","The patient was intubated without difficulty."],["Abbiamo eseguito un'induzione in sequenza rapida.","We performed a rapid sequence induction."],["Il paziente è emodinamicamente stabile.","The patient is hemodynamically stable."],["È iniziata la noradrenalina a 0,1 µg/kg/min.","Norepinephrine was started at 0.1 mcg/kg/min."],["Lo scopo di questo studio era valutare…","The aim of this study was to assess…"],["I nostri risultati suggeriscono che…","Our findings suggest that…"],["Il limite principale è il disegno retrospettivo.","The main limitation is the retrospective design."],["Grazie per la domanda, è un punto importante.","Thank you for the question, that is an important point."],["Non ho dati su questo, ma…","I don't have data on that, but…"],["Potrebbe ripetere la domanda?","Could you repeat the question?"],["Vorrei presentare un caso clinico.","I would like to present a clinical case."],["Il paziente ha dato il consenso informato.","The patient gave informed consent."],["È stata posizionata un'epidurale toracica.","A thoracic epidural was placed."],["Il risveglio è stato regolare.","Emergence was uneventful."]];
+const CONG=[["ESAIC · Euroanaesthesia","https://www.esaic.org"],["ESICM · LIVES","https://www.esicm.org"],["ÖGARI · Jahrestagung","https://www.oegari.at"],["SIAARTI · ICARE","https://www.siaarti.it"],["ESRA Congress","https://esraeurope.org"]];
+const QZ=[
+["Quale farmaco antagonizza il blocco da rocuronio incapsulandolo?",["Neostigmina","Sugammadex","Glicopirrolato","Edrofonio"],1,"Il sugammadex è una ciclodestrina che incapsula rocuronio e vecuronio."],
+["Dose di dantrolene iniziale nell'ipertermia maligna?",["1 mg/kg","2,5 mg/kg","5 mg/kg","10 mg/kg"],1,"2,5 mg/kg EV, poi boli fino al controllo."],
+["Quale segno è più precoce nell'ipertermia maligna?",["Ipertermia","Aumento della CO₂ di fine espirazione","Mioglobinuria","CK elevate"],1,"L'ipercapnia non spiegata è spesso il primo segno; la febbre è tardiva."],
+["Volume corrente protettivo nell'ARDS?",["4–8 mL/kg di peso predetto","8–10 mL/kg di peso reale","10–12 mL/kg di peso predetto","6 mL/kg di peso reale"],0,"Si calcola sul peso predetto da sesso e altezza."],
+["Secondo le evidenze attuali, il propofol è controindicato in caso di allergia a…",["Uova","Soia","Arachidi","Nessuna delle tre"],3,"Le evidenze attuali non indicano controindicazione con allergia a uova, soia o arachidi."],
+["Quale anestetico locale ha la cardiotossicità maggiore?",["Lidocaina","Ropivacaina","Bupivacaina","Prilocaina"],2,"La bupivacaina, soprattutto la miscela racemica, è la più cardiotossica."],
+["Quale farmaco può causare metaemoglobinemia ad alte dosi?",["Prilocaina","Ropivacaina","Bupivacaina","Levobupivacaina"],0,"La prilocaina (o-toluidina) e la benzocaina possono causare metaemoglobinemia."],
+["Effetto della succinilcolina sul potassio?",["Riduzione di circa 0,5 mmol/L","Aumento di circa 0,5 mmol/L","Nessun effetto","Aumento di 2 mmol/L in tutti"],1,"Aumento di circa 0,5 mmol/L; molto di più in ustionati, denervazione e immobilità prolungata."],
+["MAC del sevoflurano nell'adulto di 40 anni?",["0,8%","1,2%","2%","6%"],2,"Circa 2%; il desflurano circa 6%, l'isoflurano circa 1,2%."],
+["Quale formula stima la PaCO₂ attesa nell'acidosi metabolica?",["Henderson","Winter","Cockcroft-Gault","Fick"],1,"PaCO₂ = 1,5 × HCO₃⁻ + 8 ± 2."],
+["Nella sepsi, la Surviving Sepsis Campaign suggerisce una PAM iniziale di…",["55 mmHg","65 mmHg","75 mmHg","85 mmHg"],1,"Obiettivo iniziale 65 mmHg."],
+["Vasopressore di prima scelta nello shock settico?",["Dopamina","Adrenalina","Noradrenalina","Fenilefrina"],2,"La noradrenalina è il vasopressore di prima linea."],
+["L'adrenalina nell'arresto cardiaco dell'adulto si ripete ogni…",["1–2 min","3–5 min","6–8 min","10 min"],1,"Ogni 3–5 minuti."],
+["Energia di defibrillazione nel bambino secondo ERC?",["2 J/kg","4 J/kg","6 J/kg","10 J/kg"],1,"4 J/kg."],
+["Quale scala valuta il delirium in terapia intensiva?",["RASS","CAM-ICU","GCS","CPOT"],1,"Il CAM-ICU valuta il delirium; il RASS la sedazione."],
+["Il gradiente A-a normale in aria ambiente è circa…",["età/4 + 4 mmHg","età/2 mmHg","20 + età mmHg","sempre < 5 mmHg"],0,"Approssimazione comune: età/4 + 4."],
+["Nell'iperkaliemia con alterazioni ECG il primo farmaco è…",["Insulina","Calcio","Bicarbonato","Furosemide"],1,"Il calcio stabilizza la membrana miocardica."],
+["Il test di apnea nella morte cerebrale verifica…",["La risposta all'ipercapnia","La risposta all'ipossia","Il riflesso corneale","Il riflesso della tosse"],0,"Si valuta l'assenza di respiro con PaCO₂ elevata."],
+["Quale farmaco è controindicato nell'ipertermia maligna come trattamento delle aritmie?",["Amiodarone","Calcio-antagonisti","β-bloccanti","Lidocaina"],1,"I calcio-antagonisti con dantrolene possono causare iperkaliemia e depressione cardiaca."],
+["Intralipid 20% nella tossicità da anestetici locali, bolo nell'adulto > 70 kg?",["50 mL","100 mL","250 mL","500 mL"],1,"100 mL in 2–3 minuti secondo ASRA."],
+["Quale punteggio predice le apnee ostruttive?",["Apfel","STOP-Bang","RCRI","ARISCAT"],1,"STOP-Bang."],
+["Fattori di rischio di Apfel per PONV: quale NON è incluso?",["Sesso femminile","Fumo","Oppioidi postoperatori","Storia di cinetosi"],1,"Il non essere fumatore è il fattore di rischio; il fumo protegge."],
+["Pressione di plateau massima consigliata nell'ARDS?",["25 cmH₂O","30 cmH₂O","35 cmH₂O","40 cmH₂O"],1,"≤ 30 cmH₂O."],
+["La clearance di Cockcroft-Gault nella donna si moltiplica per…",["0,75","0,85","0,9","1,1"],1,"× 0,85."],
+["Dose di acido tranexamico nel trauma (CRASH-2)?",["1 g in 10 min, poi 1 g in 8 h","2 g in bolo unico","15 mg/kg ogni 6 h","500 mg"],0,"Entro 3 ore dal trauma."]
+];
+const LISTS={
+ corsi:{k:"anest_corsi",f:[["t","Corso o evento","text"],["d","Data","date"],["cr","Crediti","number"],["sc","Scadenza (facoltativa)","date"]],sum:a=>`Crediti totali: ${nf(a.reduce((s,x)=>s+(+x.cr||0),0))}`,row:x=>`<b>${esc(x.t)}</b>${x.d?" · "+new Date(x.d+"T12:00:00").toLocaleDateString("it-IT"):""}${x.cr?" · "+esc(x.cr)+" crediti":""}${x.sc?" · scade il "+new Date(x.sc+"T12:00:00").toLocaleDateString("it-IT"):""}`,cls:x=>{if(!x.sc)return"";const d=(new Date(x.sc+"T12:00:00")-new Date(todayISO()+"T12:00:00"))/864e5;return d<0?"old":d<=60?"soon":""}},
+ turni:{k:"anest_turni",f:[["d","Data","date"],["a","Inizio","time"],["b","Fine","time"],["ty","Tipo (giorno, notte, guardia)","text"]],sum:a=>{const h=x=>{if(!x.a||!x.b)return 0;const [h1,m1]=x.a.split(":").map(Number),[h2,m2]=x.b.split(":").map(Number);let m=(h2*60+m2)-(h1*60+m1);if(m<=0)m+=1440;return m/60};const mo=todayISO().slice(0,7);return `Ore nel mese corrente: ${nf(a.filter(x=>(x.d||"").startsWith(mo)).reduce((s,x)=>s+h(x),0))} · totale registrato: ${nf(a.reduce((s,x)=>s+h(x),0))}`},row:x=>`<b>${x.d?new Date(x.d+"T12:00:00").toLocaleDateString("it-IT"):""}</b> ${esc(x.a||"")}–${esc(x.b||"")} ${esc(x.ty||"")}`},
+ obi:{k:"anest_obi",f:[["t","Obiettivo formativo","text"]],chk:true,sum:a=>`Completati: ${a.filter(x=>x.ok).length} di ${a.length}`,row:x=>`${x.ok?"✓ ":""}<b>${esc(x.t)}</b>`},
+ note:{k:"anest_note",f:[["t","Nota sul caso (senza dati del paziente)","text"]],sum:a=>`${a.length} note`,row:x=>esc(x.t)}
+};
+const LD={};for(const n in LISTS){try{LD[n]=JSON.parse(localStorage.getItem(LISTS[n].k))||[]}catch(e){LD[n]=[]}}
+const ldSave=n=>{try{localStorage.setItem(LISTS[n].k,JSON.stringify(LD[n]))}catch(e){}};
+const listHTML=n=>`<div class="tf">${LISTS[n].f.map(([k,l,ty])=>`<label>${l}<input type="${ty}" data-li="${n}" data-k="${k}"${ty==="number"?' step="any" inputmode="decimal"':""}></label>`).join("")}</div><div class="mb"><button class="bt" data-liadd="${n}">Aggiungi</button></div><p class="note" id="lis_${n}"></p><div class="lst" id="lil_${n}"></div>`;
+function rList(n){const L=LISTS[n],a=LD[n];const s=$("#lis_"+n);if(!s)return;s.textContent=a.length?L.sum(a):"Nessun elemento.";
+ $("#lil_"+n).innerHTML=a.map((x,i)=>`<div class="${L.cls?L.cls(x):""}"><span>${L.row(x)}</span><span style="display:flex">${L.chk?`<button data-litog="${n}:${i}" aria-label="Segna come fatto">${x.ok?"↺":"✓"}</button>`:""}<button data-lidel="${n}:${i}" aria-label="Elimina">×</button></span></div>`).join("")}
+let qi=0,qs=0,qa=false;
+function rQuiz(){const el=$("#qz");if(!el)return;if(qi>=QZ.length){el.innerHTML=`<p><b>Punteggio: ${qs} su ${QZ.length}</b></p><button class="bt" data-qrestart>Ricomincia</button>`;return}
+ const [q,o]=QZ[qi];el.innerHTML=`<p class="note">Domanda ${qi+1} di ${QZ.length} · punti ${qs}</p><p><b>${q}</b></p>${o.map((t,i)=>`<button class="sr" data-qa="${i}">${t}</button>`).join("")}<p id="qfb"></p>`;qa=false}
+TU.push(
+{id:"glo",t:"Nomi commerciali in Austria, Italia, Germania",h:`<input id="gloQ" type="search" placeholder="Cerca un farmaco" style="margin-bottom:6px"><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:14px" id="gloT"></table></div>`,n:"Esempi comuni: le confezioni disponibili cambiano, controlla sempre il principio attivo."},
+{id:"ycomp",t:"Compatibilità dei farmaci nella stessa via",h:CL(["Regola di base: un farmaco per via, soprattutto vasopressori e farmaci critici","Non aggiungere farmaci a sangue, emulsioni lipidiche o nutrizione parenterale","Lume dedicato per vasopressori: niente boli nella stessa via","In caso di dubbio: lume separato o banca dati verificata"]),n:"Le tabelle di compatibilità affidabili sono protette da copyright: non le copio nell'app. Banca dati gratuita: Stabilis (stabilis.org). Chiedi anche alla farmacia ospedaliera."},
+{id:"carenze",t:"Farmaci in carenza",h:`<p>In Austria le carenze e le limitazioni di distribuzione sono pubblicate dall'agenzia del farmaco BASG: <a href="https://www.basg.gv.at" target="_blank" rel="noopener">basg.gv.at</a> (sezione «Vertriebseinschränkungen»). In Italia: <a href="https://www.aifa.gov.it" target="_blank" rel="noopener">AIFA, farmaci carenti</a>.</p>`},
+{id:"en",t:"Inglese medico",h:`<div>${EN.map(([i,e])=>`<div class="ph"><b>${e}</b><span>${i}</span></div>`).join("")}</div>`},
+{id:"quiz",t:"Quiz per l'EDAIC",h:`<div id="qz"></div>`,n:"Domande di ripasso: non sostituiscono i testi ufficiali dell'esame."},
+{id:"corsi",t:"Corsi, crediti e scadenze (ECM, DFP, ALS, ATLS, PALS)",h:listHTML("corsi"),n:"Arancione: scade entro 60 giorni. Rosso: scaduto."},
+{id:"turni",t:"Turni e ore",h:listHTML("turni")},
+{id:"obi",t:"Obiettivi formativi",h:listHTML("obi")},
+{id:"note",t:"Note sui casi clinici",h:`<div id="noteGate" class="rg" hidden><p>Le note sono protette dal blocco del telefono.</p><button class="bt" id="noteUnlock">Sblocca con impronta o PIN</button></div>`+listHTML("note"),n:"Mai nomi, date di nascita o altri dati che identificano il paziente."},
+{id:"cong",t:"Congressi",h:`<div class="lst">${CONG.map(([n,u])=>`<div><a href="${u}" target="_blank" rel="noopener">${n}</a></div>`).join("")}</div><p class="note">Date e scadenze degli abstract cambiano ogni anno: controllale sul sito.</p>`},
+{id:"ben",t:"Benessere nei turni",h:CL(["Una pausa breve ogni 4–6 ore, anche di 10 minuti","Bevi e mangia qualcosa durante il turno di notte","Dopo la notte: pisolino breve prima di guidare, o niente auto","Parla con un collega dopo un evento difficile","Se ti senti esausto da settimane, chiedi supporto: medico del lavoro, Ärztekammer, servizi di supporto per i medici"])}
+);
+
+// ===== preferiti, profili, backup, ponte Android
+function rFav(){const f=(st.fav||[]).filter(id=>ALL[id]);$("#favs").innerHTML=f.length?`<p class="note">Preferiti</p>`+f.map(id=>`<button class="sr" data-gofav="${id}">★ ${ALL[id].t}</button>`).join(""):`<p class="note">Tocca «Aggiungi ai preferiti» dentro uno strumento per vederlo qui.</p>`;
+ document.querySelectorAll("[data-fav]").forEach(b=>{b.textContent=(st.fav||[]).includes(b.dataset.fav)?"★ Nei preferiti":"☆ Aggiungi ai preferiti"})}
+function goTool(id){const t=ALL[id];if(!t)return;tab(t._tab);const el=document.getElementById("tc_"+id);if(el){el.open=true;setTimeout(()=>el.scrollIntoView({block:"start"}),50)}}
+function profInit(){if(!st.profiles){st.profiles={"Il mio protocollo":st.ov||{}};st.prof="Il mio protocollo";save()}rProf()}
+function rProf(){$("#prS").innerHTML=Object.keys(st.profiles).map(n=>`<option${n===st.prof?" selected":""}>${esc(n)}</option>`).join("");$("#prLock").checked=!!st.lock}
+function applyLock(){document.querySelectorAll("#pl input,#pl select,#rs,#prI,#prL").forEach(e=>e.disabled=!!st.lock)}
+function bkCollect(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("anest"))o[k]=localStorage.getItem(k)}return JSON.stringify({app:"anestesia",v:1,data:o})}
+function bkRestore(txt){try{const j=JSON.parse(txt);if(j.app!=="anestesia"||!j.data)throw 0;for(const k in j.data)if(k.startsWith("anest"))localStorage.setItem(k,j.data[k]);$("#bkM").textContent="Backup ripristinato: ricarico l'app…";setTimeout(()=>location.reload(),800)}catch(e){$("#bkM").textContent="Il testo o il file non è un backup valido di questa app."}}
+window.onBackupLoaded=t=>bkRestore(t);
+window.onVoice=t=>{const id=window.__vt||"sq",el=document.getElementById(id);if(el&&t){el.value=t;el.dispatchEvent(new Event("input"))}};
+const __cb={};window.onHttp=(id,status,text)=>{const c=__cb[id];if(!c)return;delete __cb[id];c({ok:status>=200&&status<300,status,json:async()=>JSON.parse(text||"{}")})};
+function nfetch(url,opt){return new Promise(res=>{const id=Math.random().toString(36).slice(2);__cb[id]=res;AndroidApp.http(id,url,(opt&&opt.method)||"GET",(opt&&opt.body)||"")})}
+async function gfetch(url,opt){try{return await fetch(url,opt)}catch(e){if(window.AndroidApp&&"http" in AndroidApp)return nfetch(url,opt);throw e}}
+let notesOpen=false;window.onAuth=ok=>{notesOpen=!!ok;rNotesLock()};
+function rNotesLock(){const box=$("#lil_note"),gate=$("#noteGate");if(!box)return;const need=window.AndroidApp&&"auth" in AndroidApp;const show=!need||notesOpen;box.hidden=!show;document.querySelectorAll('[data-li="note"],[data-liadd="note"]').forEach(e=>e.hidden=!show);if(gate)gate.hidden=show}
+function rGlo(){const q=($("#gloQ")?.value||"").trim().toLowerCase();$("#gloT").innerHTML=`<thead><tr><th style="text-align:left">Principio attivo</th><th style="text-align:left">Austria</th><th style="text-align:left">Italia</th><th style="text-align:left">Germania</th></tr></thead><tbody>${GLO.filter(r=>!q||r.join(" ").toLowerCase().includes(q)).map(r=>`<tr>${r.map((c,i)=>`<td style="padding:6px 4px;border-bottom:1px solid var(--line)">${i?c:"<b>"+c+"</b>"}</td>`).join("")}</tr>`).join("")}</tbody>`;$("#gloT").classList.add("stack")}
 
 // ===== ricerca globale
 function rSearch(){const q=$("#sq").value.trim().toLowerCase();if(q.length<2){$("#sres").innerHTML=`<p class="note">Scrivi almeno 2 lettere.</p>`;return}
@@ -736,6 +852,31 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='caA'){const n=$('#caN').value.trim(),d=$('#caD').value;if(n&&d){ca.push({n,d});cos();$('#caN').value='';rCo()}}});
 document.addEventListener('input',e=>{if(e.target.id==='deQ')rDe()});
 $('#sq').addEventListener('input',rSearch);
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.dataset.fav){const f=st.fav||(st.fav=[]),i=f.indexOf(t.dataset.fav);i<0?f.push(t.dataset.fav):f.splice(i,1);save();rFav()}
+ if(t.dataset.gofav)goTool(t.dataset.gofav);
+ if(t.dataset.liadd){const n=t.dataset.liadd,o={};document.querySelectorAll(`[data-li="${n}"]`).forEach(i=>{o[i.dataset.k]=i.value.trim();i.value=""});if(Object.values(o).some(v=>v)){LD[n].push(o);ldSave(n);rList(n)}}
+ if(t.dataset.lidel){const [n,i]=t.dataset.lidel.split(":");LD[n].splice(+i,1);ldSave(n);rList(n)}
+ if(t.dataset.litog){const [n,i]=t.dataset.litog.split(":");LD[n][+i].ok=!LD[n][+i].ok;ldSave(n);rList(n)}
+ if(t.dataset.qa!=null&&!qa){qa=true;const ok=+t.dataset.qa===QZ[qi][2];if(ok)qs++;document.querySelectorAll("[data-qa]").forEach(b=>{if(+b.dataset.qa===QZ[qi][2])b.style.borderColor="#1f8a4c";else if(b===t)b.style.borderColor="#e0332b"});$("#qfb").innerHTML=`<b>${ok?"Giusto.":"Non proprio."}</b> ${QZ[qi][3]}<br><button class="bt" data-qnext style="margin-top:8px">Avanti</button>`}
+ if(t.hasAttribute("data-qnext")){qi++;rQuiz()}
+ if(t.hasAttribute("data-qrestart")){qi=0;qs=0;rQuiz()}
+ if(t.id==="noteUnlock"){try{AndroidApp.auth()}catch(x){}}});
+document.addEventListener("input",e=>{if(e.target.id==="gloQ")rGlo()});
+$("#prS").addEventListener("change",e=>{st.profiles[st.prof]=st.ov;st.prof=e.target.value;st.ov=JSON.parse(JSON.stringify(st.profiles[st.prof]||{}));st.src="mio";save();rProt();rDrugs();$("#prMsg").textContent="Profilo attivo: "+st.prof});
+$("#prN").addEventListener("click",()=>{const n=$("#prNm").value.trim();if(!n)return;st.profiles[st.prof]=st.ov;st.profiles[n]=JSON.parse(JSON.stringify(st.ov));st.prof=n;save();$("#prNm").value="";rProf();$("#prMsg").textContent="Creato il profilo «"+n+"»."});
+$("#prD").addEventListener("click",()=>{if(Object.keys(st.profiles).length<2){$("#prMsg").textContent="Serve almeno un profilo.";return}delete st.profiles[st.prof];st.prof=Object.keys(st.profiles)[0];st.ov=JSON.parse(JSON.stringify(st.profiles[st.prof]));save();rProf();rProt();rDrugs()});
+$("#prE").addEventListener("click",e=>copyText(JSON.stringify({app:"anestesia-protocollo",v:1,nome:st.prof,ov:st.ov}),e.target));
+$("#prL").addEventListener("click",()=>{try{const j=JSON.parse($("#prI").value);if(j.app!=="anestesia-protocollo"||typeof j.ov!=="object")throw 0;const ok={};for(const k in j.ov){if(!D0.find(r=>r[0]===k))continue;const o={};for(const f of ["lo","hi","c"])if(isFinite(+j.ov[k][f])&&+j.ov[k][f]>0)o[f]=+j.ov[k][f];if(["TBW","IBW","LBW","ABW"].includes(j.ov[k].w))o.w=j.ov[k].w;if(Object.keys(o).length)ok[k]=o}st.ov=ok;st.profiles[st.prof]=ok;save();$("#prI").value="";rProt();rDrugs();$("#prMsg").textContent="Protocollo importato: "+Object.keys(ok).length+" farmaci."}catch(x){$("#prMsg").textContent="Il testo non è un protocollo valido di questa app."}});
+$("#prLock").addEventListener("change",e=>{st.lock=e.target.checked;save();applyLock()});
+$("#bkE").addEventListener("click",e=>{const j=bkCollect();if(window.AndroidApp&&"saveFile" in AndroidApp){AndroidApp.saveFile("anestesia-backup-"+todayISO()+".json",j)}else{copyText(j,e.target);$("#bkM").textContent="Backup copiato: incollalo in una nota o in un file per conservarlo."}});
+$("#bkI").addEventListener("click",()=>{if(window.AndroidApp&&"openFile" in AndroidApp){AndroidApp.openFile();return}const ta=$("#bkT");if(ta.hidden){ta.hidden=false;ta.focus()}else bkRestore(ta.value)});
+if(window.AndroidApp){if("voice" in AndroidApp){$("#vS").hidden=false;$("#vA").hidden=false}if("print" in AndroidApp)$("#prtB").hidden=false}
+$("#vS").addEventListener("click",()=>{window.__vt="sq";AndroidApp.voice()});
+$("#vA").addEventListener("click",()=>{window.__vt="aiQ";AndroidApp.voice()});
+$("#prtB").addEventListener("click",()=>AndroidApp.print());
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains("pg"))tab(h)});
+
 $("#aiGo").addEventListener("click",aiAsk);
 $("#aiNew").addEventListener("click",()=>{ai.h=[];rAi()});
 $("#aiM").addEventListener("change",e=>{ai.m=e.target.value;ais()});
@@ -769,13 +910,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 8';
+const PAGE='8 dicembre 2026 · 9';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();cpRender();rSearch();preset();all();tab(st.tab||'fa');
+rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
 }
 </script>
 </body></html>
