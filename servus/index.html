@@ -15461,6 +15461,367 @@ try{ if(!(typeof SES!=="undefined"&&SES)) render(); }catch(e){}
 })();
 
 </script>
+<script>
+"use strict";
+/* =========================================================
+   EXTRA: parlare, dialoghi in ospedale, lezioni private, libro,
+   parole da Folio, unione dei progressi tra dispositivi
+   ========================================================= */
+(function(){
+  const A=()=>window.AndroidTTS||null;
+  const has=f=>{ try{ return !!(A()&&typeof A()[f]==="function"); }catch(e){ return false; } };
+
+  /* ---------- parole personali ---------- */
+  function splitArt(de){
+    const m=String(de).trim().match(/^(der|die|das)\s+(.+)$/i);
+    if(!m) return {de:String(de).trim(),g:""};
+    return {de:m[2].trim(),g:{der:"m",die:"f",das:"n"}[m[1].toLowerCase()]};
+  }
+  function addWord(de,it,ex,exIt,tag){
+    const a=splitArt(de); if(!a.de) return null;
+    const key="w:"+a.de;
+    if(!ITEMS[key]){
+      const it2={key,kind:a.de.split(" ").length>2?"s":"w",de:a.de,it:String(it||"").trim()||"?",g:a.g,ex:ex||"",exIt:exIt||"",pl:"",unit:"custom",tag:tag||""};
+      S.custom=S.custom||{}; S.custom[key]=it2; ITEMS[key]=it2; ALLW.push(it2);
+    } else if(S.custom&&S.custom[key]&&tag&&!S.custom[key].tag){ S.custom[key].tag=tag; }
+    if(!S.srs[key]) S.srs[key]={b:0,d:Date.now()};
+    try{ DCACHE=null; BIG=null; }catch(e){}
+    return key;
+  }
+  window.servusAddWord=addWord;
+
+  /* righe "Wort - traduzione" / "Wort = traduzione" / "Wort: traduzione" / solo "Wort" */
+  function parseLines(txt){
+    return String(txt||"").split(/\n+/).map(l=>l.replace(/^[\s•\-–*\d.)]+/,"").trim()).filter(l=>l.length>1).map(l=>{
+      const m=l.split(/\s+[-–=:]\s+|\t|\s*=\s*/);
+      return {de:(m[0]||"").trim(),it:(m.slice(1).join(" ")||"").trim()};
+    }).filter(x=>x.de&&/[a-zäöüß]/i.test(x.de));
+  }
+  async function translateMissing(rows){
+    for(const r of rows){
+      if(r.it) continue;
+      try{ if(typeof trWebOk==="function"&&trWebOk()){ const t=await mtGoogle(r.de,"de","it"); r.it=t.out; } }catch(e){}
+    }
+    return rows;
+  }
+
+  /* ---------- foto + riconoscimento del testo ---------- */
+  const OCR_CB={}; let OCR_N=0;
+  window.__ocrResult=function(id,json){ const f=OCR_CB[id]; delete OCR_CB[id]; let r={}; try{ r=JSON.parse(json); }catch(e){} if(f) f(r); };
+  function ocr(src){ return new Promise(res=>{ if(!has("ocrPhoto")){ res({ok:false,err:"Disponibile nell'app Android"}); return; } const id="o"+(++OCR_N); OCR_CB[id]=res; A().ocrPhoto(src,id); }); }
+
+  /* ---------- riconoscimento vocale ---------- */
+  const STT_CB={}; let STT_N=0;
+  window.__sttResult=function(id,json){ const f=STT_CB[id]; delete STT_CB[id]; let r={}; try{ r=JSON.parse(json); }catch(e){} if(f) f(r); };
+  function listen(lang){ return new Promise(res=>{ if(!has("listen")){ res({ok:false,err:"Il microfono funziona nell'app Android"}); return; } const id="s"+(++STT_N); STT_CB[id]=res; A().listen(lang||"de-AT",id); }); }
+
+  const toks=s=>norm(s).split(" ").filter(Boolean);
+  function align(target,said){
+    const T=toks(target), H=toks(said), n=T.length, m=H.length;
+    const L=[...Array(n+1)].map(()=>Array(m+1).fill(0));
+    for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) L[i][j]=T[i]===H[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+    const ok=Array(n).fill(false); let i=0,j=0;
+    while(i<n&&j<m){ if(T[i]===H[j]){ ok[i]=true; i++; j++; } else if(L[i+1][j]>=L[i][j+1]) i++; else j++; }
+    return {ok,score:n?ok.filter(Boolean).length/n:0};
+  }
+  function bestOf(target,alts){ let b={score:-1}; (alts||[]).forEach(a=>{ const r=align(target,a); if(r.score>b.score) b=Object.assign(r,{said:a}); }); return b.score<0?{score:0,ok:toks(target).map(()=>false),said:""}:b; }
+  function colorWords(target,ok){
+    const words=String(target).split(/\s+/); let k=0;
+    return words.map(w=>{ const nt=toks(w).length; let good=true; for(let x=0;x<nt;x++){ if(!ok[k+x]) good=false; } k+=nt;
+      return `<span style="color:${nt===0?"inherit":good?"var(--ok)":"var(--bad)"};font-weight:600">${esc(w)}</span>`; }).join(" ");
+  }
+
+  /* ---------- 1. PARLA: pronuncia ---------- */
+  let PR=null;
+  function prPool(cat){
+    const out=[];
+    Object.keys(PHRASES).forEach(c=>{ if(cat&&cat!==c) return; (PHRASES[c]||[]).forEach(p=>{ const [de,it]=String(p).split("|"); if(de) out.push({de,it:it||"",c}); }); });
+    return out;
+  }
+  function openSpeak(cat){
+    const pool=shuffle(prPool(cat)); if(!pool.length){ toast("Nessuna frase"); return; }
+    PR={pool,i:0,cat:cat||"",res:null,busy:false};
+    prRender();
+  }
+  function prRender(){
+    const p=PR.pool[PR.i%PR.pool.length], cats=Object.keys(PHRASES);
+    const r=PR.res;
+    modal(`<h2 style="margin-top:0">Parla</h2>
+      <select id="prCat" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px">
+        <option value="">Tutte le frasi</option>${cats.map(c=>`<option ${c===PR.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
+      <div class="card" style="text-align:center">
+        <div style="font-size:21px;line-height:1.35">${r?colorWords(p.de,r.ok):esc(p.de)}</div>
+        <div class="mute" style="margin-top:6px">${esc(p.it)}</div>
+        ${r?`<div style="margin-top:10px;font-weight:700;color:${r.score>=.8?"var(--ok)":r.score>=.5?"var(--acc)":"var(--bad)"}">${Math.round(r.score*100)}% ${r.score>=.8?"· Sehr gut!":r.score>=.5?"· quasi":"· riprova"}</div>
+          <div class="mute small" style="margin-top:4px">Ho capito: «${esc(r.said||"…")}»</div>`:""}
+      </div>
+      <div class="grid2"><button class="btn sec" id="prHear">🔊 Ascolta</button><button class="btn" id="prMic">${PR.busy?"Ti ascolto…":"🎤 Parla"}</button></div>
+      <div class="grid2" style="margin-top:8px"><button class="btn ghost" id="prSlow">🐢 Lento</button><button class="btn acc" id="prNext">Avanti ›</button></div>
+      <button class="btn ghost" id="prX" style="margin-top:8px;width:100%">Chiudi</button>`);
+    $("#prCat").onchange=e=>openSpeak(e.target.value);
+    $("#prHear").onclick=()=>speak(p.de);
+    $("#prSlow").onclick=()=>speak(p.de,true);
+    $("#prNext").onclick=()=>{ PR.i++; PR.res=null; prRender(); };
+    $("#prX").onclick=closeModal;
+    $("#prMic").onclick=async()=>{
+      if(PR.busy) return; PR.busy=true; prRender();
+      const r=await listen("de-AT"); PR.busy=false;
+      if(!r.ok){ toast(r.err||"Non ho sentito nulla"); prRender(); return; }
+      PR.res=bestOf(p.de,r.alts);
+      if(PR.res.score>=.8) addXP(4); else if(PR.res.score>=.5) addXP(2);
+      prRender();
+    };
+  }
+
+  /* ---------- 2. DIALOGHI IN OSPEDALE ---------- */
+  const DIAL=[
+   {t:"Visita preanestesiologica",s:"Prämedikationsgespräch: conosci il paziente prima dell'intervento.",x:[
+    ["Guten Tag, Herr Doktor.","Buongiorno, dottore.",["Guten Tag, ich bin Ihr Narkosearzt.","Grüß Gott, ich bin der Anästhesist."],"Presentati come anestesista."],
+    ["Freut mich. Was passiert jetzt?","Piacere. Cosa succede adesso?",["Ich stelle Ihnen ein paar Fragen zur Narkose.","Ich möchte mit Ihnen über die Narkose sprechen."],"Spiega che farai alcune domande sull'anestesia."],
+    ["Ja, natürlich.","Sì, certo.",["Haben Sie Allergien?","Sind Sie gegen etwas allergisch?"],"Chiedi delle allergie."],
+    ["Ja, gegen Penicillin.","Sì, alla penicillina.",["Nehmen Sie regelmäßig Medikamente?","Welche Medikamente nehmen Sie?"],"Chiedi dei farmaci che prende."],
+    ["Ich nehme Tabletten für den Blutdruck.","Prendo pastiglie per la pressione.",["Hatten Sie schon einmal eine Narkose?","Wurden Sie schon einmal operiert?"],"Chiedi di anestesie precedenti."],
+    ["Ja, vor fünf Jahren. Mir war danach sehr schlecht.","Sì, cinque anni fa. Dopo stavo molto male.",["Wir geben Ihnen ein Medikament gegen Übelkeit.","Wir geben Ihnen etwas gegen die Übelkeit."],"Rassicura: darete un farmaco contro la nausea."],
+    ["Danke. Muss ich nüchtern sein?","Grazie. Devo essere a digiuno?",["Bitte essen Sie ab Mitternacht nichts mehr.","Ab Mitternacht bitte nichts mehr essen."],"Digiuno da mezzanotte."],
+    ["Und trinken?","E bere?",["Wasser dürfen Sie bis zwei Stunden vorher trinken.","Klares Wasser bis zwei Stunden vor der Operation."],"Acqua fino a due ore prima."]]},
+   {t:"Consenso all'anestesia generale",s:"Aufklärung: spiega rischi e procedura.",x:[
+    ["Ist die Narkose gefährlich?","L'anestesia è pericolosa?",["Die Narkose ist heute sehr sicher.","Das Risiko ist sehr gering."],"Rassicura: oggi è molto sicura."],
+    ["Was kann passieren?","Cosa può succedere?",["Manchmal gibt es Halsschmerzen oder Übelkeit.","Häufig sind Halsschmerzen, Übelkeit oder Heiserkeit."],"Effetti comuni: mal di gola, nausea, raucedine."],
+    ["Und die Zähne?","E i denti?",["Selten kann ein Zahn beschädigt werden.","Sehr selten können Zähne beschädigt werden."],"Raramente un dente può danneggiarsi."],
+    ["Spüre ich etwas während der Operation?","Sento qualcosa durante l'operazione?",["Nein, Sie schlafen und spüren nichts.","Nein, Sie schlafen tief und haben keine Schmerzen."],"No: dorme e non sente nulla."],
+    ["Gut. Wo muss ich unterschreiben?","Bene. Dove devo firmare?",["Bitte unterschreiben Sie hier.","Hier, bitte."],"Indica dove firmare."]]},
+   {t:"Induzione in sala operatoria",s:"Einleitung im OP: comandi al paziente.",x:[
+    ["Mir ist ein bisschen kalt.","Ho un po' freddo.",["Wir geben Ihnen eine warme Decke.","Ich hole Ihnen eine warme Decke."],"Offri una coperta calda."],
+    ["Danke. Was machen Sie jetzt?","Grazie. Cosa fate adesso?",["Wir kleben jetzt die EKG-Elektroden.","Ich lege Ihnen jetzt die Blutdruckmanschette an."],"Spiega il monitoraggio (ECG, bracciale)."],
+    ["Ist das die Maske?","È la mascherina?",["Ja, das ist nur Sauerstoff. Atmen Sie ruhig.","Ja, bitte tief einatmen, das ist Sauerstoff."],"È solo ossigeno: respiri tranquillo."],
+    ["Es brennt ein bisschen im Arm.","Brucia un po' nel braccio.",["Das ist normal, das Medikament brennt kurz.","Das ist das Schlafmittel, das ist normal."],"È normale, il farmaco brucia un attimo."],
+    ["Ich werde müde…","Divento stanco…",["Denken Sie an etwas Schönes.","Schlafen Sie gut, wir passen auf Sie auf."],"Saluta: pensi a qualcosa di bello."]]},
+   {t:"Sala risveglio",s:"Aufwachraum: risveglio e dolore.",x:[
+    ["Wo bin ich?","Dove sono?",["Sie sind im Aufwachraum. Die Operation ist vorbei.","Die Operation ist gut gegangen, Sie sind im Aufwachraum."],"È in sala risveglio, operazione finita."],
+    ["Ich habe Schmerzen.","Ho dolore.",["Wie stark sind die Schmerzen von null bis zehn?","Auf einer Skala von null bis zehn, wie stark?"],"Chiedi il dolore da 0 a 10."],
+    ["Ungefähr sieben.","Circa sette.",["Ich gebe Ihnen jetzt ein Schmerzmittel.","Sie bekommen sofort etwas gegen die Schmerzen."],"Dai un antidolorifico."],
+    ["Mir ist übel.","Ho nausea.",["Ich gebe Ihnen etwas gegen die Übelkeit.","Sie bekommen ein Medikament gegen Übelkeit."],"Farmaco contro la nausea."],
+    ["Darf ich etwas trinken?","Posso bere qualcosa?",["Ja, ein paar Schlucke Wasser.","In einer Stunde dürfen Sie etwas trinken."],"Sì, qualche sorso d'acqua."]]},
+   {t:"Anestesia spinale",s:"Spinalanästhesie: posizione e sensazioni.",x:[
+    ["Muss ich mich hinsetzen?","Devo sedermi?",["Ja, bitte setzen Sie sich und machen Sie einen Katzenbuckel.","Bitte setzen Sie sich auf und machen Sie den Rücken rund."],"Seduto, schiena curva come un gatto."],
+    ["So?","Così?",["Ja, sehr gut. Bitte nicht bewegen.","Genau so, bitte ganz still halten."],"Perfetto, non si muova."],
+    ["Was ist das Kalte?","Cos'è il freddo?",["Ich desinfiziere jetzt den Rücken.","Das ist das Desinfektionsmittel."],"Sto disinfettando la schiena."],
+    ["Au, ein kleiner Stich.","Ahi, una piccola puntura.",["Das ist die örtliche Betäubung.","Das ist nur die lokale Betäubung, gleich ist es vorbei."],"È l'anestesia locale."],
+    ["Meine Beine werden warm.","Le gambe diventano calde.",["Das ist normal, die Spinalanästhesie wirkt.","Sehr gut, das bedeutet, dass es wirkt."],"Normale: la spinale sta facendo effetto."],
+    ["Ich kann die Beine nicht bewegen.","Non riesco a muovere le gambe.",["Das ist normal und geht in ein paar Stunden vorbei.","Das vergeht nach zwei bis drei Stunden."],"Normale, passa in qualche ora."]]},
+   {t:"Colleghi in sala",s:"Im OP mit dem Team: comunicare con chirurghi e infermieri.",x:[
+    ["Können wir anfangen?","Possiamo cominciare?",["Ja, der Patient schläft, Sie können anfangen.","Von meiner Seite ja, Sie können beginnen."],"Sì, il paziente dorme, potete iniziare."],
+    ["Der Blutdruck fällt.","La pressione scende.",["Bitte gib mir Noradrenalin.","Ich gebe einen Bolus Noradrenalin."],"Chiedi/somministra noradrenalina."],
+    ["Wie viel Blut hat er verloren?","Quanto sangue ha perso?",["Ungefähr fünfhundert Milliliter.","Etwa einen halben Liter."],"Circa 500 ml."],
+    ["Brauchen wir Blutkonserven?","Ci servono sacche di sangue?",["Bitte bestellen Sie zwei Erythrozytenkonzentrate.","Ja, bitte zwei Konserven bestellen."],"Ordina due concentrati di globuli rossi."],
+    ["Wir sind fertig mit der Naht.","Abbiamo finito la sutura.",["Danke, ich leite die Ausleitung ein.","Gut, dann wecke ich den Patienten auf."],"Grazie, inizio il risveglio."]]}
+  ];
+  let DG=null;
+  function openDialogs(){
+    modal(`<h2 style="margin-top:0">Dialoghi in ospedale</h2><p class="mute small">Il paziente parla (tocca 🔊), tu rispondi a voce. Va bene anche una risposta diversa, se dice la stessa cosa.</p>
+      ${DIAL.map((d,i)=>`<button class="vbrow" data-dg="${i}"><span><b>${esc(d.t)}</b><span class="mute small">${esc(d.s)}</span></span><span>${((S.dlg||{})[i]||0)?"✓":"›"}</span></button>`).join("")}
+      <button class="btn ghost" id="dgX" style="margin-top:12px;width:100%">Chiudi</button>`);
+    document.querySelectorAll("[data-dg]").forEach(b=>b.onclick=()=>{ DG={d:DIAL[+b.dataset.dg],n:+b.dataset.dg,i:0,res:null,show:false,busy:false,pts:0}; dgRender(true); });
+    $("#dgX").onclick=closeModal;
+  }
+  function dgRender(say){
+    const d=DG.d, st=d.x[DG.i]; if(!st){ return dgEnd(); }
+    const [pde,pit,ans,hint]=st, r=DG.res;
+    modal(`<div class="kind">${esc(d.t)} · ${DG.i+1}/${d.x.length}</div>
+      <div class="card"><div class="mute small">🧑‍🦳 Paziente / collega</div><div style="font-size:19px;margin-top:4px">${esc(pde)}</div><div class="mute small" style="margin-top:4px">${esc(pit)}</div></div>
+      <div class="card"><div class="mute small">👨‍⚕️ Tu: ${esc(hint)}</div>
+        ${r?`<div style="margin-top:8px">${colorWords(r.target,r.ok)}</div><div class="mute small" style="margin-top:4px">Ho capito: «${esc(r.said||"…")}» · ${Math.round(r.score*100)}%</div>`:""}
+        ${DG.show||r?`<div style="margin-top:8px" class="small"><b>Possibili risposte:</b><br>${ans.map(a=>`<span data-say="${esc(a)}" style="cursor:pointer">🔊 ${esc(a)}</span>`).join("<br>")}</div>`:""}
+      </div>
+      <div class="grid2"><button class="btn sec" id="dgHear">🔊 Riascolta</button><button class="btn" id="dgMic">${DG.busy?"Ti ascolto…":"🎤 Rispondi"}</button></div>
+      <div class="grid2" style="margin-top:8px"><button class="btn ghost" id="dgHint">💡 Aiuto</button><button class="btn acc" id="dgNext">Avanti ›</button></div>
+      <button class="btn ghost" id="dgX" style="margin-top:8px;width:100%">Esci</button>`);
+    if(say) speak(pde);
+    $("#dgHear").onclick=()=>speak(pde);
+    $("#dgHint").onclick=()=>{ DG.show=true; dgRender(false); };
+    $("#dgNext").onclick=()=>{ DG.i++; DG.res=null; DG.show=false; dgRender(true); };
+    $("#dgX").onclick=openDialogs;
+    document.querySelectorAll("#sheet [data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say));
+    $("#dgMic").onclick=async()=>{
+      if(DG.busy) return; DG.busy=true; dgRender(false);
+      const rr=await listen("de-AT"); DG.busy=false;
+      if(!rr.ok){ toast(rr.err||"Non ho sentito nulla"); dgRender(false); return; }
+      let best=null; ans.forEach(a=>{ const b=bestOf(a,rr.alts); if(!best||b.score>best.score) best=Object.assign(b,{target:a}); });
+      DG.res=best; if(best.score>=.6){ DG.pts++; addXP(3); }
+      dgRender(false);
+    };
+  }
+  function dgEnd(){
+    S.dlg=S.dlg||{}; S.dlg[DG.n]=Math.max(S.dlg[DG.n]||0,DG.pts); save();
+    modal(`<h2 style="margin-top:0">Dialogo finito</h2><p>Risposte riuscite: <b>${DG.pts} su ${DG.d.x.length}</b>.</p>
+      <div class="grid2"><button class="btn sec" id="dgAgain">Rifai</button><button class="btn" id="dgList">Altri dialoghi</button></div>`);
+    $("#dgAgain").onclick=()=>{ DG.i=0; DG.pts=0; DG.res=null; dgRender(true); };
+    $("#dgList").onclick=openDialogs;
+  }
+
+  /* ---------- aggiunta di parole (scrivendo o da foto) ---------- */
+  function wordsEditor(title,tag,onDone){
+    modal(`<h2 style="margin-top:0">${esc(title)}</h2>
+      <p class="mute small">Una parola per riga: <b>der Tisch - il tavolo</b>. Se manca la traduzione la cerco io (serve internet).</p>
+      <div class="grid2"><button class="btn sec" id="weCam">📷 Foto</button><button class="btn sec" id="weGal">🖼️ Dalla galleria</button></div>
+      <textarea id="weTx" rows="9" style="width:100%;margin-top:10px;border-radius:12px;border:1px solid var(--line);padding:10px;background:var(--card);color:var(--ink);font:inherit"></textarea>
+      <div class="grid2" style="margin-top:10px"><button class="btn ghost" id="weX">Annulla</button><button class="btn" id="weOk">Crea le schede</button></div>`);
+    const go=async src=>{ toast("Leggo la foto…"); const r=await ocr(src); if(!r.ok){ toast(r.err||"Non sono riuscito a leggere la foto"); return; } const ta=$("#weTx"); if(ta) ta.value=(ta.value?ta.value+"\n":"")+r.text; };
+    $("#weCam").onclick=()=>go("camera"); $("#weGal").onclick=()=>go("gallery");
+    $("#weX").onclick=()=>onDone(null);
+    $("#weOk").onclick=async()=>{
+      const rows=parseLines($("#weTx").value); if(!rows.length){ toast("Nessuna parola"); return; }
+      $("#weOk").textContent="Un momento…";
+      await translateMissing(rows);
+      const keys=rows.map(r=>addWord(r.de,r.it,"","",tag)).filter(Boolean);
+      save(); toast(keys.length+" schede aggiunte al ripasso"); onDone(keys);
+    };
+  }
+  function itemsOf(keys){ return (keys||[]).map(k=>ITEMS[k]).filter(Boolean); }
+  function practise(keys){
+    const its=itemsOf(keys); if(!its.length){ toast("Prima aggiungi qualche parola"); return; }
+    closeModal(); startSession(buildVocab({W:its.slice(0,30)}),{});
+  }
+
+  /* ---------- 3. LEZIONI PRIVATE ---------- */
+  const lz=()=>{ if(!S.lez) S.lez={list:[]}; return S.lez; };
+  function openLessons(){
+    const L=lz().list.slice().sort((a,b)=>b.date.localeCompare(a.date));
+    modal(`<h2 style="margin-top:0">Lezioni private</h2>
+      <button class="btn" id="lzNew" style="width:100%">+ Nuova lezione</button>
+      ${L.length?L.map(l=>{ const hw=(l.hw||[]), open=hw.filter(h=>!h.d).length;
+        return `<button class="vbrow" data-lz="${l.id}"><span><b>${esc(l.title||"Lezione")}</b><span class="mute small">${esc(l.date)} · ${(l.words||[]).length} parole${hw.length?` · compiti ${hw.length-open}/${hw.length}`:""}</span></span><span>›</span></button>`; }).join(""):`<p class="mute">Nessuna lezione ancora. Dopo ogni lezione aggiungi qui le parole nuove e i compiti.</p>`}
+      <button class="btn ghost" id="lzX" style="margin-top:12px;width:100%">Chiudi</button>`);
+    $("#lzNew").onclick=()=>{ const l={id:"l"+Date.now(),date:today(),title:"Lezione del "+today().split("-").reverse().slice(0,2).join("/"),notes:"",words:[],hw:[]}; lz().list.push(l); save(); openLesson1(l.id); };
+    document.querySelectorAll("[data-lz]").forEach(b=>b.onclick=()=>openLesson1(b.dataset.lz));
+    $("#lzX").onclick=closeModal;
+  }
+  function openLesson1(id){
+    const l=lz().list.find(x=>x.id===id); if(!l) return openLessons();
+    const ws=itemsOf(l.words);
+    modal(`<div class="kind">Lezione privata</div>
+      <input id="lzT" value="${esc(l.title)}" style="width:100%;font-size:18px;font-weight:700;border:none;background:transparent;color:var(--ink);padding:4px 0">
+      <input id="lzD" type="date" value="${esc(l.date)}" style="border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--card);color:var(--ink)">
+      <h3 style="margin:14px 0 6px">Parole nuove (${ws.length})</h3>
+      <div class="small">${ws.slice(0,40).map(w=>`<span data-say="${esc((w.g?ART[w.g]+" ":"")+w.de)}" style="display:inline-block;margin:2px 8px 2px 0;cursor:pointer">🔊 <b>${esc((w.g?ART[w.g]+" ":"")+w.de)}</b> <span class="mute">${esc(w.it)}</span></span>`).join("")||'<span class="mute">Nessuna</span>'}</div>
+      <div class="grid2" style="margin-top:8px"><button class="btn sec" id="lzW">+ Parole (anche da foto)</button><button class="btn" id="lzP" ${ws.length?"":"disabled"}>Esercitati</button></div>
+      <h3 style="margin:14px 0 6px">Compiti</h3>
+      ${(l.hw||[]).map((h,i)=>`<label class="plck"><input type="checkbox" data-hw="${i}" ${h.d?"checked":""}><span>${esc(h.t)}</span></label>`).join("")}
+      <div style="display:flex;gap:8px;margin-top:6px"><input id="lzH" placeholder="Nuovo compito…" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink)"><button class="btn sec" id="lzHA" style="width:auto;padding:0 14px">+</button></div>
+      <h3 style="margin:14px 0 6px">Appunti</h3>
+      <textarea id="lzN" rows="4" style="width:100%;border-radius:12px;border:1px solid var(--line);padding:10px;background:var(--card);color:var(--ink);font:inherit">${esc(l.notes||"")}</textarea>
+      <div class="grid2" style="margin-top:10px"><button class="btn ghost" id="lzDel" style="color:var(--bad)">Elimina</button><button class="btn" id="lzOk">Fatto</button></div>`);
+    const keep=()=>{ l.title=$("#lzT").value.trim()||l.title; l.date=$("#lzD").value||l.date; l.notes=$("#lzN").value; save(); };
+    document.querySelectorAll("#sheet [data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say));
+    document.querySelectorAll("[data-hw]").forEach(c=>c.onchange=()=>{ l.hw[+c.dataset.hw].d=c.checked; if(c.checked) addXP(5); save(); });
+    $("#lzHA").onclick=()=>{ const t=$("#lzH").value.trim(); if(!t) return; keep(); l.hw.push({t,d:false}); save(); openLesson1(id); };
+    $("#lzW").onclick=()=>{ keep(); wordsEditor("Parole della lezione","lez:"+l.id,keys=>{ if(keys){ keys.forEach(k=>{ if(!l.words.includes(k)) l.words.push(k); }); save(); } openLesson1(id); }); };
+    $("#lzP").onclick=()=>{ keep(); practise(l.words); };
+    $("#lzOk").onclick=()=>{ keep(); openLessons(); };
+    $("#lzDel").onclick=e=>{ const b=e.currentTarget; if(!b.dataset.sure){ b.dataset.sure="1"; b.textContent="Tocca ancora per eliminare"; return; } lz().list=lz().list.filter(x=>x.id!==id); save(); toast("Lezione eliminata (le parole restano nel ripasso)"); openLessons(); };
+  }
+
+  /* ---------- 4. LIBRO coLanguage A1 ---------- */
+  const bk=()=>{ if(!S.book) S.book={cur:1,ch:{}}; return S.book; };
+  function openBook(){
+    const B=bk(), n=Math.max(B.cur, ...Object.keys(B.ch).map(Number), 1);
+    const chs=[...Array(n)].map((_,i)=>i+1);
+    modal(`<h2 style="margin-top:0">Il mio libro</h2>
+      <p class="mute small">«Tedesco per principianti A1» (coLanguage). Io non ho il testo del libro: fotografa le liste di vocaboli di ogni capitolo e diventano schede di ripasso, ordinate per capitolo.</p>
+      <div class="card" style="display:flex;align-items:center;gap:10px"><span style="flex:1">Sono arrivato al capitolo</span>
+        <button class="btn ghost" id="bkM" style="width:auto;padding:0 12px">−</button><b style="font-size:20px">${B.cur}</b><button class="btn ghost" id="bkP" style="width:auto;padding:0 12px">+</button></div>
+      ${chs.map(c=>{ const ks=B.ch[c]||[]; return `<button class="vbrow" data-bk="${c}"><span><b>Capitolo ${c}</b>${c===B.cur?' <span class="badge">adesso</span>':""}<span class="mute small">${ks.length} parole</span></span><span>›</span></button>`; }).join("")}
+      <button class="btn acc" id="bkAll" style="margin-top:12px;width:100%">Ripassa fino al capitolo ${B.cur}</button>
+      <button class="btn ghost" id="bkX" style="margin-top:8px;width:100%">Chiudi</button>`);
+    $("#bkM").onclick=()=>{ B.cur=Math.max(1,B.cur-1); save(); openBook(); };
+    $("#bkP").onclick=()=>{ B.cur=Math.min(60,B.cur+1); save(); openBook(); };
+    document.querySelectorAll("[data-bk]").forEach(b=>b.onclick=()=>openChapter(+b.dataset.bk));
+    $("#bkAll").onclick=()=>{ let ks=[]; for(let c=1;c<=B.cur;c++) ks=ks.concat(B.ch[c]||[]); practise(shuffle(ks)); };
+    $("#bkX").onclick=closeModal;
+  }
+  function openChapter(c){
+    const B=bk(), ks=B.ch[c]||[], ws=itemsOf(ks);
+    modal(`<div class="kind">Il mio libro</div><h2 style="margin-top:0">Capitolo ${c}</h2>
+      <div class="small">${ws.map(w=>`<span data-say="${esc((w.g?ART[w.g]+" ":"")+w.de)}" style="display:inline-block;margin:2px 8px 2px 0;cursor:pointer">🔊 <b>${esc((w.g?ART[w.g]+" ":"")+w.de)}</b> <span class="mute">${esc(w.it)}</span></span>`).join("")||'<span class="mute">Ancora nessuna parola: fotografa la lista del capitolo.</span>'}</div>
+      <div class="grid2" style="margin-top:10px"><button class="btn sec" id="chW">+ Parole (anche da foto)</button><button class="btn" id="chP" ${ws.length?"":"disabled"}>Esercitati</button></div>
+      <button class="btn ghost" id="chX" style="margin-top:8px;width:100%">Indietro</button>`);
+    document.querySelectorAll("#sheet [data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say));
+    $("#chW").onclick=()=>wordsEditor("Capitolo "+c,"book:"+c,keys=>{ if(keys){ B.ch[c]=B.ch[c]||[]; keys.forEach(k=>{ if(!B.ch[c].includes(k)) B.ch[c].push(k); }); save(); } openChapter(c); });
+    $("#chP").onclick=()=>practise(ks);
+    $("#chX").onclick=openBook;
+  }
+
+  /* ---------- 5. PAROLE DA FOLIO ---------- */
+  function takeInbox(){
+    if(!has("inboxTake")) return;
+    let arr=[]; try{ arr=JSON.parse(A().inboxTake()||"[]"); }catch(e){}
+    if(!arr.length) return;
+    arr.forEach(w=>addWord(w.de,w.it,w.ex||"",w.exIt||"","folio"));
+    save(); toast(arr.length===1?`«${arr[0].de}» aggiunta al ripasso`:`${arr.length} parole da Folio aggiunte al ripasso`);
+    try{ render(); }catch(e){}
+  }
+  window.__inbox=takeInbox;
+
+  /* ---------- 6. UNIONE DEI PROGRESSI (sincronizzazione) ---------- */
+  function mergeState(a,b){
+    const o=JSON.parse(JSON.stringify(a)), r=b||{};
+    // parole personali: unione
+    o.custom=Object.assign({},r.custom||{},a.custom||{});
+    // ripasso: per ogni parola vince la più avanti (scadenza più lontana a parità di livello)
+    o.srs=Object.assign({},r.srs||{});
+    Object.keys(a.srs||{}).forEach(k=>{ const x=a.srs[k], y=o.srs[k]; if(!y||x.b>y.b||(x.b===y.b&&x.d>y.d)) o.srs[k]=x; });
+    // XP per giorno: il massimo
+    o.xp=Object.assign({},r.xp||{}); Object.keys(a.xp||{}).forEach(k=>{ o.xp[k]=Math.max(a.xp[k]||0,o.xp[k]||0); });
+    o.total=Math.max(a.total||0,r.total||0);
+    // serie: quella dell'ultimo giorno attivo
+    if((r.last||"")>(a.last||"")||((r.last||"")===(a.last||"")&&(r.streak||0)>(a.streak||0))){ o.last=r.last; o.streak=r.streak; }
+    // lezioni completate e spunte: unione
+    o.done=Object.assign({},r.done||{},a.done||{});
+    const deepOr=(x,y)=>{ const z=Object.assign({},y||{}); Object.keys(x||{}).forEach(k=>{ z[k]=(x[k]&&typeof x[k]==="object"&&!Array.isArray(x[k]))?deepOr(x[k],z[k]):(x[k]||z[k]); }); return z; };
+    o.og=deepOr(a.og,r.og);
+    if(a.act||r.act){ o.act=Object.assign({},r.act||{}); Object.keys(a.act||{}).forEach(k=>{ const x=a.act[k],y=o.act[k]; o.act[k]=!y?x:{ms:Math.max(x.ms||0,y.ms||0),z:Math.max(x.z||0,y.z||0)}; }); }
+    o.mist=[...new Set([...(a.mist||[]),...(r.mist||[])])].filter(k=>{ const s=o.srs[k]; return !s||s.b<3; }).slice(0,60);
+    // lezioni private: unione per id (vince quella con più contenuto)
+    if(a.lez||r.lez){ const m={}; [...((r.lez||{}).list||[]),...((a.lez||{}).list||[])].forEach(l=>{ const p=m[l.id]; if(!p) m[l.id]=JSON.parse(JSON.stringify(l)); else { p.words=[...new Set([...(p.words||[]),...(l.words||[])])]; const hw={}; [...(p.hw||[]),...(l.hw||[])].forEach(h=>{ hw[h.t]={t:h.t,d:!!((hw[h.t]&&hw[h.t].d)||h.d)}; }); p.hw=Object.values(hw); if((l.notes||"").length>(p.notes||"").length) p.notes=l.notes; } }); o.lez={list:Object.values(m)}; }
+    if(a.book||r.book){ const A2=a.book||{cur:1,ch:{}}, B2=r.book||{cur:1,ch:{}}; const ch={}; [...Object.keys(A2.ch||{}),...Object.keys(B2.ch||{})].forEach(c=>{ ch[c]=[...new Set([...(B2.ch[c]||[]),...(A2.ch[c]||[])])]; }); o.book={cur:Math.max(A2.cur||1,B2.cur||1),ch}; }
+    if(a.dlg||r.dlg){ o.dlg=Object.assign({},r.dlg||{}); Object.keys(a.dlg||{}).forEach(k=>{ o.dlg[k]=Math.max(a.dlg[k]||0,o.dlg[k]||0); }); }
+    if(a.tests||r.tests){ const x=a.tests||{}, y=r.tests||{}; o.tests=Object.assign({},y,x); o.tests.best=Object.assign({},y.best||{}); Object.keys(x.best||{}).forEach(k=>{ o.tests.best[k]=Math.max(x.best[k]||0,o.tests.best[k]||0); }); const seen=new Set(); o.tests.hist=[...(y.hist||[]),...(x.hist||[])].filter(h=>{ const s=JSON.stringify(h); if(seen.has(s)) return false; seen.add(s); return true; }); }
+    return o;
+  }
+  window.__syncMerge=function(json){
+    try{
+      const r=JSON.parse(json); S=mergeState(S,r);
+      Object.values(S.custom||{}).forEach(it=>{ if(it&&it.key&&!ITEMS[it.key]){ ITEMS[it.key]=it; ALLW.push(it); } });
+      try{ DCACHE=null; BIG=null; }catch(e){}
+      save(); if(!SES) render();
+      return true;
+    }catch(e){ return false; }
+  };
+
+  /* ---------- scheda nella pagina Impara ---------- */
+  const _viewLearn=viewLearn;
+  viewLearn=function(){
+    _viewLearn.apply(this,arguments);
+    try{
+      const V=$("#view"); if(!V||V.querySelector("#xtra")) return;
+      const nLz=lz().list.length, B=bk(), nBk=Object.values(B.ch).reduce((s,a)=>s+a.length,0);
+      const html=`<h2 id="xtra">Allenamento extra</h2>
+        <div class="grid2"><button class="vbrow" id="xSpeak"><span><b>🎤 Parla</b><span class="mute small">Pronuncia con il microfono</span></span></button>
+        <button class="vbrow" id="xDlg"><span><b>🏥 Dialoghi</b><span class="mute small">Pazienti e colleghi</span></span></button></div>
+        <div class="grid2"><button class="vbrow" id="xLz"><span><b>👩‍🏫 Lezioni</b><span class="mute small">${nLz?nLz+" lezioni":"Parole e compiti"}</span></span></button>
+        <button class="vbrow" id="xBk"><span><b>📘 Libro A1</b><span class="mute small">Capitolo ${B.cur}${nBk?" · "+nBk+" parole":""}</span></span></button></div>`;
+      const h2=[...V.querySelectorAll("h2")].find(x=>/percorso/i.test(x.textContent));
+      if(h2) h2.insertAdjacentHTML("beforebegin",html); else V.insertAdjacentHTML("beforeend",html);
+      $("#xSpeak").onclick=()=>openSpeak(PHRASES["Anestesia"]?"Anestesia":"");
+      $("#xDlg").onclick=openDialogs;
+      $("#xLz").onclick=openLessons;
+      $("#xBk").onclick=openBook;
+    }catch(e){}
+  };
+  setTimeout(takeInbox,800);
+})();
+
+</script>
 <script>if(!window.AndroidTTS&&"serviceWorker" in navigator&&location.protocol==="https:"&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
