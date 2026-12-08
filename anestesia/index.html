@@ -215,6 +215,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <h2>Linee guida</h2>
 <input id="gq" type="search" placeholder="Cerca: ARDS, ictus, sepsi, digiuno…" aria-label="Cerca linee guida">
 <div class="ch" id="ga"><button data-ga="all">Tutte</button><button data-ga="an">Anestesia</button><button data-ga="ti">Terapia intensiva</button><button data-ga="cr">Patologie croniche</button></div>
+<div id="pdfBar" class="pdfbar"><div class="mb" style="align-items:center"><button class="bt" id="pdfImp">Importa PDF</button><span id="pdfN" class="note"></span></div><p id="pdfSt" class="note"></p><div id="pdfUn"></div></div>
 <div id="gl"></div>
 <p class="note">Elenco aggiornato a dicembre 2026. I link aprono il testo ufficiale o la pagina della società; il riassunto è una sintesi, non sostituisce il documento.</p>
 </section>
@@ -242,6 +243,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 </section>
 <style>
 details.tee{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}details.tee>summary{cursor:pointer;padding:6px 0;font-size:15px}.ck i{font-style:normal;color:var(--mut)}
+.pdfbar{margin:6px 0 10px}.pdfb{margin-top:6px}.pdfb .bt{padding:6px 12px;font-size:14px}.pdfp{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.pdfp select{width:100%;margin-top:6px}
 .ck{list-style:none;padding:0;margin:0 0 8px}.ck li{border-bottom:1px solid var(--line)}.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px;cursor:pointer}
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#0b4f5c}.ck input:checked+span{color:var(--mut);text-decoration:line-through}
 .cpr{border:2px solid #e0332b;border-radius:16px;padding:14px;background:var(--card);margin:6px 0 16px}
@@ -504,7 +506,7 @@ function rGl(){const q=$('#gq').value.trim().toLowerCase(),ga=st.ga||'all';let l
 for(const b of document.querySelectorAll('#ga button'))b.setAttribute('aria-pressed',b.dataset.ga===ga);
 const LL=[...L].sort((a,b)=>(area(a)==='all')-(area(b)==='all'));
 for(const e of LL){const [c,t,y,u,p]=e,ar=area(e);if(ga!=='all'&&ar!==ga&&ar!=='all')continue;if(q&&!(c+' '+t+' '+p.join(' ')).toLowerCase().includes(q))continue;if(c!==last){out+=`<div class="grp">${c}</div>`;last=c}
-out+=`<div class="gl" id="g_${L.indexOf(e)}">${y?`<span class="y">${y}</span>`:''}<a href="${u}" target="_blank" rel="noopener">${t}</a>${p.length?`<ul>${p.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
+out+=`<div class="gl" id="g_${L.indexOf(e)}">${y?`<span class="y">${y}</span>`:''}<a href="${u}" target="_blank" rel="noopener">${t}</a>${pdfMap[t]?`<div class="mb pdfb"><button class="bt" data-pdfopen="${L.indexOf(e)}">Apri PDF offline</button><button class="bt" data-pdfrm="${L.indexOf(e)}" aria-label="Rimuovi il PDF">Rimuovi</button></div>`:(u&&hasPdf()?`<div class="mb pdfb"><button class="bt" data-pdfadd="${L.indexOf(e)}">Allega PDF</button></div>`:"")}${p.length?`<ul>${p.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
 $('#gl').innerHTML=out||'<p class="note">Nessuna linea guida trovata.</p>'}
 
 function rProt(){rSrc();setTimeout(applyLock,0);$('#pl').innerHTML=D0.map(r=>{const d=mine(r),pk=d.u.includes('/kg'),du=d.u.split('/')[0],a=`type="number" step="any" inputmode="decimal" data-id="${d.id}"`;
@@ -1070,6 +1072,41 @@ sez("7. Dopo l'esame",CL([
 "Referto con le proiezioni eseguite, le misure e i limiti dell'esame."]))
 ,n:"Fonte: linee guida della Società americana di ecocardiografia e della Società degli anestesisti cardiovascolari sull'esame transesofageo completo (Hahn e coll., J Am Soc Echocardiogr 2013;26:921-64). Riassunto e schemi originali in italiano; non sostituiscono la formazione pratica supervisionata."});
 
+// ===== PDF delle linee guida salvati sul telefono (solo app Android)
+const hasPdf=()=>window.AndroidApp&&"pickPdf" in AndroidApp;
+let pdfMap={},pdfPend=[];try{pdfMap=JSON.parse(localStorage.getItem("anest_pdf"))||{}}catch(e){}
+const pdfS=()=>{try{localStorage.setItem("anest_pdf",JSON.stringify(pdfMap))}catch(e){}};
+const SYN={fibrillazione:"fibrillation",ipertensione:"hypertension blood pressure",valvulopatie:"valvular valve",gravidanza:"pregnancy",scompenso:"heart failure",embolia:"embolism",polmonare:"pulmonary",endocardite:"endocarditis",miocardite:"myocarditis",pericardite:"pericarditis",aritmie:"arrhythmias",ventricolari:"ventricular",cardiomiopatie:"cardiomyopathies cardiomyopathy",dislipidemie:"dyslipidaemias dyslipidemia lipids",renale:"kidney renal ckd",cronica:"chronic",sepsi:"sepsis",ictus:"stroke",trauma:"trauma",sanguinamento:"bleeding haemorrhage hemorrhage",digiuno:"fasting",nutrizione:"nutrition",asma:"asthma",bpco:"copd",diabete:"diabetes",coronariche:"coronary",infarto:"infarction",definizione:"definition",universale:"universal",intubazione:"intubation airway",difficile:"difficult",rianimazione:"resuscitation",pediatrico:"paediatric pediatric",ipertermia:"hyperthermia",maligna:"malignant",preoperatoria:"preoperative",postoperatorio:"postoperative",emorragia:"haemorrhage hemorrhage",ventilazione:"ventilation",distress:"ards",pancreatite:"pancreatitis",epatica:"liver hepatic",anticoagulanti:"anticoagulant antithrombotic",regionale:"regional",tossicità:"toxicity"};
+const toks=t=>String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w));
+const STOP=new Set("the and for with from guideline guidelines linee guida della delle degli dell nel nella per con pdf version update management of".split(" "));
+function pdfMatch(name){const n=name.toLowerCase(),nt=new Set(toks(name));let best=null,bs=0,tie=false;
+ for(const e of L){const [c,t,y,u]=e;if(!y||!u)continue;const suf=(u||"").split("/").filter(Boolean).pop()||"";
+  let sc=suf.length>=5&&/\d/.test(suf)&&n.includes(suf.toLowerCase())?100:0;
+  const words=new Set(toks(t).concat(toks(t).flatMap(w=>toks(SYN[w]||""))));
+  for(const w of words)if(nt.has(w))sc+=1;
+  if(y&&n.includes(String(y)))sc+=1;
+  if(sc>bs){bs=sc;best=t;tie=false}else if(sc===bs&&sc>0)tie=true}
+ return bs>=100||(bs>=3&&!tie)?best:null}
+window.pdfMatch=pdfMatch;
+window.onPdfs=(key,arr)=>{if(!arr||!arr.length)return;
+ if(key){if(pdfMap[key]&&pdfMap[key]!==arr[0].file)AndroidApp.deletePdf(pdfMap[key]);pdfMap[key]=arr[0].file}
+ else for(const f of arr){const m=pdfMatch(f.name);if(m)pdfMap[m]=f.file;else pdfPend.push(f)}
+ pdfS();rGl();rPdfBar();const n=key?1:arr.length-pdfPend.length;$("#pdfSt").textContent=n?`${n} PDF abbinati${pdfPend.length?`, ${pdfPend.length} da assegnare`:""}.`:`${pdfPend.length} PDF da assegnare.`};
+function rPdfBar(){const b=$("#pdfBar");if(!b)return;
+ if(!hasPdf()){b.innerHTML=`<p class="note">Per tenere i PDF completi offline usa l'app Android (dalla versione 1.0.7).</p>`;return}
+ const tot=Object.keys(pdfMap).length;
+ b.querySelector("#pdfN").textContent=tot?`${tot} linee guida con PDF offline`:"Nessun PDF allegato";
+ const opts=L.filter(e=>e[3]).map(e=>`<option>${esc(e[1])}</option>`).join("");
+ $("#pdfUn").innerHTML=pdfPend.map((f,i)=>`<div class="pdfp"><b>${esc(f.name)}</b><select data-pdfsel="${i}"><option value="">Scegli la linea guida…</option>${opts}</select><div class="mb"><button class="bt" data-pdfas="${i}">Assegna</button><button class="bt" data-pdfno="${i}">Scarta</button></div></div>`).join("")}
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.id==="pdfImp")AndroidApp.pickPdf("");
+ if(t.dataset.pdfadd!==undefined)AndroidApp.pickPdf(L[+t.dataset.pdfadd][1]);
+ if(t.dataset.pdfopen!==undefined)AndroidApp.openPdf(pdfMap[L[+t.dataset.pdfopen][1]]);
+ if(t.dataset.pdfrm!==undefined){const k=L[+t.dataset.pdfrm][1];AndroidApp.deletePdf(pdfMap[k]);delete pdfMap[k];pdfS();rGl();rPdfBar()}
+ if(t.dataset.pdfas!==undefined){const i=+t.dataset.pdfas,v=$(`[data-pdfsel="${i}"]`).value;if(!v)return;pdfMap[v]=pdfPend[i].file;pdfPend.splice(i,1);pdfS();rGl();rPdfBar()}
+ if(t.dataset.pdfno!==undefined){const i=+t.dataset.pdfno;AndroidApp.deletePdf(pdfPend[i].file);pdfPend.splice(i,1);rPdfBar()}});
+if(hasPdf()&&AndroidApp.listPdfs){try{const have=new Set(JSON.parse(AndroidApp.listPdfs()));for(const k in pdfMap)if(!have.has(pdfMap[k]))delete pdfMap[k];pdfS()}catch(e){}}
+
 // ===== preferiti, profili, backup, ponte Android
 function rFav(){const f=(st.fav||[]).filter(id=>ALL[id]);$("#favs").innerHTML=f.length?`<p class="note">Preferiti</p>`+f.map(id=>`<button class="sr" data-gofav="${id}">★ ${ALL[id].t}</button>`).join(""):`<p class="note">Tocca «Aggiungi ai preferiti» dentro uno strumento per vederlo qui.</p>`;
  document.querySelectorAll("[data-fav]").forEach(b=>{b.textContent=(st.fav||[]).includes(b.dataset.fav)?"★ Nei preferiti":"☆ Aggiungi ai preferiti"})}
@@ -1203,13 +1240,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 13';
+const PAGE='8 dicembre 2026 · 14';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
+rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();rPdfBar();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
 }
 </script>
 </body></html>
