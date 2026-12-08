@@ -241,6 +241,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <div id="ap" hidden style="margin-top:24px"><p class="note" id="av"></p><p class="note" id="pv"></p><button class="bt" id="au">Controlla aggiornamenti</button></div>
 </section>
 <style>
+details.tee{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}details.tee>summary{cursor:pointer;padding:6px 0;font-size:15px}.ck i{font-style:normal;color:var(--mut)}
 .ck{list-style:none;padding:0;margin:0 0 8px}.ck li{border-bottom:1px solid var(--line)}.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px;cursor:pointer}
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#0b4f5c}.ck input:checked+span{color:var(--mut);text-decoration:line-through}
 .cpr{border:2px solid #e0332b;border-radius:16px;padding:14px;background:var(--card);margin:6px 0 16px}
@@ -932,6 +933,139 @@ TU.unshift({id:"rem",t:"Promemoria e notifiche",h:`<p id="remNo" class="note">Le
 <div class="mb"><button class="bt" id="remSc">Avvisami delle scadenze di corsi e carrello</button></div>
 <div id="remL" class="lst"></div>`,n:"Le scadenze avvisano 7 giorni prima e il giorno stesso alle 9:00."});
 
+// ===== guida TEE (ecocardiografia transesofagea), schemi originali
+const TEESV={
+liv:`<svg viewBox="0 0 330 250" role="img" aria-label="Livelli della sonda transesofagea: esofagea alta, medioesofagea, transgastrica e transgastrica profonda" style="width:100%;max-width:420px">
+<path d="M150 10 L150 175 Q150 205 185 215 L285 225" fill="none" stroke="#c9a083" stroke-width="22" stroke-linecap="round"/>
+<path d="M150 10 L150 175 Q150 205 185 215 L285 225" fill="none" stroke="#f1d3bd" stroke-width="16" stroke-linecap="round"/>
+<ellipse cx="85" cy="120" rx="52" ry="42" fill="#f4cccc" stroke="#c0504d"/><text x="85" y="124" font-size="12" text-anchor="middle">Cuore</text>
+<path d="M60 40 Q85 20 120 40" fill="none" stroke="#c0504d" stroke-width="7"/><text x="40" y="58" font-size="10">Arco aortico</text>
+<line x1="20" y1="185" x2="310" y2="185" stroke="#888" stroke-dasharray="5 4"/><text x="22" y="200" font-size="10" fill="#555">Diaframma</text>
+<g font-size="11"><circle cx="150" cy="40" r="7" fill="#1a3c8f"/><text x="164" y="44">Esofagea alta (20–25 cm)</text>
+<circle cx="150" cy="115" r="7" fill="#1a3c8f"/><text x="164" y="119">Medioesofagea (30–40 cm)</text>
+<circle cx="205" cy="218" r="7" fill="#1a3c8f"/><text x="150" y="245">Transgastrica (40–45 cm)</text>
+<circle cx="275" cy="224" r="7" fill="#1a3c8f"/><text x="180" y="200">Transgastrica profonda</text></g></svg>`,
+mov:`<svg viewBox="0 0 340 210" role="img" aria-label="Movimenti della sonda" style="width:100%;max-width:440px" font-size="11">
+<rect x="10" y="10" width="155" height="90" rx="10" fill="#eef4f6"/><line x1="87" y1="25" x2="87" y2="85" stroke="#333" stroke-width="6"/><path d="M87 20 l-7 12 h14z M87 90 l-7 -12 h14z" fill="#1a3c8f"/><text x="100" y="40">Avanzare</text><text x="100" y="80">Ritirare</text>
+<rect x="175" y="10" width="155" height="90" rx="10" fill="#eef4f6"/><circle cx="215" cy="55" r="22" fill="none" stroke="#333" stroke-width="3"/><path d="M215 33 a22 22 0 0 1 22 22" fill="none" stroke="#1a3c8f" stroke-width="3" marker-end="url(#a)"/><text x="246" y="45">Ruotare a</text><text x="246" y="60">destra (orario)</text><text x="246" y="80">o a sinistra</text>
+<rect x="10" y="110" width="155" height="90" rx="10" fill="#eef4f6"/><path d="M40 190 L40 150 Q40 125 65 122" fill="none" stroke="#333" stroke-width="6"/><path d="M40 150 Q40 175 15 178" fill="none" stroke="#999" stroke-width="4" stroke-dasharray="4 3"/><text x="72" y="130">Anteflessione</text><text x="72" y="175">Retroflessione</text><text x="72" y="192" fill="#555">ruota grande</text>
+<rect x="175" y="110" width="155" height="90" rx="10" fill="#eef4f6"/><circle cx="215" cy="155" r="25" fill="#fff" stroke="#333"/><line x1="215" y1="155" x2="215" y2="132" stroke="#c0504d" stroke-width="3"/><line x1="215" y1="155" x2="238" y2="155" stroke="#1a3c8f" stroke-width="3"/><text x="203" y="128">0°</text><text x="242" y="159">90°</text><text x="250" y="180">Angolo 0–180°</text><text x="250" y="194" fill="#555">pulsanti</text>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8z" fill="#1a3c8f"/></marker></defs></svg>`,
+mv:`<svg viewBox="0 0 300 220" role="img" aria-label="Valvola mitrale vista dall'atrio sinistro con i segmenti A1-A3 e P1-P3" style="width:100%;max-width:380px" font-size="12">
+<circle cx="150" cy="28" r="20" fill="#fde9d9" stroke="#c0504d"/><text x="150" y="32" text-anchor="middle" font-size="10">Aorta</text>
+<path d="M45 120 Q150 45 255 120 Q150 125 45 120Z" fill="#cfe2f3" stroke="#1a3c8f"/>
+<path d="M45 120 Q150 125 255 120 Q250 175 150 195 Q50 175 45 120Z" fill="#fff2cc" stroke="#bf9000"/>
+<line x1="115" y1="76" x2="112" y2="122" stroke="#1a3c8f"/><line x1="185" y1="76" x2="188" y2="122" stroke="#1a3c8f"/>
+<line x1="105" y1="123" x2="95" y2="182" stroke="#bf9000"/><line x1="195" y1="123" x2="205" y2="182" stroke="#bf9000"/>
+<text x="80" y="108">A1</text><text x="140" y="100">A2</text><text x="205" y="108">A3</text>
+<text x="65" y="150">P1</text><text x="140" y="160">P2</text><text x="220" y="150">P3</text>
+<text x="10" y="80" font-size="10">Auricola sx</text><text x="5" y="215" font-size="10">Commissura anterolaterale</text><text x="295" y="215" font-size="10" text-anchor="end">Posteromediale</text></svg>`
+};
+const teeFig=(k,c)=>`<figure style="margin:8px 0">${TEESV[k]}<figcaption class="note">${c}</figcaption></figure>`;
+const V=(n,nome,ang,come,vedi,valuti)=>`<b>${n}. ${nome}</b> · ${ang}<br><i>Come:</i> ${come}<br><i>Vedi:</i> ${vedi}<br><i>Valuti:</i> ${valuti}`;
+const sez=(t,body,open)=>`<details class="tee"${open?" open":""}><summary><b>${t}</b></summary>${body}</details>`;
+TS.splice(TS.findIndex(t=>t.id==="proc")+1,0,{id:"tee",t:"Ecocardiografia transesofagea passo per passo",h:
+`<p class="note">Guida scritta con parole mie a partire dalle linee guida 2013 della Società americana di ecocardiografia e della Società degli anestesisti cardiovascolari sull'esame transesofageo completo (28 proiezioni). Gli angoli e le profondità sono indicativi: la proiezione giusta è quella che mostra le strutture attese, non quella che corrisponde ai numeri.</p>`+
+sez("1. Prima dell'esame",CL([
+"<b>Indicazione chiara.</b> Il risultato deve cambiare la gestione e la transtoracica è insufficiente o probabilmente lo sarà: aorta e auricola sinistra, protesi valvolari, ascessi ed endocarditi, paziente ventilato, obeso o con trauma toracico, chirurgia cardiaca e dell'aorta toracica, guida di procedure percutanee.",
+"<b>Controindicazioni assolute:</b> perforazione di un viscere, stenosi, tumore, lacerazione o perforazione esofagea, diverticolo esofageo, sanguinamento digestivo alto in atto.",
+"<b>Controindicazioni relative</b> (valuta caso per caso, eventualmente senza superare il medioesofago e con poche manovre; nel dubbio senti il gastroenterologo): radioterapia di collo e mediastino, chirurgia digestiva, sanguinamento alto recente, Barrett, disfagia, collo rigido, ernia iatale sintomatica, varici, coagulopatia o piastrinopenia, esofagite o ulcera peptica attive.",
+"<b>Digiuno</b> nel paziente sveglio: almeno 6 ore dai cibi; liquidi chiari sospesi almeno 3 ore prima. Più a lungo, o procinetico, se lo svuotamento gastrico è rallentato.",
+"<b>Accesso venoso</b> da 20 G, preferibilmente al braccio sinistro se è previsto il test con bolle: così si riconosce una vena cava superiore sinistra persistente.",
+"<b>Valutazione</b>: classe ASA, vie aeree (Mallampati, apertura della bocca, mobilità del collo), allergie, farmaci, alcol e sostanze.",
+"<b>Stanza pronta</b>: ossigeno, aspiratore, materiale per l'intubazione, farmaci per l'arresto, naloxone, flumazenil e blu di metilene.",
+"<b>Monitoraggio minimo</b>: frequenza cardiaca, pressione non invasiva, frequenza respiratoria, saturazione; capnografia fortemente raccomandata in sedazione moderata e obbligatoria in sedazione profonda e anestesia.",
+"<b>Controllo della sonda</b>: integra, funzionante, ruote sbloccate."]))+
+sez("2. Sedazione del paziente sveglio",CL([
+"<b>Anestesia topica</b> di lingua, palato, pilastri tonsillari e faringe posteriore (spray, gel o gargarismi). Lo spray può essere inalato e far tossire.",
+"<b>Benzocaina</b>: rischio raro di metaemoglobinemia (saturimetria che cala, cianosi, sangue color cioccolato). Terapia: ossigeno e blu di metilene 1–2 mg/kg ev in 5 minuti; evitalo in chi assume SSRI per il rischio di sindrome serotoninergica.",
+"<b>Midazolam</b> a piccoli boli fino all'effetto (inizio 1–2 min, durata 15–30 min); dosi ridotte in anziani e fragili, da evitare in gravidanza.",
+"<b>Fentanil</b> come adiuvante: si somma alle benzodiazepine, dimezza la dose iniziale negli anziani. Il propofol richiede di solito l'anestesista.",
+"<b>Antagonisti</b>: flumazenil 0,2 mg ogni minuto fino all'effetto, poi osserva almeno 30 minuti per la risedazione; naloxone 0,1 mg ogni minuto fino a respiro spontaneo valido (0,4 mg se apnea).",
+"<b>Score di Aldrete modificato</b> prima e dopo: 9–10 è sedazione cosciente, sotto 9 il paziente è troppo sedato."]))+
+sez("3. Inserimento della sonda",
+`<p class="note">Paziente sveglio</p>`+CL([
+"Anestesia topica, poi <b>morso in bocca prima della sedazione</b>.",
+"Decubito laterale sinistro, tu in piedi di fronte al paziente.",
+"Sonda lubrificata in posizione neutra, leggera anteflessione per superare la base della lingua.",
+"Chiedi di <b>deglutire</b> e avanza in posizione neutra mentre deglutisce, sulla linea mediana per non finire nel seno piriforme. Con il morso in sede puoi guidare la sonda con una o due dita.",
+"Se non tollera o serve sedazione profonda, coinvolgi l'anestesia e un ambiente con monitoraggio maggiore."])+
+`<p class="note">Paziente intubato in sala</p>`+CL([
+"Supino, inserimento dalla testa del letto con leggera anteflessione.",
+"<b>Non mettere il morso prima</b>: spinge indietro la lingua e ostacola il passaggio.",
+"Solleva la mandibola in avanti e in basso per aprire la bocca e spostare la lingua in avanti.",
+"Se non passa: laringoscopio, oppure guida con le dita solo se il paziente è profondamente anestetizzato o curarizzato.",
+"Morso in sede dopo l'inserimento, anche sotto anestesia. Controlla che il tubo non si sia spostato."])+
+`<p class="note">Paziente ventilato in terapia intensiva</p>`+CL([
+"Proteggi il tubo: movimenti della testa minimi, un collega dedicato al ventilatore.",
+"Sedazione supplementare e anestesia topica se servono; inserimento come in sala, poi eventualmente decubito laterale sinistro."]))+
+sez("4. Movimenti della sonda e orientamento dell'immagine",
+teeFig("liv","Le quattro posizioni della sonda: esofagea alta, medioesofagea, transgastrica e transgastrica profonda. Le profondità sono approssimative, misurate dagli incisivi.")+
+teeFig("mov","I quattro movimenti: avanzare o ritirare, ruotare l'intera sonda a destra (orario) o a sinistra (antiorario), flettere la punta, cambiare elettronicamente l'angolo del piano da 0° a 180°.")+CL([
+"<b>Avanzare / ritirare</b>: spingere la punta più in basso o tirarla più in alto.",
+"<b>Ruotare a destra / sinistra</b>: girare l'intera sonda in senso orario (verso la destra del paziente) o antiorario. Da non confondere con la flessione laterale.",
+"<b>Anteflettere / retroflettere</b> con la ruota grande; <b>flettere a destra / sinistra</b> con la ruota piccola.",
+"<b>Angolo in avanti</b> (verso 180°) o <b>indietro</b> (verso 0°) con i pulsanti.",
+"<b>Mai avanzare o ritirare con la punta flessa</b>: riduce la pressione sulla parete esofagea e il rischio di lesioni.",
+"<b>Schermo</b>: la sonda è in alto, il campo lontano in basso. A 0° la destra del paziente compare a sinistra dello schermo; a 90° il lato sinistro dello schermo va verso il basso (inferiore); a 180° l'immagine è speculare a quella di 0°.",
+"Ottimizza seguendo l'immagine, non le tacche della sonda o l'indicatore dell'angolo, e guarda ogni struttura da più piani."]))+
+sez("5. Le 28 proiezioni in sequenza",
+`<p class="note">Ordine suggerito; in urgenza parti dalle proiezioni che rispondono alla domanda clinica. Per ogni valvola usa sempre il color Doppler.</p>`+
+`<p class="note"><b>Medioesofagee</b></p>`+CL([
+V(1,"Medioesofagea cinque camere","0–10° · circa 30 cm","entrato in esofago, avanza lentamente finché compaiono valvola aortica ed efflusso sinistro; ritocca l'angolo di pochi gradi.","atri, ventricoli, mitrale (segmenti A2-A1 / P1-P2), tricuspide, due cuspidi aortiche, efflusso sinistro.","insufficienze aortica, mitralica e tricuspidale; l'apice spesso non è compreso, quindi la funzione è solo indicativa."),
+V(2,"Medioesofagea quattro camere","10–20° · 30–35 cm","avanza un poco finché sparisce l'efflusso e la mitrale è ben visibile; aumenta la profondità per includere l'apice, retroflessione leggera per allinearlo.","atri, setto interatriale, ventricoli, setto interventricolare, mitrale (A3A2 / P2P1), tricuspide (setale a destra dello schermo, posteriore a sinistra).","funzione mitralica e tricuspidale, pareti inferosettale e anterolaterale, parete libera del ventricolo destro. Ruota a sinistra per il cuore sinistro, a destra per il destro; avanzando poco vedi il seno coronarico."),
+V(3,"Medioesofagea commissurale mitralica","50–70°","dalla quattro camere aumenta l'angolo.","mitrale P3-A2-P1 (spesso P3-A3A2A1-P1), entrambi i papillari con le corde.","jet commissurali; ruotando a sinistra segui il lembo posteriore, a destra l'anteriore. Funzione delle pareti anterolaterale e inferolaterale."),
+V(4,"Medioesofagea due camere","80–100°","dalla commissurale aumenta l'angolo.","atrio sinistro, auricola, ventricolo sinistro, mitrale (P3-A3A2A1), seno coronarico in sezione trasversa.","pareti anteriore e inferiore, mitrale con color Doppler. Ruotando a destra arrivi alla bicavale, a sinistra all'auricola."),
+V(5,"Medioesofagea asse lungo","120–140°","dalla due camere aumenta ancora l'angolo; è l'equivalente della parasternale asse lungo.","atrio e ventricolo sinistro, efflusso, valvola aortica, aorta ascendente prossimale, mitrale (P2-A2).","pareti inferolaterale e anterosettale, valvole mitrale e aortica, insufficienza aortica."),
+V(6,"Medioesofagea valvola aortica asse lungo","120–140°","dall'asse lungo ritira un poco, riduci la profondità, eventualmente ruota leggermente a destra.","efflusso, valvola, seni di Valsalva, giunzione sinotubulare, ascendente; la cuspide in basso è sempre la coronarica destra.","diametri di anulus e giunzione, insufficienza aortica, flusso nell'ostio coronarico destro."),
+V(7,"Medioesofagea aorta ascendente asse lungo","90–110°","dalla precedente ritira la sonda e riduci un poco l'angolo.","ascendente prossimale con l'arteria polmonare destra dietro. Centrando la polmonare destra e ruotando a sinistra vedi tronco polmonare e valvola polmonare allineati al Doppler.","dilatazione, dissezione; Doppler pulsato e continuo di tratto di efflusso destro e polmonare."),
+V(8,"Medioesofagea aorta ascendente asse corto","0–30°","dalla precedente riduci l'angolo.","ascendente e cava superiore in sezione trasversa, tronco polmonare e polmonare destra; ruotando a sinistra la biforcazione polmonare.","arterie polmonari (embolia centrale), con un piccolo aggiustamento il tronco comune e la biforcazione della coronaria sinistra."),
+V(9,"Medioesofagea vene polmonari destre","circa 0°","dalla precedente avanza e ruota a destra.","vene polmonari destre, cava superiore e ascendente in sezione trasversa.","Doppler della vena superiore, ben allineata al fascio."),
+V(10,"Medioesofagea valvola aortica asse corto","25–45°","ruota a sinistra per centrare l'aorta, avanza e regola l'angolo finché le tre cuspidi sono simmetriche; a volte serve anteflessione.","cuspidi: non coronarica vicino al setto interatriale, coronarica destra in basso verso l'efflusso destro, coronarica sinistra in alto a destra; atrio destro, setto interatriale alto, efflusso destro.","morfologia (bicuspide?), area, insufficienza; ritirando appena vedi gli osti coronarici; setto interatriale alto per il forame ovale."),
+V(11,"Medioesofagea afflusso-efflusso destro","50–70°","dall'asse corto aortico avanza poco e aumenta l'angolo finché compaiono efflusso destro e valvola polmonare.","atri, tricuspide, ventricolo destro a sinistra dello schermo, efflusso destro a destra, valvola polmonare, tronco polmonare.","dimensioni e funzione del ventricolo destro, diametro dell'efflusso, tricuspide e polmonare con color e Doppler spettrale."),
+V(12,"Medioesofagea bicavale modificata per la tricuspide","50–70°","dalla precedente ruota a destra finché la tricuspide è al centro.","atri, setto, cava inferiore, tricuspide.","i jet tricuspidali eccentrici diretti verso il setto sono qui allineati al fascio: Doppler continuo per il gradiente."),
+V(13,"Medioesofagea bicavale","90–110°","aumenta l'angolo e ruota a destra.","atri, cava superiore a destra e inferiore a sinistra, auricola destra, setto interatriale, valvola di Eustachio.","morfologia e movimento del setto (aneurisma, forame ovale, difetti), flussi cavali, cateteri e cannule. Ruotando ancora a destra e ritirando vedi le vene polmonari destre."),
+V(14,"Medioesofagea vene polmonari destre e sinistre","90–110°","dalla bicavale ruota a destra per le destre; ruota a sinistra attraverso tutto il cuore per le sinistre.","vene polmonari superiore (a destra dello schermo) e inferiore.","flusso venoso polmonare: inversione sistolica a favore di insufficienza mitralica grave."),
+V(15,"Medioesofagea auricola sinistra","90–110°","dalle vene sinistre ruota leggermente a destra, eventualmente avanza o antefletti.","auricola sinistra, spesso vena polmonare superiore sinistra e la cresta tra le due.","trombi; esamina l'auricola a più angoli (da 90° verso 0°) o in biplano; Doppler pulsato della velocità di svuotamento.")
+])+
+`<p class="note"><b>Transgastriche</b></p>`+CL([
+V(16,"Transgastrica basale asse corto","0–20°","raddrizza la punta, avanza nello stomaco (passi su seno coronarico, cava inferiore e vene sovraepatiche), poi antefletti.","mitrale a bocca di pesce: lembo anteriore a sinistra, posteriore a destra; commissura mediale vicino alla sonda.","morfologia mitralica, origine dei jet con color; dimensioni e funzione basale del ventricolo sinistro."),
+V(17,"Transgastrica medio-papillare asse corto","0–20°","rilascia l'anteflessione o avanza un poco mantenendo il contatto con la parete gastrica, finché entrambi i papillari sono visibili.","ventricolo sinistro a livello dei papillari; ruotando a destra il ventricolo destro.","<b>la proiezione chiave per il monitoraggio</b>: riempimento, funzione globale e territori di tutte e tre le coronarie insieme."),
+V(18,"Transgastrica apicale asse corto","0–20°","avanza ancora mantenendo il contatto.","segmenti apicali del ventricolo sinistro; ruotando a destra l'apice del destro.","cinetica apicale."),
+V(19,"Transgastrica basale ventricolo destro","0–20°","torna alla basale asse corto e ruota a destra.","tricuspide in asse corto, efflusso destro in asse lungo.","forma dell'orifizio di rigurgito tricuspidale con color."),
+V(20,"Transgastrica afflusso-efflusso destro","0–20°","dalla precedente flessione massima a destra; eventualmente avanza.","lembi anteriore e posteriore della tricuspide, cuspidi della polmonare.","Doppler della valvola polmonare allineato al flusso."),
+V(21,"Transgastrica profonda cinque camere","0–20°","avanza fino in fondo allo stomaco con anteflessione, spesso flessione a sinistra.","efflusso sinistro e valvola aortica in fondo, allineati al fascio; mitrale.","<b>gradienti aortici</b> con Doppler continuo, gradiente nell'efflusso (ostruzione dinamica)."),
+V(22,"Transgastrica due camere","90–110°","torna alla medio-papillare e porta l'angolo a 90–110°.","pareti anteriore e inferiore, papillari, corde, mitrale.","apparato sottovalvolare mitralico, misure lineari del ventricolo sinistro."),
+V(23,"Transgastrica afflusso destro","90–110°","dalla due camere ruota a destra.","pareti anteriore e inferiore del ventricolo destro, papillari, tricuspide.","apparato tricuspidale; avanzando poco a volte la valvola polmonare."),
+V(24,"Transgastrica asse lungo","120–140°","torna alla due camere e porta l'angolo a 120–140°, eventualmente ruota poco a destra.","efflusso sinistro, valvola aortica, aorta prossimale.","alternativa alla profonda per i gradienti aortici con Doppler.")
+])+
+`<p class="note"><b>Aorta discendente ed esofagee alte</b></p>`+CL([
+V(25,"Aorta discendente asse corto","0–10°","dalla transgastrica asse lungo torna a 0° e ruota a sinistra; ritira sopra il diaframma. Riduci la profondità, fuoco vicino, guadagno nel campo vicino.","aorta circolare; le intercostali nascono verso destra dello schermo.","ateromi (spessore, parti mobili), dissezione, ematoma intramurale. Localizza le lesioni in centimetri dagli incisivi o dalla succlavia sinistra."),
+V(26,"Aorta discendente asse lungo","90–100°","dalla precedente porta l'angolo a 90–100°.","pareti dell'aorta come due linee parallele.","Doppler pulsato: un'inversione olodiastolica del flusso sostiene un'insufficienza aortica grave. Attenzione: la vena emiazigos adiacente può simulare un flap; il Doppler distingue flusso venoso e arterioso."),
+V(27,"Esofagea alta, arco aortico asse lungo","0°","ritirando dalla discendente l'aorta si allunga e compare la succlavia sinistra; ruota a destra per guardare in avanti.","arco medio, vena anonima sinistra. Parte dell'ascendente distale e dell'arco prossimale resta nascosta dal bronco.","ateromi e dissezione dell'arco."),
+V(28,"Esofagea alta, arco aortico asse corto","70–90°","dalla precedente aumenta l'angolo.","arco in sezione trasversa, tronchi sovraortici in alto a destra, tronco polmonare e valvola polmonare nel campo lontano.","Doppler della polmonare ben allineato al flusso.")
+]))+
+sez("6. Valutazioni specifiche",
+teeFig("mv","Mitrale vista dall'atrio sinistro, come la vede il chirurgo: aorta in alto, auricola a sinistra. A1-A3 sono i segmenti del lembo anteriore, P1-P3 quelli del posteriore (nomenclatura di Carpentier). Le quattro medioesofagee (quattro camere, commissurale, due camere, asse lungo) insieme coprono tutti i segmenti.")+CL([
+"<b>Color Doppler</b>: limite di Nyquist a 50–60 cm/s, guadagno colore fino a poco rumore nel campo lontano, settore e profondità ridotti per avere più fotogrammi.",
+"<b>Mitrale</b>: almeno le quattro medioesofagee più le transgastriche. Anulus a forma di D, misurato a metà diastole; nella asse lungo cerca il punto di cerniera del lembo anteriore.",
+"<b>Aortica</b>: nell'asse corto conta le cuspidi; nell'asse lungo misura <b>efflusso e anulus in sistole</b>, tra i punti di cerniera (anulus normale circa 1,8–2,5 cm). In stenosi misura l'efflusso dove metti il campione del Doppler pulsato, entro circa 5 mm dall'anulus. I gradienti vanno presi dalle transgastriche e possono essere sottostimati rispetto alla transtoracica.",
+"<b>Radice aortica</b>: misura anulus, seni di Valsalva al massimo e giunzione sinotubulare, perpendicolari all'asse del vaso, in bidimensionale e non in M-mode.",
+"<b>Tricuspide</b>: il lembo setale è corto, quindi i jet vanno spesso verso il setto: usa afflusso-efflusso destro e bicavale modificata per il Doppler.",
+"<b>Ventricolo sinistro</b>: medio-papillare per il monitoraggio; misure lineari nella due camere o nell'asse lungo transgastrico, perpendicolari all'asse lungo. Attenzione all'apice accorciato nelle medioesofagee. Considera l'effetto degli anestetici sulla funzione.",
+"<b>Ventricolo destro</b>: di solito normale se il diametro è meno di due terzi del sinistro (quattro camere o transgastriche). Utile per infarto destro, embolia polmonare, versamento saccato.",
+"<b>Auricola sinistra</b>: esaminala a più angoli. Il trombo è una massa ben delimitata, riflettente, di consistenza uniforme; il fumo (contrasto spontaneo) è mobile e mal delimitato. La cresta di Marshall può dare un artefatto da riverbero: avanza la sonda per toglierla dal percorso. Ostio normale 10–24 mm.",
+"<b>Velocità di svuotamento dell'auricola</b> (Doppler pulsato 1–2 cm dentro l'ostio): sotto 20 cm/s si associa a fumo, trombi ed embolie; sopra 40 cm/s ritmo sinusale più probabile dopo cardioversione.",
+"<b>Test con bolle per il forame ovale</b>: soluzione salina agitata ev, poi rilascio di una Valsalva, tosse o compressione addominale. Il setto deve spostarsi verso sinistra, altrimenti il test è indeterminato. Più di 3 bolle nel cuore sinistro entro 3 battiti dall'opacizzazione destra depongono per forame ovale; bolle tardive suggeriscono uno shunt intrapolmonare, ma il tempo non basta da solo a distinguerli. L'assenza di flusso al color non esclude un forame ovale.",
+"<b>Tridimensionale</b>: mitrale con aorta a ore 12 e tricuspide con lembo setale a ore 6, viste dall'atrio o dal ventricolo."]))+
+sez("7. Dopo l'esame",CL([
+"Pulisci la sonda secondo il protocollo di disinfezione del reparto e controllane l'integrità.",
+"Paziente sveglio: parametri entro il 10% dei valori basali e Aldrete tornato normale prima della dimissione; non guida.",
+"Niente per bocca per almeno 1 ora, finché l'anestesia topica è svanita.",
+"Spiega di contattare il medico se dolore alla deglutizione o disfagia durano più di un giorno.",
+"Referto con le proiezioni eseguite, le misure e i limiti dell'esame."]))
+,n:"Fonte: linee guida della Società americana di ecocardiografia e della Società degli anestesisti cardiovascolari sull'esame transesofageo completo (Hahn e coll., J Am Soc Echocardiogr 2013;26:921-64). Riassunto e schemi originali in italiano; non sostituiscono la formazione pratica supervisionata."});
+
 // ===== preferiti, profili, backup, ponte Android
 function rFav(){const f=(st.fav||[]).filter(id=>ALL[id]);$("#favs").innerHTML=f.length?`<p class="note">Preferiti</p>`+f.map(id=>`<button class="sr" data-gofav="${id}">★ ${ALL[id].t}</button>`).join(""):`<p class="note">Tocca «Aggiungi ai preferiti» dentro uno strumento per vederlo qui.</p>`;
  document.querySelectorAll("[data-fav]").forEach(b=>{b.textContent=(st.fav||[]).includes(b.dataset.fav)?"★ Nei preferiti":"☆ Aggiungi ai preferiti"})}
@@ -1065,7 +1199,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 11';
+const PAGE='8 dicembre 2026 · 12';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
