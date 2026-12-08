@@ -87,7 +87,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .dn{grid-column:1/-1;padding:0 12px 10px;font-size:13px;color:var(--mut)}
 </style>
 <nav id="nv" role="tablist">
-<button data-t="fa">Farmaci</button><button data-t="in">Infusioni</button><button data-t="li">Liquidi</button><button data-t="em">Emergenze</button><button data-t="lg">Linee guida</button><button data-t="pr">Protocolli</button>
+<button data-t="fa">Farmaci</button><button data-t="in">Infusioni</button><button data-t="li">Liquidi</button><button data-t="em">Emergenze</button><button data-t="tl">Strumenti ICU</button><button data-t="lg">Linee guida</button><button data-t="pr">Protocolli</button>
 </nav>
 <main>
 
@@ -152,9 +152,29 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .gl .y{display:inline-block;font-size:13px;font-weight:600;background:var(--tl);color:#fff;border-radius:6px;padding:1px 7px;margin-right:6px}
 .gl ul{margin:6px 0 0;padding-left:18px;font-size:14px}.gl li{margin:2px 0}
 </style>
+<style>
+.ch{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.ch button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:0 14px;cursor:pointer;font-weight:500}
+.ch button[aria-pressed=true]{background:var(--tl);color:#fff;border-color:var(--tl)}
+.tc{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px}
+.tc summary{cursor:pointer;padding:14px;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.tc summary::after{content:"+";font-weight:700;color:var(--mut)}.tc[open] summary::after{content:"–"}
+.tb{padding:0 14px 12px}
+.tf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tf label{font-size:13px;color:var(--mut);display:block}
+.to .rw b{text-align:right;font-size:17px}.to .wn b{color:#c24a00}
+</style>
+<section class="pg" id="tl">
+<h2>Strumenti per la terapia intensiva</h2>
+<p class="note">Sesso, altezza e peso vengono dal riquadro in alto. Tocca uno strumento per aprirlo.</p>
+<div id="tls"></div>
+<p class="note">Formule e soglie di uso comune: l'interpretazione resta clinica. Unità: glucosio, urea e creatinina in mg/dL; albumina in g/L.</p>
+</section>
+
 <section class="pg" id="lg">
 <h2>Linee guida</h2>
-<input id="gq" type="search" placeholder="Cerca: vie aeree, sepsi, digiuno…" aria-label="Cerca linee guida">
+<input id="gq" type="search" placeholder="Cerca: ARDS, ictus, sepsi, digiuno…" aria-label="Cerca linee guida">
+<div class="ch" id="ga"><button data-ga="all">Tutte</button><button data-ga="an">Anestesia</button><button data-ga="ti">Terapia intensiva</button><button data-ga="cr">Patologie croniche</button></div>
 <div id="gl"></div>
 <p class="note">Elenco aggiornato a dicembre 2026. I link aprono il testo ufficiale o la pagina della società; il riassunto è una sintesi, non sostituisce il documento.</p>
 </section>
@@ -304,12 +324,62 @@ const L=[
 ['Coagulazione','ASRA · Anestesia regionale e terapia antitrombotica (5ª edizione)',2025,'https://www.asra.com/guidelines-articles/guidelines',['Nuova stratificazione del rischio dei blocchi','Tempi di sospensione aggiornati, soprattutto per i DOAC']],
 ['Postoperatorio','PONV · 5ª Consensus Guidelines',2025,'https://doi.org/10.1213/ANE.0000000000007816',['Due interventi di profilassi negli adulti con qualsiasi rischio','Fattori di rischio: sesso femminile, storia di PONV o cinetosi, non fumatore, oppioidi postoperatori','Trattare il PONV con una classe diversa da quella usata in profilassi']],
 ['Postoperatorio','ESAIC · Delirium postoperatorio nell\'adulto (aggiornamento)',2024,'https://doi.org/10.1097/EJA.0000000000001876',['Valutare i fattori di rischio prima dell\'intervento e ottimizzare il paziente','Interventi multicomponente non farmacologici nei pazienti a rischio']],
+["Sepsi e terapia intensiva","SCCM · PADIS 2025, aggiornamento: dolore, ansia, sedazione, delirium, immobilità, sonno",2025,"https://doi.org/10.1097/CCM.0000000000006574",["Aggiorna la linea guida PADIS 2018 e aggiunge l'ansia come nuovo tema","Nessuna raccomandazione possibile su benzodiazepine per l'ansia e antipsicotici per il delirium"],"ti"],
+["Sepsi e terapia intensiva","SOFA-2: nuovo punteggio di insufficienza d'organo (JAMA)",2025,"https://doi.org/10.1001/jama.2025.20516",["Primo aggiornamento del SOFA dopo 30 anni, sviluppato su oltre 3 milioni di pazienti","Stessi 6 organi, con variabili e soglie riviste; nella sezione Strumenti ICU c'è il SOFA classico"],"ti"],
+["Respiratorio","ESICM · ARDS: definizione, fenotipi e supporto respiratorio",2023,"https://doi.org/10.1007/s00134-023-07050-7",["21 raccomandazioni: definizione, fenotipi, alti flussi, NIV, volume corrente, PEEP, pronazione, ECMO"],"ti"],
+["Respiratorio","ERS/ESICM/ESCMID/ALAT · Polmonite comunitaria grave",2023,"https://doi.org/10.1007/s00134-023-07033-8",["Diagnosi, antibiotici, supporto d'organo, biomarcatori e terapie aggiuntive come i corticosteroidi"],"ti"],
+["Respiratorio","ATS/CHEST · Svezzamento dalla ventilazione meccanica",2017,"https://doi.org/10.1164/rccm.201610-2075ST",["Prova di respiro spontaneo, protocolli di sedazione e svezzamento, NIV dopo l'estubazione nei pazienti a rischio"],"ti"],
+["Cardiovascolare acuto","ESC · Sindromi coronariche acute",2023,"https://doi.org/10.1093/eurheartj/ehad191",["Per la prima volta tutto lo spettro delle SCA in un unico documento"],"ti"],
+["Cardiovascolare acuto","ESC/ACC/AHA/WHF · 5ª definizione universale di infarto",2026,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",["Infarto classificato in tipi primario, secondario e legato a procedure"],"ti"],
+["Cardiovascolare acuto","ESC · Scompenso cardiaco",2026,"https://www.escardio.org/news/press/press-releases/major-changes-made-to-the-esc-guidelines-on-heart-failure/",["Nuove classificazioni per stadi, tipi e terapie dello scompenso"],"ti"],
+["Cardiovascolare acuto","AHA/ACC · Embolia polmonare acuta",2026,"https://doi.org/10.1161/CIR.0000000000001415",["Nuove categorie cliniche A–E al posto di massiva e submassiva","Pazienti asintomatici (categoria A) dimissibili dal pronto soccorso"],"ti"],
+["Cardiovascolare acuto","ESC/ERS · Embolia polmonare acuta",2019,"https://www.escardio.org/guidelines/clinical-practice-guidelines/acute-pulmonary-embolism-diagnosis-and-management-of",["Riferimento europeo: stratificazione del rischio, riperfusione solo nei pazienti instabili"],"ti"],
+["Cardiovascolare acuto","ERC/ESICM · Cure post-rianimazione",2025,"https://doi.org/10.1007/s00134-025-08117-3",["«Controllo della temperatura» al posto di TTM, con prevenzione attiva della febbre","Ossigenazione, emodinamica, convulsioni, prognosi e riabilitazione"],"ti"],
+["Cardiovascolare acuto","ESC · Endocardite (2023), miocardite e pericardite (2025), aritmie ventricolari (2022)",null,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",[],"ti"],
+["Neurocritico","AHA/ASA · Ictus ischemico acuto",2026,"https://doi.org/10.1161/STR.0000000000000513",["Tenecteplase entro 4,5 h, trombectomia per più pazienti, prime raccomandazioni pediatriche"],"ti"],
+["Neurocritico","AHA/ASA · Emorragia subaracnoidea aneurismatica",2023,"https://doi.org/10.1161/STR.0000000000000436",["Trattare l'aneurisma rotto il prima possibile, preferibilmente entro 24 h","Centri ad alto volume con neurorianimazione dedicata"],"ti"],
+["Neurocritico","AHA/ASA · Emorragia intracerebrale spontanea",2022,"https://doi.org/10.1161/STR.0000000000000407",[],"ti"],
+["Neurocritico","Brain Trauma Foundation · Trauma cranico grave (4ª edizione)",2016,"https://doi.org/10.1227/NEU.0000000000001432",["Gestione guidata dal monitoraggio della pressione intracranica per ridurre la mortalità"],"ti"],
+["Neurocritico","SIBICC · Algoritmo a gradini per la pressione intracranica",2019,"https://doi.org/10.1007/s00134-019-05805-9",[],"ti"],
+["Neurocritico","Intensive Care Society · Gestione acuta dello stato epilettico",2025,"https://doi.org/10.1177/17511437251321338",["Interruzione delle crisi e percorso diagnostico per la causa"],"ti"],
+["Neurocritico","Neurocritical Care Society · Prognosi nello stato epilettico",2026,"https://doi.org/10.1007/s12028-025-02425-8",[],"ti"],
+["Rene, metabolismo, elettroliti","KDIGO · Danno renale acuto (2012) e bozza 2026 AKI/AKD",2026,"https://kdigo.org/guidelines/acute-kidney-injury/",["Prima revisione importante dal 2012: include la malattia renale acuta (AKD) e i biomarcatori","Tempi, modalità, dose e sospensione della terapia sostitutiva renale"],"ti"],
+["Rene, metabolismo, elettroliti","ADA/EASD/JBDS · Chetoacidosi diabetica e stato iperosmolare",2024,"https://doi.org/10.1007/s00125-024-06183-8",["β-idrossibutirrato nei criteri diagnostici","Nuovi criteri di risoluzione di chetoacidosi e stato iperosmolare"],"ti"],
+["Rene, metabolismo, elettroliti","ESE/ESICM/ERBP · Iponatriemia",2014,"https://doi.org/10.1530/EJE-13-1020",["Sintomi gravi: NaCl 3% 150 mL in 20 min, ripetibile; obiettivo +5 mmol/L","Correzione massima 10 mmol/L nelle prime 24 h, poi 8 mmol/L al giorno"],"ti"],
+["Gastro ed epatologia","IAP · Pancreatite acuta",2025,"https://doi.org/10.1016/j.pan.2025.04.020",["18 aree e 96 quesiti, dalla diagnosi alle complicanze e al follow-up"],"ti"],
+["Gastro ed epatologia","ESGE · Emorragia da ulcera peptica",2026,"https://doi.org/10.1055/a-2863-8314",["Endoscopia entro 6 o 12 h solo se instabile nonostante la rianimazione"],"ti"],
+["Gastro ed epatologia","Baveno VII · Ipertensione portale e varici",2022,"https://doi.org/10.1016/j.jhep.2021.12.022",[],"ti"],
+["Gastro ed epatologia","EASL · Insufficienza epatica acuta, ACLF, cirrosi scompensata",null,"https://easl.eu/publications/clinical-practice-guidelines/",[],"ti"],
+["Nutrizione e trasfusione","ESPEN · Nutrizione in terapia intensiva",2023,"https://www.espen.org/guidelines-home/espen-guidelines",["Versione pratica e parzialmente rivista della linea guida 2019, con diagrammi di flusso"],"ti"],
+["Nutrizione e trasfusione","ESICM · Trasfusione nel paziente critico con sanguinamento",2021,"https://doi.org/10.1007/s00134-021-06531-x",["Sanguinamento massivo e non massivo, rapporti trasfusionali, test point-of-care, acido tranexamico"],"ti"],
+["Nutrizione e trasfusione","CHEST · Trasfusione di globuli rossi nel paziente critico",2025,"https://doi.org/10.1016/j.chest.2024.09.016",["Strategia restrittiva preferibile nella maggior parte dei pazienti critici"],"ti"],
+["Ostetricia","OMS/FIGO/ICM · Emorragia post-partum",2025,"https://www.who.int/publications/i/item/9789240115637",["Pacchetto MOTIVE subito dopo la diagnosi: massaggio uterino, ossitocici, acido tranexamico e altro"],"ti"],
+["Ostetricia","ESC · Malattie cardiovascolari e gravidanza",2025,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",[],"cr"],
+["Cardiologia cronica","ESC · Malattia cardiovascolare e malattia renale cronica",2026,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",["Prima linea guida ESC dedicata, basata sullo schema «STAMP on CKD»"],"cr"],
+["Cardiologia cronica","ESC · Pressione elevata e ipertensione",2024,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",["Pressione sistolica obiettivo 120–129 mmHg negli adulti in terapia"],"cr"],
+["Cardiologia cronica","ESC · Fibrillazione atriale",2024,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",["Percorso AF-CARE"],"cr"],
+["Cardiologia cronica","ESC · Sindromi coronariche croniche",2024,"https://doi.org/10.1093/eurheartj/ehae177",[],"cr"],
+["Cardiologia cronica","ESC/EACTS · Valvulopatie",2025,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",["Uso più ampio di TAVI e chirurgia mitralica mini-invasiva"],"cr"],
+["Cardiologia cronica","ESC/ERS · Ipertensione polmonare (2022), cardiomiopatie (2023), dislipidemie (2025)",null,"https://www.escardio.org/guidelines/clinical-practice-guidelines/all-esc-practice-guidelines/",[],"cr"],
+["Respiratorio cronico","GOLD · BPCO (rapporto 2027)",2027,"https://goldcopd.org/",["Nuove definizioni di BPCO precoce, lieve e nel giovane"],"cr"],
+["Respiratorio cronico","GINA · Asma (strategia 2026)",2026,"https://ginasthma.org/",[],"cr"],
+["Metabolismo e rene cronico","ADA · Standards of Care in Diabetes 2026",2026,"https://diabetes.org/newsroom/press-releases/american-diabetes-association-releases-standards-care-diabetes-2026",["Sezione 16: diabete in ospedale"],"cr"],
+["Metabolismo e rene cronico","CPOC · Paziente diabetico in chirurgia (aggiornamento 2023)",2023,"https://cpoc.org.uk/guidelines-resources-guidelines-resources/guideline-diabetes",["Tutto il percorso perioperatorio, chirurgia elettiva e d'urgenza"],"cr"],
+["Metabolismo e rene cronico","KDIGO · Malattia renale cronica e altre linee guida renali",2024,"https://kdigo.org/guidelines/",[],"cr"],
+["Comorbidità in anestesia","Association of Anaesthetists · Steroidi in chirurgia e insufficienza surrenalica",2020,"https://doi.org/10.1111/anae.14963",[],"cr"],
+["Comorbidità in anestesia","SASM · Apnee ostruttive del sonno e anestesia",2016,"https://doi.org/10.1213/ANE.0000000000001416",[],"cr"],
+["Comorbidità in anestesia","AAGBI/SOBA · Paziente obeso in chirurgia",2015,"https://doi.org/10.1111/anae.13001",[],"cr"],
+["Comorbidità in anestesia","ACCP · Gestione perioperatoria degli antitrombotici",2022,"https://doi.org/10.1016/j.chest.2022.07.025",[],"cr"],
+["Comorbidità in anestesia","ASA · Pacemaker e defibrillatori impiantabili",2020,"https://doi.org/10.1097/ALN.0000000000002821",[],"cr"],
 ['Società e archivi','ESAIC · tutte le linee guida pubblicate',null,'https://esaic.org/guidelines/',[]],
 ['Società e archivi','ÖGARI · Società austriaca di anestesia (SOP e raccomandazioni)',null,'https://www.oegari.at',[]],
 ['Società e archivi','AWMF · registro delle Leitlinien tedesche',null,'https://register.awmf.org',[]],
 ['Società e archivi','SIAARTI · buone pratiche e raccomandazioni',null,'https://www.siaarti.it',[]]];
-function rGl(){const q=$('#gq').value.trim().toLowerCase();let last='',out='';
-for(const [c,t,y,u,p] of L){if(q&&!(c+' '+t+' '+p.join(' ')).toLowerCase().includes(q))continue;if(c!==last){out+=`<div class="grp">${c}</div>`;last=c}
+const area=e=>e[5]||(e[0]==='Sepsi e terapia intensiva'?'ti':e[0]==='Società e archivi'?'all':'an');
+function rGl(){const q=$('#gq').value.trim().toLowerCase(),ga=st.ga||'all';let last='',out='';
+for(const b of document.querySelectorAll('#ga button'))b.setAttribute('aria-pressed',b.dataset.ga===ga);
+const LL=[...L].sort((a,b)=>(area(a)==='all')-(area(b)==='all'));
+for(const e of LL){const [c,t,y,u,p]=e,ar=area(e);if(ga!=='all'&&ar!==ga&&ar!=='all')continue;if(q&&!(c+' '+t+' '+p.join(' ')).toLowerCase().includes(q))continue;if(c!==last){out+=`<div class="grp">${c}</div>`;last=c}
 out+=`<div class="gl">${y?`<span class="y">${y}</span>`:''}<a href="${u}" target="_blank" rel="noopener">${t}</a>${p.length?`<ul>${p.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
 $('#gl').innerHTML=out||'<p class="note">Nessuna linea guida trovata.</p>'}
 
@@ -325,7 +395,37 @@ for(const b of document.querySelectorAll('.op'))b.setAttribute('aria-checked',b.
 $('#pm').innerHTML=m?'<div><b>Stai usando il tuo protocollo</b></div><p>Le modifiche qui sotto valgono subito nelle schede Farmaci.</p>':'<div><b>Stai usando le dosi raccomandate</b></div><p>Puoi modificare qui il tuo protocollo; per usarlo scegli «Il mio protocollo».</p><p><button class="bt" id="pmu">Usa il mio protocollo</button></p>';
 const u=$('#pmu');if(u)u.addEventListener('click',()=>setSrc('mio'))}
 function setSrc(v){st.src=v;save();rSrc();rDrugs()}
-function all(){rSrc();rW();rDrugs();calcI('d');rFl();rEm()}
+
+// strumenti ICU: [chiave, etichetta, unità, valore iniziale, opzioni per menu]
+const YN=[[0,"No"],[1,"Sì"]];
+const pbw=()=>{const h=+st.pt.h;return (st.pt.s==="f"?45.5:50)+0.91*(h-152.4)};
+const T=[
+{id:"pf",t:"P/F e gravità dell'ARDS",f:[["pao2","PaO₂","mmHg",80],["fio2","FiO₂","%",50],["peep","PEEP","cmH₂O",8]],c:x=>{const r=x.pao2/(x.fio2/100);const g=r>300?"Non ARDS (P/F > 300)":r>200?"ARDS lieve":r>100?"ARDS moderata":"ARDS grave";return[["Rapporto P/F",nf(r)+" mmHg"],["Classe di Berlino",x.peep>=5?g:"Serve PEEP ≥ 5 cmH₂O",r<=300]]}},
+{id:"vt",t:"Volume corrente protettivo",f:[],c:()=>{const p=pbw();return[["Peso predetto (PBW)",nf(p)+" kg"],["4 mL/kg",nf(4*p)+" mL"],["6 mL/kg (obiettivo)",nf(6*p)+" mL"],["8 mL/kg (massimo)",nf(8*p)+" mL"]]},n:"Calcolato su sesso e altezza del riquadro in alto, non sul peso reale."},
+{id:"dp",t:"Driving pressure e compliance",f:[["pplat","Pressione di plateau","cmH₂O",24],["peep","PEEP","cmH₂O",8],["vt","Volume corrente","mL",450]],c:x=>{const d=x.pplat-x.peep;return[["Driving pressure",nf(d)+" cmH₂O",d>15],["Compliance statica",nf(x.vt/d)+" mL/cmH₂O"],["Plateau",x.pplat>30?"Oltre 30 cmH₂O":"Entro 30 cmH₂O",x.pplat>30]]},n:"Riferimenti di uso comune: driving pressure ≤ 15 cmH₂O, plateau ≤ 30 cmH₂O."},
+{id:"aa",t:"Gradiente alveolo-arterioso",f:[["fio2","FiO₂","%",21],["pao2","PaO₂","mmHg",90],["paco2","PaCO₂","mmHg",40],["eta","Età","anni",40],["patm","Pressione atmosferica","mmHg",760]],c:x=>{const A=x.fio2/100*(x.patm-47)-x.paco2/0.8,g=A-x.pao2,att=x.eta/4+4;return[["PAO₂ alveolare",nf(A)+" mmHg"],["Gradiente A-a",nf(g)+" mmHg",g>att],["Atteso per età (circa)","≤ "+nf(att)+" mmHg"]]},n:"Il valore atteso per età vale in aria ambiente."},
+{id:"rox",t:"Indice ROX (ossigeno ad alti flussi)",f:[["spo2","SpO₂","%",94],["fio2","FiO₂","%",50],["fr","Frequenza respiratoria","atti/min",25]],c:x=>{const r=(x.spo2/x.fio2)/x.fr;return[["ROX",nf(r),r<3.85]]},n:"ROX ≥ 4,88 a 2, 6 o 12 h predice il successo; sotto 2,85 a 2 h, 3,47 a 6 h o 3,85 a 12 h aumenta il rischio di fallimento."},
+{id:"rsbi",t:"Indice di Tobin (RSBI)",f:[["fr","Frequenza respiratoria","atti/min",22],["vt","Volume corrente","mL",400]],c:x=>{const r=x.fr/(x.vt/1000);return[["RSBI",nf(r)+" atti/min/L",r>=105],["Svezzamento",r<105?"Favorevole (< 105)":"Sfavorevole (≥ 105)",r>=105]]}},
+{id:"ag",t:"Anion gap, delta ratio, compenso",f:[["na","Na⁺","mmol/L",140],["cl","Cl⁻","mmol/L",104],["hco3","HCO₃⁻","mmol/L",24],["alb","Albumina","g/L",40],["paco2","PaCO₂","mmHg",40]],c:x=>{const ag=x.na-x.cl-x.hco3,agc=ag+0.25*(40-x.alb),w=1.5*x.hco3+8;const r=[["Anion gap",nf(ag)+" mmol/L"],["Corretto per albumina",nf(agc)+" mmol/L",agc>12]];
+if(agc>12&&x.hco3<24){const d=(agc-12)/(24-x.hco3);r.push(["Delta ratio",nf(d)],["Lettura",d<0.4?"Acidosi ipercloremica a gap normale":d<0.8?"Acidosi mista, a gap elevato e normale":d<=2?"Acidosi a gap elevato":"Associata alcalosi metabolica o compenso cronico"])}
+r.push(["PaCO₂ attesa (Winter)",nf(w-2)+"–"+nf(w+2)+" mmHg"]);if(x.hco3<22)r.push(["Compenso respiratorio",x.paco2>w+2?"Insufficiente: acidosi respiratoria associata":x.paco2<w-2?"Eccessivo: alcalosi respiratoria associata":"Adeguato",x.paco2>w+2||x.paco2<w-2]);return r},n:"Winter vale per l'acidosi metabolica. Anion gap normale circa 8–12 mmol/L, senza potassio."},
+{id:"osm",t:"Osmolalità e gap osmolare",f:[["na","Na⁺","mmol/L",140],["glu","Glucosio","mg/dL",100],["urea","Urea","mg/dL",30],["etoh","Etanolo","mg/dL",0],["mis","Osmolalità misurata","mOsm/kg",0]],c:x=>{const o=2*x.na+x.glu/18+x.urea/6+x.etoh/4.6;const r=[["Osmolalità calcolata",nf(o)+" mOsm/kg"]];if(x.mis>0){const g=x.mis-o;r.push(["Gap osmolare",nf(g)+" mOsm/kg",g>10])}return r},n:"Urea in mg/dL (se usi BUN, dividi per 2,8 invece che per 6). Gap oltre 10: sospetta alcoli tossici."},
+{id:"nac",t:"Sodio e calcio corretti",f:[["na","Na⁺","mmol/L",130],["glu","Glucosio","mg/dL",400],["ca","Calcio totale","mmol/L",2.0],["alb","Albumina","g/L",25]],c:x=>[["Na⁺ corretto (Katz, 1,6)",nf(x.na+1.6*(x.glu-100)/100)+" mmol/L"],["Na⁺ corretto (Hillier, 2,4)",nf(x.na+2.4*(x.glu-100)/100)+" mmol/L"],["Calcio corretto per albumina",nf(x.ca+0.02*(40-x.alb))+" mmol/L"]],n:"Nel paziente critico il calcio ionizzato è più affidabile del calcio corretto."},
+{id:"hna",t:"Ipernatriemia: deficit di acqua libera",f:[["na","Na⁺","mmol/L",155],["eta","Età","anni",50]],c:(x,W)=>{const f=st.pt.s==="f"?(x.eta>=65?0.45:0.5):(x.eta>=65?0.5:0.6),d=f*W.TBW*(x.na/140-1);return[["Acqua corporea totale",nf(f*W.TBW)+" L"],["Deficit di acqua libera",nf(d)+" L"]]},n:"Nell'ipernatriemia cronica correggere lentamente, in genere non più di 10 mmol/L nelle 24 h."},
+{id:"ipo",t:"Iponatriemia: effetto di 1 litro (Adrogué-Madias)",f:[["na","Na⁺ sierico","mmol/L",118],["inf","Soluzione","",513,[[513,"NaCl 3% (513 mmol/L)"],[154,"NaCl 0,9% (154 mmol/L)"],[130,"Ringer lattato (130 mmol/L)"],[0,"Glucosio 5% (0 mmol/L)"]]],["k","K⁺ aggiunto","mmol/L",0],["eta","Età","anni",50]],c:(x,W)=>{const f=st.pt.s==="f"?(x.eta>=65?0.45:0.5):(x.eta>=65?0.5:0.6),tb=f*W.TBW,d=(x.inf+x.k-x.na)/(tb+1);const r=[["Variazione del Na⁺ per litro",(d>0?"+":"")+nf(d)+" mmol/L"]];if(d>0)r.push(["mL per +1 mmol/L",nf(1000/d)+" mL"],["mL per +8 mmol/L",nf(8000/d)+" mL"]);return r},n:"ESE 2014: sintomi gravi, NaCl 3% 150 mL in 20 min ripetibile, obiettivo +5 mmol/L. Non superare 10 mmol/L nelle prime 24 h e 8 mmol/L nei giorni successivi. Ricontrolla spesso il sodio: la formula sottostima le perdite."},
+{id:"ren",t:"Funzione renale",f:[["cr","Creatinina","mg/dL",1.0],["eta","Età","anni",50]],c:(x,W)=>{const f=st.pt.s==="f",cg=(140-x.eta)*W.TBW/(72*x.cr)*(f?0.85:1),cgi=(140-x.eta)*W.IBW/(72*x.cr)*(f?0.85:1),k=f?0.7:0.9,a=f?-0.241:-0.302,r=x.cr/k,e=142*Math.pow(Math.min(r,1),a)*Math.pow(Math.max(r,1),-1.2)*Math.pow(0.9938,x.eta)*(f?1.012:1);return[["eGFR CKD-EPI 2021",nf(e)+" mL/min/1,73 m²",e<60],["Cockcroft-Gault (peso reale)",nf(cg)+" mL/min"],["Cockcroft-Gault (peso ideale)",nf(cgi)+" mL/min"]]},n:"Le formule richiedono una creatinina stabile: nel danno renale acuto sovrastimano la funzione."},
+{id:"pam",t:"Pressione arteriosa media",f:[["pas","Sistolica","mmHg",120],["pad","Diastolica","mmHg",70]],c:x=>{const m=(x.pas+2*x.pad)/3;return[["PAM",nf(m)+" mmHg",m<65]]},n:"Nello shock settico l'obiettivo iniziale della Surviving Sepsis Campaign è una PAM di 65 mmHg."},
+{id:"qt",t:"QT corretto",f:[["qt","QT","ms",400],["fc","Frequenza cardiaca","bpm",80]],c:x=>{const rr=60/x.fc,b=x.qt/Math.sqrt(rr),fr=x.qt/Math.cbrt(rr);return[["QTc Bazett",nf(b)+" ms",b>500],["QTc Fridericia",nf(fr)+" ms",fr>500]]},n:"Oltre 500 ms rischio elevato di torsione di punta. Con frequenze alte Fridericia è più affidabile."},
+{id:"nut",t:"Fabbisogni nutrizionali (ESPEN)",f:[],c:(x,W)=>{const ob=W.bmi>=30,w=ob?W.ABW:W.TBW;return[["Peso usato",nf(w)+" kg ("+(ob?"aggiustato, BMI ≥ 30":"reale")+")"],["Energia 20–25 kcal/kg/die",nf(20*w)+"–"+nf(25*w)+" kcal/die"],["Prime fasi: ≤ 70%",nf(0.7*20*w)+"–"+nf(0.7*25*w)+" kcal/die"],["Proteine 1,3 g/kg/die",nf(1.3*w)+" g/die"]]},n:"Meglio la calorimetria indiretta, se disponibile. Proteine da raggiungere in modo progressivo."},
+{id:"gcs",t:"Glasgow Coma Scale",f:[["e","Apertura occhi","",4,[[4,"4 Spontanea"],[3,"3 Alla voce"],[2,"2 Al dolore"],[1,"1 Nessuna"]]],["v","Risposta verbale","",5,[[5,"5 Orientata"],[4,"4 Confusa"],[3,"3 Parole inappropriate"],[2,"2 Suoni incomprensibili"],[1,"1 Nessuna"]]],["m","Risposta motoria","",6,[[6,"6 Obbedisce"],[5,"5 Localizza il dolore"],[4,"4 Retrae al dolore"],[3,"3 Flessione anomala"],[2,"2 Estensione"],[1,"1 Nessuna"]]]],c:x=>{const g=x.e+x.v+x.m;return[["GCS","E"+x.e+" V"+x.v+" M"+x.m+" = "+g,g<=8],["Gravità",g<=8?"Grave (≤ 8)":g<=12?"Moderata (9–12)":"Lieve (13–15)",g<=8]]}},
+{id:"sofa",t:"SOFA (versione classica 1996)",f:[["r","Respiratorio: P/F (mmHg)","",0,[[0,"≥ 400"],[1,"< 400"],[2,"< 300"],[3,"< 200 con supporto"],[4,"< 100 con supporto"]]],["co","Coagulazione: piastrine (×10³/µL)","",0,[[0,"≥ 150"],[1,"< 150"],[2,"< 100"],[3,"< 50"],[4,"< 20"]]],["li","Fegato: bilirubina","",0,[[0,"< 1,2 mg/dL (< 20 µmol/L)"],[1,"1,2–1,9 (20–32)"],[2,"2,0–5,9 (33–101)"],[3,"6,0–11,9 (102–204)"],[4,"≥ 12 (> 204)"]]],["cv","Cardiovascolare (µg/kg/min)","",0,[[0,"PAM ≥ 70"],[1,"PAM < 70"],[2,"Dopamina ≤ 5 o dobutamina"],[3,"Dopamina > 5 o noradr./adr. ≤ 0,1"],[4,"Dopamina > 15 o noradr./adr. > 0,1"]]],["sn","SNC: GCS","",0,[[0,"15"],[1,"13–14"],[2,"10–12"],[3,"6–9"],[4,"< 6"]]],["re","Rene: creatinina o diuresi","",0,[[0,"< 1,2 mg/dL"],[1,"1,2–1,9"],[2,"2,0–3,4"],[3,"3,5–4,9 o < 500 mL/die"],[4,"≥ 5,0 o < 200 mL/die"]]]],c:x=>{const t=x.r+x.co+x.li+x.cv+x.sn+x.re;return[["SOFA totale",t+" / 24",t>=2]]},n:"Sepsis-3: con un'infezione, un aumento acuto del SOFA ≥ 2 punti definisce la sepsi. Il nuovo SOFA-2 (JAMA 2025) è nella scheda Linee guida."},
+{id:"rass",t:"RASS e CAM-ICU (delirium)",f:[["c1","1. Esordio acuto o andamento fluttuante","",0,YN],["c2","2. Disattenzione (≥ 3 errori su 10)","",0,YN],["c3","3. RASS diverso da 0","",0,YN],["c4","4. Pensiero disorganizzato","",0,YN]],c:x=>{const p=x.c1&&x.c2&&(x.c3||x.c4);return[["CAM-ICU",p?"Positivo: delirium":"Negativo",p]]},n:"RASS: +4 combattivo, +3 molto agitato, +2 agitato, +1 irrequieto, 0 sveglio e calmo, −1 soporoso (occhi aperti alla voce > 10 s), −2 sedazione lieve (< 10 s), −3 moderata (movimento alla voce, senza contatto visivo), −4 profonda (solo allo stimolo fisico), −5 non risvegliabile. Il CAM-ICU si valuta con RASS ≥ −3."}
+];
+function rT(){$("#tls").innerHTML=T.map(t=>`<details class="tc"><summary>${t.t}</summary><div class="tb">${t.f.length?`<div class="tf">${t.f.map(([k,l,u,d,o])=>o?`<label>${l}<select data-tool="${t.id}" data-k="${k}">${o.map(([v,ll])=>`<option value="${v}"${v==d?" selected":""}>${ll}</option>`).join("")}</select></label>`:`<label>${l}${u?" ("+u+")":""}<input type="number" step="any" inputmode="decimal" data-tool="${t.id}" data-k="${k}" value="${d}"></label>`).join("")}</div>`:""}<div class="to" id="to_${t.id}"></div>${t.n?`<p class="note">${t.n}</p>`:""}</div></details>`).join("");for(const t of T)cT(t.id)}
+function cT(id){const t=T.find(z=>z.id===id),x={};for(const el of document.querySelectorAll(`[data-tool="${id}"]`))x[el.dataset.k]=parseFloat(el.value);let r;try{r=t.c(x,wts())}catch(e){r=[["Controlla i valori","–"]]}
+$("#to_"+id).innerHTML=r.map(([a,b,w])=>`<div class="rw${w?" wn":""}"><span>${a}</span><b>${b}</b></div>`).join("")}
+
+function all(){rSrc();rW();if(typeof rT==='function'&&$('#to_vt'))for(const t of T)cT(t.id);rDrugs();calcI('d');rFl();rEm()}
 function tab(t){st.tab=t;save();for(const b of document.querySelectorAll('#nv button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const p of document.querySelectorAll('.pg'))p.classList.toggle('on',p.id===t)}
 
 $('#h').value=st.pt.h;$('#w').value=st.pt.w;
@@ -335,6 +435,9 @@ $('#sx').addEventListener('click',e=>{const s=e.target.dataset.s;if(s){st.pt.s=s
 $('#nv').addEventListener('click',e=>{const t=e.target.dataset.t;if(t){tab(t);scrollTo({top:Math.min(scrollY,$('#nv').offsetTop)})}});
 $('#q').addEventListener('input',rDrugs);
 $('#gq').addEventListener('input',rGl);
+$('#tls').addEventListener('input',e=>{const id=e.target.dataset.tool;if(id)cT(id)});
+$('#tls').addEventListener('change',e=>{const id=e.target.dataset.tool;if(id)cT(id)});
+$('#ga').addEventListener('click',e=>{const g=e.target.dataset.ga;if(g){st.ga=g;save();rGl()}});
 ip.addEventListener('change',preset);
 for(const i of ['#iu','#iw','#id','#ic'])$(i).addEventListener('input',()=>calcI('d'));
 $('#ir').addEventListener('input',()=>calcI('r'));
@@ -350,13 +453,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 5';
+const PAGE='8 dicembre 2026 · 6';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();preset();all();tab(st.tab||'fa');
+rProt();rGl();rT();preset();all();tab(st.tab||'fa');
 }
 </script>
 </body></html>
