@@ -1098,7 +1098,7 @@ window.onPdfs=(key,arr)=>{if(!arr||!arr.length)return;
  else for(const f of arr){const m=pdfMatch(f.name);if(m)pdfMap[m]=f.file;else pdfPend.push(f)}
  pdfS();rGl();rPdfBar();const n=key?1:arr.length-pdfPend.length;$("#pdfSt").textContent=n?`${n} PDF abbinati${pdfPend.length?`, ${pdfPend.length} da assegnare`:""}.`:`${pdfPend.length} PDF da assegnare.`};
 function rPdfBar(){const b=$("#pdfBar");if(!b)return;
- if(!hasPdf()){b.innerHTML=`<p class="note">Per tenere i PDF completi offline usa l'app Android (dalla versione 1.0.7).</p>`;return}
+ if(!hasPdf()){b.innerHTML=`<p class="note">Per tenere i PDF completi offline usa l'app Android (dalla versione 1.0.8).</p>`;return}
  const tot=Object.keys(pdfMap).length;
  b.querySelector("#pdfN").textContent=tot?`${tot} linee guida con PDF offline`:"Nessun PDF allegato";
  const opts=L.filter(e=>e[3]).map(e=>`<option>${esc(e[1])}</option>`).join("");
@@ -1247,7 +1247,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 15';
+const PAGE='8 dicembre 2026 · 16';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
