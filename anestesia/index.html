@@ -29,6 +29,7 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 .ht{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .ub{min-height:40px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:0 12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .nb{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:20;background:#10181a;color:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.nb[hidden]{display:none}
 .nb button{min-height:44px;border:0;border-radius:10px;background:#ffe500;color:#111;font-weight:700;padding:0 14px;cursor:pointer}
 .pt{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
 .pt label{font-size:13px;opacity:.85;display:block;margin-bottom:2px}
@@ -41,6 +42,17 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 .ws b{display:block;font-size:clamp(22px,7vw,34px);line-height:1.05;font-weight:600}
 .ws span{font-size:13px;opacity:.85}
 .bm{font-size:13px;opacity:.85;margin:8px 0 0}
+.sc{margin-top:12px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;border:0;border-radius:12px;background:#fff;color:#0b4f5c;padding:8px 14px;cursor:pointer;text-align:left}
+.sc span{font-size:13px;color:#56676c;display:block}.sc b{font-size:16px}.sc i{font-style:normal;font-weight:700;font-size:14px;white-space:nowrap}
+.mo{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.mo[hidden]{display:none}
+.mc{background:var(--bg);color:var(--ink);border-radius:18px;padding:18px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.mc h2{margin:0 0 4px}
+.op{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:14px;margin-top:10px;cursor:pointer}
+.op[aria-checked=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.op b{font-size:17px;display:block}.op span{font-size:14px;color:var(--mut);display:block;margin-top:2px}
+.mb{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tg{display:inline-block;font:600 12px "IBM Plex Sans",sans-serif;background:#10181a;color:#fff;border-radius:5px;padding:1px 6px;margin-left:6px;text-transform:none;vertical-align:middle}
 </style>
 <header class="hd"><div>
 <div class="ht"><h1>Calcolatore anestesia</h1><button class="ub" id="ub" hidden>Aggiorna</button></div>
@@ -51,6 +63,7 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 </div>
 <div class="ws" id="ws"></div>
 <p class="bm" id="bm"></p>
+<button class="sc" id="sc" aria-haspopup="dialog"><div><span>Dosi usate</span><b id="scl"></b></div><i>Cambia</i></button>
 </div></header>
 
 <style>
@@ -153,11 +166,19 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <section class="pg" id="pr">
 <h2>I tuoi protocolli</h2>
 <p class="note">Modifica dosi, concentrazioni e peso di riferimento: le modifiche restano salvate su questo telefono. TBW reale · IBW ideale (Devine) · LBW massa magra (Janmahasatian) · ABW = IBW + 0,4 × (TBW − IBW).</p>
+<div class="rg" id="pm" style="margin:0 0 12px"></div>
 <div id="pl"></div>
 <button class="bt" id="rs">Ripristina i valori predefiniti</button>
 <div id="ap" hidden style="margin-top:24px"><p class="note" id="av"></p><p class="note" id="pv"></p><button class="bt" id="au">Controlla aggiornamenti</button></div>
 </section>
 </main>
+<div class="mo" id="mo" hidden role="dialog" aria-modal="true" aria-labelledby="mot"><div class="mc">
+<h2 id="mot">Quali dosi usare?</h2>
+<p class="note" style="margin:0">Vale per le schede Farmaci. Infusioni ed Emergenze usano sempre le dosi raccomandate.</p>
+<button class="op" data-src="lg"><b>Raccomandate</b><span>Linee guida e schede tecniche dei farmaci: i valori predefiniti dell'app.</span></button>
+<button class="op" data-src="mio"><b>Il mio protocollo</b><span id="mos"></span></button>
+<div class="mb"><button class="bt" id="moe">Modifica il mio protocollo</button><button class="bt" id="moc">Chiudi</button></div>
+</div></div>
 <div class="nb" id="nb" hidden><span>Sono arrivati contenuti nuovi</span><button id="nbb">Aggiorna ora</button></div>
 
 <script>
@@ -217,7 +238,10 @@ const F={'µg/kg/min':60,'µg/kg/h':1,'mg/kg/h':1},CU={'µg/kg/min':'µg/mL','µ
 const K='anestesia_v1';let st={pt:{s:'m',h:178,w:80},ov:{},tab:'fa'};
 try{const v=JSON.parse(localStorage.getItem(K));if(v&&v.pt)st=Object.assign(st,v)}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
-const drug=r=>{const o=st.ov[r[0]]||{};return{id:r[0],n:r[1],g:r[2],lo:o.lo??r[3],hi:o.hi??r[4],u:r[5],w:o.w??r[6],c:o.c??r[7],note:r[8],max:r[9]}};
+if(!st.src)st.src=Object.keys(st.ov||{}).length?'mio':'lg';
+const nMod=()=>Object.keys(st.ov).filter(k=>Object.keys(st.ov[k]).length).length;
+const mine=r=>{const o=st.ov[r[0]]||{};return{id:r[0],n:r[1],g:r[2],lo:o.lo??r[3],hi:o.hi??r[4],u:r[5],w:o.w??r[6],c:o.c??r[7],note:r[8],max:r[9],mod:Object.keys(o).length>0}};
+const drug=r=>{const o=st.src==='mio'?(st.ov[r[0]]||{}):{};return{id:r[0],n:r[1],g:r[2],lo:o.lo??r[3],hi:o.hi??r[4],u:r[5],w:o.w??r[6],c:o.c??r[7],note:r[8],max:r[9]}};
 
 function wts(){const s=st.pt.s,h=+st.pt.h,t=+st.pt.w;if(!(h>=120&&h<=230&&t>=25&&t<=300))return{TBW:NaN,IBW:NaN,LBW:NaN,ABW:NaN,bmi:NaN};
 const bmi=t/((h/100)**2);const ibw=Math.max(20,Math.min((s==='f'?45.5:50)+0.91*(h-152.4),t));
@@ -232,7 +256,8 @@ for(const r of D0){const d=drug(r);if(q&&!d.n.toLowerCase().includes(q))continue
 if(d.g!==last){out+=`<div class="grp">${G[d.g]}</div>`;last=d.g}
 const pk=d.u.includes('/kg'),wt=pk?W[d.w]:1,du=d.u.split('/')[0];let lo=d.lo*wt,hi=d.hi*wt;if(d.max){lo=Math.min(lo,d.max);hi=Math.min(hi,d.max)}
 const rg=(a,b)=>Math.abs(a-b)<1e-9?nf(a):nf(a)+'–'+nf(b);
-out+=`<div class="dr"><div class="lb c-${d.g}"><span>${d.n}</span><small>${rg(d.lo,d.hi)} ${d.u}${pk?' · '+d.w:''}</small></div>
+const md=st.src==='mio'&&st.ov[d.id]&&Object.keys(st.ov[d.id]).length;
+out+=`<div class="dr"><div class="lb c-${d.g}"><span>${d.n}${md?'<em class="tg">mio</em>':''}</span><small>${rg(d.lo,d.hi)} ${d.u}${pk?' · '+d.w:''}</small></div>
 <div class="dd"><div class="d num">${rg(lo,hi)} ${du}</div><div class="m">${pk?'su '+nf(wt)+' kg':'dose fissa'}</div></div>
 <div class="ml"><b class="num">${rg(lo/d.c,hi/d.c)} mL</b><div class="m">a ${nf(d.c)} ${du}/mL</div></div>${(r[10]||[]).map(([a,b,u,wn,l])=>{const w2=W[wn],f=u.endsWith('/h')?1:60,a1=a*w2*f,b1=b*w2*f,hu=u.split('/')[0]+'/h';return`<div class="if"><span>Infusione · ${l}</span><b class="num">${rg(a,b)} ${u}</b><span class="num">${rg(a1,b1)} ${hu} = ${rg(a1/d.c,b1/d.c)} mL/h (${wn})</span></div>`}).join('')}${d.note?`<div class="dn">${d.note}</div>`:''}</div>`}
 $('#dl').innerHTML=out||'<p class="note">Nessun farmaco trovato.</p>'}
@@ -288,12 +313,19 @@ for(const [c,t,y,u,p] of L){if(q&&!(c+' '+t+' '+p.join(' ')).toLowerCase().inclu
 out+=`<div class="gl">${y?`<span class="y">${y}</span>`:''}<a href="${u}" target="_blank" rel="noopener">${t}</a>${p.length?`<ul>${p.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
 $('#gl').innerHTML=out||'<p class="note">Nessuna linea guida trovata.</p>'}
 
-function rProt(){$('#pl').innerHTML=D0.map(r=>{const d=drug(r),pk=d.u.includes('/kg'),du=d.u.split('/')[0],a=`type="number" step="any" inputmode="decimal" data-id="${d.id}"`;
+function rProt(){rSrc();$('#pl').innerHTML=D0.map(r=>{const d=mine(r),pk=d.u.includes('/kg'),du=d.u.split('/')[0],a=`type="number" step="any" inputmode="decimal" data-id="${d.id}"`;
 return`<div class="pr"><div class="lb c-${d.g}"><span>${d.n}</span><small>${d.u}</small></div><div class="pf">
 <label>Minimo<input ${a} data-k="lo" value="${d.lo}"></label><label>Massimo<input ${a} data-k="hi" value="${d.hi}"></label><label>${du}/mL<input ${a} data-k="c" value="${d.c}"></label>
 ${pk?`<label>Peso<select data-id="${d.id}" data-k="w">${['TBW','IBW','LBW','ABW'].map(x=>`<option${x===d.w?' selected':''}>${x}</option>`).join('')}</select></label>`:''}</div></div>`}).join('')}
 
-function all(){rW();rDrugs();calcI('d');rFl();rEm()}
+function rSrc(){const m=st.src==='mio',n=nMod();
+$('#scl').textContent=m?'Il mio protocollo':'Raccomandate da linee guida e schede tecniche';
+$('#mos').textContent=n?`Le dosi e concentrazioni che hai impostato: ${n} farmac${n===1?'o':'i'} modificat${n===1?'o':'i'}, gli altri restano come raccomandati.`:'Non hai ancora modificato nessun farmaco: le dosi coincidono con quelle raccomandate.';
+for(const b of document.querySelectorAll('.op'))b.setAttribute('aria-checked',b.dataset.src===st.src);
+$('#pm').innerHTML=m?'<div><b>Stai usando il tuo protocollo</b></div><p>Le modifiche qui sotto valgono subito nelle schede Farmaci.</p>':'<div><b>Stai usando le dosi raccomandate</b></div><p>Puoi modificare qui il tuo protocollo; per usarlo scegli «Il mio protocollo».</p><p><button class="bt" id="pmu">Usa il mio protocollo</button></p>';
+const u=$('#pmu');if(u)u.addEventListener('click',()=>setSrc('mio'))}
+function setSrc(v){st.src=v;save();rSrc();rDrugs()}
+function all(){rSrc();rW();rDrugs();calcI('d');rFl();rEm()}
 function tab(t){st.tab=t;save();for(const b of document.querySelectorAll('#nv button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const p of document.querySelectorAll('.pg'))p.classList.toggle('on',p.id===t)}
 
 $('#h').value=st.pt.h;$('#w').value=st.pt.w;
@@ -308,11 +340,17 @@ for(const i of ['#iu','#iw','#id','#ic'])$(i).addEventListener('input',()=>calcI
 $('#ir').addEventListener('input',()=>calcI('r'));
 for(const i of ['#h0','#h1'])$(i).addEventListener('input',rFl);
 $('#pl').addEventListener('change',e=>{const t=e.target,id=t.dataset.id,k=t.dataset.k;if(!id)return;const o=st.ov[id]=st.ov[id]||{};
-if(k==='w')o.w=t.value;else{const v=parseFloat(t.value);if(isFinite(v)&&v>0)o[k]=v;else delete o[k]}save();rDrugs()});
+if(k==='w')o.w=t.value;else{const v=parseFloat(t.value);if(isFinite(v)&&v>0)o[k]=v;else delete o[k]}if(!Object.keys(o).length)delete st.ov[id];save();rSrc();rDrugs()});
+$('#sc').addEventListener('click',()=>{rSrc();$('#mo').hidden=false});
+$('#moc').addEventListener('click',()=>{$('#mo').hidden=true});
+$('#mo').addEventListener('click',e=>{if(e.target.id==='mo')$('#mo').hidden=true});
+for(const b of document.querySelectorAll('.op'))b.addEventListener('click',()=>{setSrc(b.dataset.src);setTimeout(()=>{$('#mo').hidden=true},250)});
+$('#moe').addEventListener('click',()=>{$('#mo').hidden=true;tab('pr');scrollTo({top:$('#nv').offsetTop})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true});
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
-arm=false;st.ov={};save();rProt();rDrugs();e.target.textContent='Valori predefiniti ripristinati'});
+arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 4';
+const PAGE='8 dicembre 2026 · 5';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
