@@ -15884,7 +15884,348 @@ const BOOK_UNITS=[
       $("#xBk").onclick=openBook;
     }catch(e){}
   };
+  window.servusX={listen,bestOf,colorWords,align,practise,addWord,has};
   setTimeout(takeInbox,800);
+})();
+
+</script>
+<script>
+"use strict";
+/* =========================================================
+   DETTATO CLINICO e SIMULAZIONE ESAME A1 (ÖSD / Goethe)
+   Contenuti scritti per Servus Deutsch, nel formato dell'esame.
+   ========================================================= */
+(function(){
+  const X=()=>window.servusX||{};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  function sayP(t,slow){ return new Promise(res=>{ try{ if(!canListen()){ res(); return; } speakThen(t,res); if(slow){} }catch(e){ res(); } }); }
+
+  /* ---------- 1. DETTATO CLINICO ---------- */
+  const DICT={
+   "Anamnesi":[
+    ["Haben Sie Schmerzen?","Ha dolore?"],["Seit wann haben Sie die Beschwerden?","Da quando ha i disturbi?"],
+    ["Der Patient hat seit drei Tagen Fieber.","Il paziente ha febbre da tre giorni."],["Sind Sie gegen etwas allergisch?","È allergico a qualcosa?"],
+    ["Nehmen Sie blutverdünnende Medikamente?","Prende farmaci anticoagulanti?"],["Rauchen Sie?","Fuma?"],
+    ["Wann haben Sie zuletzt gegessen?","Quando ha mangiato l'ultima volta?"],["Haben Sie Probleme mit dem Herzen?","Ha problemi di cuore?"],
+    ["Die Patientin hat Diabetes und Bluthochdruck.","La paziente ha diabete e ipertensione."],["Hatten Sie schon einmal eine Operation?","Ha già subito un'operazione?"]],
+   "Consegne":[
+    ["Der Patient ist kreislaufstabil.","Il paziente è emodinamicamente stabile."],["Die Sauerstoffsättigung liegt bei vierundneunzig Prozent.","La saturazione è al novantaquattro per cento."],
+    ["Er bekommt zwei Liter Sauerstoff über die Nasenbrille.","Riceve due litri di ossigeno con gli occhialini."],["Die Schmerzen sind gut kontrolliert.","Il dolore è ben controllato."],
+    ["Bitte kontrollieren Sie den Blutzucker um zehn Uhr.","Per favore controlli la glicemia alle dieci."],["Die Drainage hat hundert Milliliter gefördert.","Il drenaggio ha prodotto cento millilitri."],
+    ["Die Patientin ist wach und orientiert.","La paziente è sveglia e orientata."],["Der Katheter wurde heute entfernt.","Il catetere è stato rimosso oggi."],
+    ["Das Labor ist noch ausständig.","Gli esami di laboratorio sono ancora in attesa."],["Morgen ist die Operation geplant.","L'operazione è prevista per domani."]],
+   "Sala operatoria":[
+    ["Wir beginnen mit der Einleitung.","Iniziamo con l'induzione."],["Bitte das Propofol aufziehen.","Per favore prepara il propofol."],
+    ["Die Intubation war problemlos.","L'intubazione è stata senza problemi."],["Der Blutdruck ist zu niedrig.","La pressione è troppo bassa."],
+    ["Bitte eine Blutgasanalyse abnehmen.","Per favore preleva un'emogasanalisi."],["Wie viel Blut hat der Patient verloren?","Quanto sangue ha perso il paziente?"],
+    ["Wir brauchen zwei Erythrozytenkonzentrate.","Ci servono due concentrati di globuli rossi."],["Der Patient atmet wieder spontan.","Il paziente respira di nuovo spontaneamente."],
+    ["Die Narkose wird ausgeleitet.","L'anestesia viene sospesa (risveglio)."],["Bitte den Patienten in den Aufwachraum bringen.","Per favore porti il paziente in sala risveglio."]],
+   "Farmaci":[
+    ["Geben Sie fünf Milligramm Morphin intravenös.","Dia cinque milligrammi di morfina endovena."],["Das Antibiotikum läuft über dreißig Minuten.","L'antibiotico va in trenta minuti."],
+    ["Die Tablette bitte nüchtern einnehmen.","La compressa va presa a digiuno."],["Der Patient verträgt kein Ibuprofen.","Il paziente non tollera l'ibuprofene."],
+    ["Bitte die Infusion auf hundert Milliliter pro Stunde stellen.","Per favore imposta l'infusione a cento millilitri all'ora."],["Wir pausieren das Heparin vor der Operation.","Sospendiamo l'eparina prima dell'operazione."],
+    ["Gegen Übelkeit bekommt sie Ondansetron.","Contro la nausea riceve ondansetron."],["Die Dosis ist zu hoch.","La dose è troppo alta."]]
+  };
+  let DC=null;
+  const dNorm=s=>String(s).toLowerCase().replace(/[.,!?;:"'„“]/g," ").replace(/\s+/g," ").trim();
+  function openDict(cat){
+    const cats=Object.keys(DICT);
+    cat=cat&&DICT[cat]?cat:"";
+    const pool=[]; cats.forEach(c=>{ if(!cat||c===cat) DICT[c].forEach(x=>pool.push({de:x[0],it:x[1],c})); });
+    DC={pool:shuffle(pool),i:0,cat,res:null,ok:0,n:0};
+    dcRender(true);
+  }
+  function dcRender(play){
+    const p=DC.pool[DC.i%DC.pool.length], r=DC.res;
+    modal(`<h2 style="margin-top:0">Dettato clinico</h2>
+      <select id="dcCat" style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-bottom:10px">
+        <option value="">Tutte le frasi</option>${Object.keys(DICT).map(c=>`<option ${c===DC.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
+      <div class="mute small">Ascolta e scrivi la frase in tedesco. ${DC.n?`Corrette: ${DC.ok}/${DC.n}`:""}</div>
+      <div class="grid2" style="margin-top:8px"><button class="btn sec" id="dcPlay">🔊 Ascolta</button><button class="btn ghost" id="dcSlow">🐢 Lento</button></div>
+      <textarea id="dcIn" rows="3" ${r?"disabled":""} autocapitalize="sentences" spellcheck="false" style="width:100%;margin-top:10px;border-radius:12px;border:1px solid var(--line);padding:10px;background:var(--card);color:var(--ink);font:inherit;font-size:17px">${r?esc(r.typed):""}</textarea>
+      ${r?`<div class="card" style="margin-top:10px"><div style="font-size:17px">${r.html}</div><div class="mute small" style="margin-top:6px">${esc(p.it)}</div>
+        <div style="margin-top:6px;font-weight:700;color:${r.exact?"var(--ok)":r.score>=.8?"var(--acc)":"var(--bad)"}">${r.exact?"Perfetto!":r.score>=.8?"Quasi: controlla le parole in rosso":Math.round(r.score*100)+"% delle parole giuste"}</div>
+        ${r.caps?`<div class="mute small">Attenzione alle maiuscole: in tedesco i nomi si scrivono con la maiuscola.</div>`:""}</div>`:""}
+      <div class="grid2" style="margin-top:10px">${r?`<button class="btn ghost" id="dcX">Chiudi</button><button class="btn acc" id="dcNext">Avanti ›</button>`:`<button class="btn ghost" id="dcX">Chiudi</button><button class="btn" id="dcChk">Controlla</button>`}</div>`);
+    $("#dcCat").onchange=e=>openDict(e.target.value);
+    $("#dcPlay").onclick=()=>speak(p.de);
+    $("#dcSlow").onclick=()=>speak(p.de,true);
+    $("#dcX").onclick=closeModal;
+    if(r) $("#dcNext").onclick=()=>{ DC.i++; DC.res=null; dcRender(true); };
+    else $("#dcChk").onclick=()=>{
+      const typed=$("#dcIn").value.trim(); if(!typed){ toast("Scrivi quello che senti"); return; }
+      const al=X().align(p.de,typed); const exact=dNorm(typed)===dNorm(p.de);
+      const caps=!exact&&norm(typed)===norm(p.de);
+      DC.res={typed,score:al.score,exact:exact||caps,caps,html:X().colorWords(p.de,al.ok)};
+      DC.n++; if(al.score>=.999){ DC.ok++; addXP(4); } else if(al.score>=.8) addXP(2);
+      dcRender(false);
+    };
+    if(play) setTimeout(()=>speak(p.de),250);
+  }
+
+  /* ---------- 2. SIMULAZIONE ESAME A1 ---------- */
+  // Hören: [testo da ascoltare, domanda, risposta giusta, sbagliata, sbagliata]
+  const HOR=[
+   ["Achtung am Gleis drei: Der Zug nach Salzburg fährt heute nicht um zehn Uhr fünfzehn, sondern um zehn Uhr vierzig.","Quando parte il treno per Salisburgo?","10:40","10:15","10:04"],
+   ["Hallo Anna, hier ist Markus. Ich kann heute nicht ins Kino kommen. Ich bin krank. Gehen wir am Samstag?","Perché Markus non va al cinema?","È malato","Deve lavorare","Non ha soldi"],
+   ["Guten Tag, Praxis Doktor Huber. Unsere Ordination ist von Montag bis Donnerstag von acht bis zwölf Uhr geöffnet.","Quando è aperto lo studio?","Lun–gio, 8–12","Lun–ven, 8–12","Lun–gio, 8–18"],
+   ["Liebe Kundinnen und Kunden, heute im Angebot: ein Kilo Äpfel für nur einen Euro neunzig.","Quanto costano le mele al chilo?","1,90 €","9,10 €","1,19 €"],
+   ["Entschuldigung, wo ist die Apotheke? – Gehen Sie hier geradeaus und dann die zweite Straße links.","Dov'è la farmacia?","Dritto, poi 2ª a sinistra","Dritto, poi 2ª a destra","Subito a sinistra"],
+   ["Frau Berger, bitte kommen Sie in Zimmer vier. Frau Berger, bitte in Zimmer vier.","In quale stanza deve andare la signora Berger?","Stanza 4","Stanza 14","Stanza 40"],
+   ["Hallo Papa, ich bin's. Kannst du mich um sechs Uhr vom Bahnhof abholen? Mein Zug kommt um Viertel vor sechs an.","A che ora arriva il treno?","17:45","18:15","18:00"],
+   ["Der Wetterbericht für morgen: Im Westen regnet es, in Wien scheint die Sonne bei zwölf Grad.","Che tempo fa domani a Vienna?","Sole, 12 gradi","Pioggia, 12 gradi","Sole, 20 gradi"],
+   ["Ich möchte gern zwei Semmeln und einen Kaffee mit Milch, bitte. – Das macht drei Euro zwanzig.","Quanto paga?","3,20 €","2,30 €","3,02 €"],
+   ["Die U-Bahn-Linie U3 fährt wegen Bauarbeiten heute nur bis zur Station Landstraße.","Fino a dove va oggi la U3?","Landstraße","Stephansplatz","Westbahnhof"],
+   ["Guten Morgen, ich habe einen Termin um halb neun bei Doktor Wagner. Mein Name ist Rossi.","A che ora è l'appuntamento?","8:30","9:30","8:15"],
+   ["Wir treffen uns am Freitag um sieben vor dem Restaurant. Bring bitte deine Schwester mit!","Quando si incontrano?","Venerdì alle 7","Sabato alle 7","Venerdì alle 11"],
+   ["Ihre Wohnung hat drei Zimmer, eine Küche und einen Balkon. Die Miete beträgt achthundert Euro.","Quanto costa l'affitto?","800 €","300 €","880 €"],
+   ["Das Schwimmbad ist am Montag geschlossen. Von Dienstag bis Sonntag ist es von neun bis zwanzig Uhr offen.","Quando è chiusa la piscina?","Lunedì","Domenica","Martedì"],
+   ["Herr Doktor, meine Tochter hat seit gestern Fieber und Halsschmerzen.","Che cosa ha la figlia?","Febbre e mal di gola","Mal di testa","Mal di pancia"],
+   ["Der Kurs beginnt am fünfzehnten Jänner und kostet zweihundertfünfzig Euro.","Quando inizia il corso?","15 gennaio","5 gennaio","15 giugno"]
+  ];
+  // Lesen: testo + affermazioni [frase, vera?]
+  const LES=[
+   {t:"Liebe Sara,\nich bin jetzt in Wien! Meine Wohnung ist klein, aber sehr schön und hell. Sie liegt im dritten Bezirk, nicht weit vom Zentrum. Ich arbeite im Krankenhaus, meistens von sieben bis fünfzehn Uhr. Am Wochenende lerne ich Deutsch. Besuchst du mich im März?\nViele Grüße\nGiulia",
+    q:[["Giulia wohnt in Wien.",true],["Die Wohnung ist groß.",false],["Giulia arbeitet am Nachmittag bis siebzehn Uhr.",false],["Sara soll im März kommen.",true]]},
+   {t:"Zahnarztpraxis Dr. Steiner\nÖffnungszeiten: Mo, Mi, Fr 8–13 Uhr, Di und Do 14–19 Uhr\nIm Notfall rufen Sie bitte die Nummer 141 an.\nBitte bringen Sie Ihre e-card mit.",
+    q:[["Am Dienstagvormittag ist die Praxis offen.",false],["Am Freitag kann man um zehn Uhr kommen.",true],["Man braucht die e-card.",true],["Im Notfall soll man die Praxis anrufen.",false]]},
+   {t:"Wohnung zu vermieten\n2 Zimmer, 55 m², Küche, Bad, Balkon, 4. Stock mit Lift.\nMiete: 720 € inklusive Betriebskosten. Frei ab 1. Februar.\nKeine Haustiere. Tel. 0664 123 45 67 (ab 18 Uhr)",
+    q:[["Die Wohnung hat einen Balkon.",true],["Es gibt keinen Lift.",false],["Man kann mit einem Hund dort wohnen.",false],["Man soll am Abend anrufen.",true]]},
+   {t:"Hallo Tom,\ndanke für die Einladung zu deiner Party am Samstag! Leider kann ich nicht kommen, denn ich habe Dienst im Spital. Aber am Sonntag habe ich frei. Gehen wir zusammen frühstücken? Ich lade dich ein!\nBis bald, Luca",
+    q:[["Luca kommt am Samstag zur Party.",false],["Luca arbeitet am Samstag.",true],["Am Sonntag hat Luca keine Zeit.",false],["Luca möchte mit Tom frühstücken.",true]]},
+   {t:"Information für Patientinnen und Patienten\nBesuchszeiten auf der Station: täglich 14–19 Uhr.\nBitte maximal zwei Besucher pro Patient.\nBlumen sind auf der Intensivstation leider nicht erlaubt.",
+    q:[["Man kann am Vormittag Besuch bekommen.",false],["Drei Besucher gleichzeitig sind erlaubt.",false],["Auf der Intensivstation darf man keine Blumen mitbringen.",true],["Die Besuchszeit ist jeden Tag gleich.",true]]}
+  ];
+  // Schreiben Teil 1: testo + campi del modulo [etichetta, risposta]
+  const FORM=[
+   {t:"Marco Bianchi aus Mailand, 34 Jahre alt, möchte einen Deutschkurs am Abend besuchen. Er wohnt in der Rennweg 12 in 1030 Wien. Er bezahlt mit Kreditkarte.",
+    f:[["Familienname","Bianchi"],["Herkunftsland","Italien"],["Alter","34"],["Postleitzahl","1030"],["Kurszeit (Vormittag/Abend)","Abend"]]},
+   {t:"Elena Rossi (28) ist Krankenschwester. Sie fährt mit ihrem Mann und ihren zwei Kindern nach Innsbruck. Sie möchte ein Hotelzimmer vom 3. bis 6. April.",
+    f:[["Vorname","Elena"],["Beruf","Krankenschwester"],["Personen","4"],["Anreise","3. April"],["Nächte","3"]]}
+  ];
+  // Schreiben Teil 2: mail breve con 3 punti
+  const MAIL=[
+   {t:"Sie sind krank und können morgen nicht zum Deutschkurs kommen. Schreiben Sie Ihrer Lehrerin.",p:["Warum kommen Sie nicht?","Fragen Sie nach den Hausaufgaben.","Wann kommen Sie wieder?"],m:"Liebe Frau Müller,\nich kann morgen leider nicht zum Kurs kommen, denn ich bin krank. Ich habe Fieber. Was sind die Hausaufgaben? Am Montag komme ich wieder.\nViele Grüße\nGiacomo"},
+   {t:"Sie möchten am Samstag mit einem Kollegen ins Kino gehen. Schreiben Sie ihm eine Nachricht.",p:["Welcher Film?","Wann und wo treffen Sie sich?","Fragen Sie, ob er Zeit hat."],m:"Hallo Peter,\nam Samstag läuft ein neuer Film im Kino. Wir können um 19 Uhr vor dem Kino am Schwedenplatz treffen. Hast du Zeit?\nLiebe Grüße\nGiacomo"},
+   {t:"Sie haben eine neue Wohnung. Schreiben Sie einer Freundin.",p:["Wie ist die Wohnung?","Wo liegt sie?","Laden Sie sie ein."],m:"Liebe Anna,\nich habe jetzt eine neue Wohnung. Sie ist hell und hat zwei Zimmer und einen Balkon. Sie liegt im dritten Bezirk. Kommst du am Sonntag zum Abendessen?\nBis bald\nGiacomo"}
+  ];
+  // Sprechen
+  const INTRO=["Name","Alter","Land","Wohnort","Sprachen","Beruf","Hobby"];
+  const INTRO_KEYS={Name:["heisse","name ist","mein name"],Alter:["jahre"],Land:["komme aus","aus italien"],Wohnort:["wohne"],Sprachen:["spreche","sprachen"],Beruf:["arbeite","beruf","arzt","aerztin","anaesthesist","krankenschwester","student"],Hobby:["hobby","hobbys","gern","spiele","lese","koche"]};
+  const QCARDS=[["Essen","Frühstück","Was essen Sie zum Frühstück?"],["Essen","Lieblingsessen","Was ist Ihr Lieblingsessen?"],["Wochenende","Samstag","Was machen Sie am Samstag?"],["Wochenende","Sport","Machen Sie am Wochenende Sport?"],["Wohnen","Zimmer","Wie viele Zimmer hat Ihre Wohnung?"],["Wohnen","Stadt","In welcher Stadt wohnen Sie?"],["Arbeit","Uhr","Um wie viel Uhr beginnt Ihre Arbeit?"],["Arbeit","Kollegen","Wie sind Ihre Kollegen?"],["Familie","Geschwister","Haben Sie Geschwister?"],["Familie","Kinder","Haben Sie Kinder?"]];
+  const BITTEN=[["🪟","das Fenster","Können Sie bitte das Fenster öffnen?"],["☕","der Kaffee","Ich möchte bitte einen Kaffee."],["🧂","das Salz","Können Sie mir bitte das Salz geben?"],["🖊️","der Kuli","Haben Sie bitte einen Kuli für mich?"],["📞","telefonieren","Darf ich bitte kurz telefonieren?"],["💡","das Licht","Machen Sie bitte das Licht an."],["🚪","die Tür","Schließen Sie bitte die Tür."],["💧","das Wasser","Ein Glas Wasser, bitte."]];
+
+  let EX=null, TIMER=null;
+  function stopTimer(){ clearInterval(TIMER); TIMER=null; }
+  function startTimer(min){ stopTimer(); EX.end=Date.now()+min*60e3; TIMER=setInterval(()=>{ const el=document.getElementById("exT"); if(!el){ return; } const s=Math.max(0,Math.round((EX.end-Date.now())/1000)); el.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); if(s<=0){ stopTimer(); toast("Tempo scaduto"); } },1000); }
+  const tim=()=>`<span id="exT" class="badge" style="float:right">--:--</span>`;
+
+  function openExam(){
+    const E=S.exam||{hist:[]};
+    const last=(E.hist||[]).slice(-3).reverse();
+    modal(`<h2 style="margin-top:0">Esame A1</h2>
+      <p class="mute small">Simulazione nel formato del <b>ÖSD Zertifikat A1</b> e del <b>Goethe-Zertifikat A1</b>: Ascolto, Lettura, Scrittura, Parlato, con il tempo. Gli esercizi sono scritti per Servus Deutsch, non sono prove ufficiali. Per superare l'esame serve circa il 60%.</p>
+      <button class="vbrow" data-ex="full"><span><b>🎓 Simulazione completa</b><span class="mute small">Ascolto + Lettura + Scrittura (circa 60 min)</span></span><span>›</span></button>
+      <button class="vbrow" data-ex="h"><span><b>🎧 Ascolto</b><span class="mute small">8 messaggi, ognuno due volte · 15 min</span></span><span>›</span></button>
+      <button class="vbrow" data-ex="l"><span><b>📖 Lettura</b><span class="mute small">3 testi, vero/falso · 20 min</span></span><span>›</span></button>
+      <button class="vbrow" data-ex="s"><span><b>✍️ Scrittura</b><span class="mute small">Modulo + breve messaggio · 20 min</span></span><span>›</span></button>
+      <button class="vbrow" data-ex="p"><span><b>🗣️ Parlato</b><span class="mute small">Presentarsi, fare domande, chiedere cose</span></span><span>›</span></button>
+      ${last.length?`<h3 style="margin:14px 0 4px">Ultimi risultati</h3>${last.map(x=>`<div class="small">${esc(x.d)} · ${esc(x.k)}: <b>${x.p}%</b> ${x.p>=60?"✓":""}</div>`).join("")}`:""}
+      <button class="btn ghost" id="exX" style="margin-top:12px;width:100%">Chiudi</button>`);
+    document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>startExam(b.dataset.ex));
+    $("#exX").onclick=()=>{ stopTimer(); closeModal(); };
+  }
+  function startExam(k){
+    EX={k,parts:k==="full"?["h","l","s"]:[k],pi:0,score:{},max:{}};
+    nextPart();
+  }
+  function nextPart(){
+    const p=EX.parts[EX.pi];
+    if(!p) return examEnd();
+    if(p==="h") partH(); else if(p==="l") partL(); else if(p==="s") partS(); else partP();
+  }
+  function record(part,got,max){ EX.score[part]=got; EX.max[part]=max; }
+
+  /* Ascolto */
+  function partH(){
+    const items=shuffle(HOR).slice(0,8).map(x=>({t:x[0],q:x[1],a:x[2],o:shuffle([x[2],x[3],x[4]]),pick:null,plays:0}));
+    EX.h={items,i:0}; startTimer(15); hRender();
+  }
+  function hRender(){
+    const H=EX.h, it=H.items[H.i];
+    modal(`<div class="kind">Ascolto · ${H.i+1}/${H.items.length} ${tim()}</div>
+      <p class="mute small">Ascolti il messaggio due volte. Poi scegli la risposta giusta.</p>
+      <button class="btn sec" id="hPlay" style="width:100%">${it.plays>=2?"Ascoltato due volte":"🔊 Ascolta ("+(2-it.plays)+")"}</button>
+      <h3 style="margin:14px 0 8px">${esc(it.q)}</h3>
+      ${it.o.map((o,j)=>`<button class="vbrow" data-o="${j}" style="${it.pick===j?"border-color:var(--pri);background:var(--priSoft)":""}"><span>${String.fromCharCode(97+j)}) ${esc(o)}</span></button>`).join("")}
+      <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="hPrev" ${H.i?"":"disabled"}>‹ Indietro</button><button class="btn" id="hNext">${H.i===H.items.length-1?"Consegna":"Avanti ›"}</button></div>`);
+    $("#hPlay").onclick=async()=>{ if(it.plays>=2) return; it.plays++; hRender(); await sayP(it.t); };
+    document.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{ it.pick=+b.dataset.o; hRender(); });
+    $("#hPrev").onclick=()=>{ H.i--; hRender(); };
+    $("#hNext").onclick=()=>{
+      if(H.i<H.items.length-1){ H.i++; hRender(); return; }
+      stopTimer(); const got=H.items.filter(x=>x.pick!=null&&x.o[x.pick]===x.a).length; record("Ascolto",got,H.items.length);
+      reviewH(got);
+    };
+  }
+  function reviewH(got){
+    const H=EX.h;
+    modal(`<h2 style="margin-top:0">Ascolto: ${got}/${H.items.length}</h2>
+      ${H.items.map(x=>{ const ok=x.pick!=null&&x.o[x.pick]===x.a; return `<div class="card small"><b>${ok?"✓":"✗"} ${esc(x.q)}</b><br>Giusta: ${esc(x.a)}${ok?"":" · tua: "+esc(x.pick==null?"—":x.o[x.pick])}<div class="mute" style="margin-top:4px" data-say="${esc(x.t)}">🔊 ${esc(x.t)}</div></div>`; }).join("")}
+      <button class="btn" id="exGo" style="width:100%">${EX.pi<EX.parts.length-1?"Parte successiva ›":"Risultato"}</button>`);
+    document.querySelectorAll("#sheet [data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say));
+    $("#exGo").onclick=()=>{ EX.pi++; nextPart(); };
+  }
+
+  /* Lettura */
+  function partL(){
+    const texts=shuffle(LES).slice(0,3).map(x=>({t:x.t,q:x.q.map(q=>({s:q[0],v:q[1],pick:null}))}));
+    EX.l={texts,i:0}; startTimer(20); lRender();
+  }
+  function lRender(){
+    const L=EX.l, tx=L.texts[L.i];
+    modal(`<div class="kind">Lettura · testo ${L.i+1}/${L.texts.length} ${tim()}</div>
+      <div class="card" style="white-space:pre-wrap;font-size:15px">${esc(tx.t)}</div>
+      ${tx.q.map((q,j)=>`<div style="display:flex;align-items:center;gap:8px;margin:8px 0"><span style="flex:1">${esc(q.s)}</span>
+        <button class="btn ${q.pick===true?"":"ghost"}" data-q="${j}" data-v="1" style="width:auto;padding:0 10px">richtig</button>
+        <button class="btn ${q.pick===false?"":"ghost"}" data-q="${j}" data-v="0" style="width:auto;padding:0 10px">falsch</button></div>`).join("")}
+      <div class="grid2" style="margin-top:12px"><button class="btn ghost" id="lPrev" ${L.i?"":"disabled"}>‹ Indietro</button><button class="btn" id="lNext">${L.i===L.texts.length-1?"Consegna":"Avanti ›"}</button></div>`);
+    document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{ tx.q[+b.dataset.q].pick=b.dataset.v==="1"; lRender(); });
+    $("#lPrev").onclick=()=>{ L.i--; lRender(); };
+    $("#lNext").onclick=()=>{
+      if(L.i<L.texts.length-1){ L.i++; lRender(); return; }
+      stopTimer(); let got=0,max=0; L.texts.forEach(t=>t.q.forEach(q=>{ max++; if(q.pick===q.v) got++; })); record("Lettura",got,max);
+      modal(`<h2 style="margin-top:0">Lettura: ${got}/${max}</h2>
+        ${L.texts.map(t=>t.q.map(q=>`<div class="small" style="margin:4px 0">${q.pick===q.v?"✓":"✗"} ${esc(q.s)} → <b>${q.v?"richtig":"falsch"}</b></div>`).join("")).join("<hr style='border:none;border-top:1px solid var(--line)'>")}
+        <button class="btn" id="exGo" style="width:100%;margin-top:12px">${EX.pi<EX.parts.length-1?"Parte successiva ›":"Risultato"}</button>`);
+      $("#exGo").onclick=()=>{ EX.pi++; nextPart(); };
+    };
+  }
+
+  /* Scrittura */
+  function partS(){
+    EX.s={form:FORM[Math.floor(Math.random()*FORM.length)],mail:MAIL[Math.floor(Math.random()*MAIL.length)],step:0,vals:[],text:""};
+    startTimer(20); sRender();
+  }
+  const fz=s=>norm(s).replace(/\s+/g,"");
+  function sRender(){
+    const W=EX.s;
+    if(W.step===0){
+      modal(`<div class="kind">Scrittura · parte 1 ${tim()}</div><p class="mute small">Leggi il testo e compila il modulo.</p>
+        <div class="card">${esc(W.form.t)}</div>
+        ${W.form.f.map((f,j)=>`<label class="small" style="display:block;margin-top:8px">${esc(f[0])}<input data-f="${j}" value="${esc(W.vals[j]||"")}" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card);color:var(--ink);font:inherit"></label>`).join("")}
+        <button class="btn" id="sNext" style="width:100%;margin-top:12px">Avanti ›</button>`);
+      $("#sNext").onclick=()=>{ document.querySelectorAll("[data-f]").forEach(i=>W.vals[+i.dataset.f]=i.value); W.step=1; sRender(); };
+    } else if(W.step===1){
+      const n=(W.text.trim().match(/\S+/g)||[]).length;
+      modal(`<div class="kind">Scrittura · parte 2 ${tim()}</div>
+        <div class="card"><b>${esc(W.mail.t)}</b><ul class="plist">${W.mail.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><span class="mute small">Scrivi circa 30 parole. Scrivi anche il saluto iniziale e finale.</span></div>
+        <textarea id="sTx" rows="8" spellcheck="false" style="width:100%;border-radius:12px;border:1px solid var(--line);padding:10px;background:var(--card);color:var(--ink);font:inherit">${esc(W.text)}</textarea>
+        <div class="mute small" id="sCnt">${n} parole</div>
+        <button class="btn" id="sDone" style="width:100%;margin-top:10px">Consegna</button>`);
+      $("#sTx").oninput=e=>{ W.text=e.target.value; $("#sCnt").textContent=((W.text.trim().match(/\S+/g)||[]).length)+" parole"; };
+      $("#sDone").onclick=()=>{ W.text=$("#sTx").value; stopTimer(); W.step=2; sRender(); };
+    } else {
+      const fOk=W.form.f.map((f,j)=>fz(W.vals[j]||"").includes(fz(f[1]))||fz(f[1]).includes(fz(W.vals[j]||"x"))&&fz(W.vals[j]||"").length>1);
+      const words=(W.text.trim().match(/\S+/g)||[]).length, t=norm(W.text);
+      const greet=/^(liebe|lieber|hallo|sehr geehrte|guten tag|servus)/.test(t), bye=/(gruss|gruess|bis bald|tschuess|tschuss|ciao|lg)/.test(t);
+      // Parte 1: 1 punto per campo; parte 2: autovalutazione (3 punti) + forma (saluti, lunghezza)
+      W.fGot=fOk.filter(Boolean).length;
+      modal(`<h2 style="margin-top:0">Scrittura</h2>
+        <h3 style="margin:8px 0 4px">Modulo: ${W.fGot}/${W.form.f.length}</h3>
+        ${W.form.f.map((f,j)=>`<div class="small">${fOk[j]?"✓":"✗"} ${esc(f[0])}: <b>${esc(f[1])}</b>${fOk[j]?"":" · tua: "+esc(W.vals[j]||"—")}</div>`).join("")}
+        <h3 style="margin:14px 0 4px">Messaggio</h3>
+        <div class="small">${words} parole ${words>=25?"✓":"(un po' poche)"} · saluto iniziale ${greet?"✓":"✗"} · saluto finale ${bye?"✓":"✗"}</div>
+        <p class="small" style="margin:8px 0 4px">Hai scritto tutti e 3 i punti? Spunta quelli presenti:</p>
+        ${W.mail.p.map((x,j)=>`<label class="plck"><input type="checkbox" data-pt="${j}"><span>${esc(x)}</span></label>`).join("")}
+        <div class="card small" style="white-space:pre-wrap;margin-top:8px"><b>Esempio di risposta:</b>\n${esc(W.mail.m)}</div>
+        <button class="btn" id="exGo" style="width:100%">${EX.pi<EX.parts.length-1?"Parte successiva ›":"Risultato"}</button>`);
+      $("#exGo").onclick=()=>{
+        const pts=[...document.querySelectorAll("[data-pt]")].filter(c=>c.checked).length;
+        const got=W.fGot+pts*2+(greet?1:0)+(bye?1:0)+(words>=25?2:0), max=W.form.f.length+6+4;
+        record("Scrittura",got,max); EX.pi++; nextPart();
+      };
+    }
+  }
+
+  /* Parlato */
+  function partP(){ EX.p={step:0,res:null,busy:false,card:null}; pRender(); }
+  async function rec(){ const r=await X().listen("de-AT"); if(!r.ok){ toast(r.err||"Non ho sentito nulla"); return null; } return r.alts||[]; }
+  function pRender(){
+    const P=EX.p;
+    if(P.step===0){
+      const r=P.res;
+      modal(`<div class="kind">Parlato · parte 1: presentarsi</div>
+        <p class="small">Presentati usando queste parole. Parla per circa un minuto (puoi registrare più volte).</p>
+        <div class="card" style="display:flex;flex-wrap:wrap;gap:8px">${INTRO.map(w=>`<span class="badge" style="${r&&r.cov[w]?"background:var(--okSoft);color:var(--ok)":""}">${w}${r&&r.cov[w]?" ✓":""}</span>`).join("")}</div>
+        ${r?`<div class="card small"><b>Ho capito:</b> «${esc(r.text)}»</div>`:""}
+        <button class="btn" id="pMic" style="width:100%">${P.busy?"Ti ascolto…":"🎤 Registra"}</button>
+        <div class="card small" style="margin-top:8px"><b>Esempio:</b> Ich heiße Giacomo. Ich bin 30 Jahre alt. Ich komme aus Italien und wohne in Wien. Ich spreche Italienisch, Englisch und ein bisschen Deutsch. Ich bin Arzt. Mein Hobby ist Kochen.</div>
+        <button class="btn acc" id="pNext" style="width:100%;margin-top:8px">Parte 2 ›</button>`);
+      $("#pMic").onclick=async()=>{ if(P.busy) return; P.busy=true; pRender(); const alts=await rec(); P.busy=false;
+        if(alts){ const text=alts[0]||"", t=" "+norm(text)+" ", prev=P.res?P.res.cov:{}; const cov=Object.assign({},prev);
+          INTRO.forEach(k=>{ if((INTRO_KEYS[k]||[]).some(w=>t.includes(" "+w))) cov[k]=true; }); P.res={text,cov}; addXP(3); }
+        pRender(); };
+      $("#pNext").onclick=()=>{ P.p1=P.res?Object.keys(P.res.cov).length:0; P.step=1; P.res=null; P.card=shuffle(QCARDS)[0]; pRender(); };
+    } else if(P.step===1){
+      const c=P.card, r=P.res;
+      modal(`<div class="kind">Parlato · parte 2: fare domande</div>
+        <p class="small">Tema <b>${esc(c[0])}</b>. Fai una domanda con la parola della carta.</p>
+        <div class="card" style="text-align:center;font-size:26px;font-weight:700">${esc(c[1])}</div>
+        ${r?`<div class="card small"><b>Ho capito:</b> «${esc(r.said)}»<br>${r.q?"✓ È una domanda":"Inizia con una parola interrogativa (Was, Wie, Wann…) o con il verbo"} ${r.w?"· ✓ hai usato la parola":"· manca la parola della carta"}<br><span class="mute">Esempio: ${esc(c[2])}</span></div>`:""}
+        <div class="grid2"><button class="btn" id="pMic">${P.busy?"Ti ascolto…":"🎤 Fai la domanda"}</button><button class="btn sec" id="pOther">Altra carta</button></div>
+        <button class="btn acc" id="pNext" style="width:100%;margin-top:8px">Parte 3 ›</button>`);
+      $("#pMic").onclick=async()=>{ if(P.busy) return; P.busy=true; pRender(); const alts=await rec(); P.busy=false;
+        if(alts){ const said=alts[0]||"", t=norm(said); const q=/^(was|wie|wann|wo|woher|wohin|welche|welcher|welches|warum|wer|haben|sind|machen|essen|gehen|kommen|koennen|trinken|spielen|arbeiten|moegen|fahren|wohnen|lernen|hast|bist|isst|gehst|treiben|fruehstuecken)\b/.test(t); const w=t.includes(norm(c[1]).split(" ")[0].slice(0,5));
+          P.res={said,q,w}; if(q&&w){ P.p2=(P.p2||0)+1; addXP(3); } }
+        pRender(); };
+      $("#pOther").onclick=()=>{ P.card=shuffle(QCARDS.filter(x=>x!==P.card))[0]; P.res=null; pRender(); };
+      $("#pNext").onclick=()=>{ P.step=2; P.res=null; P.card=shuffle(BITTEN)[0]; pRender(); };
+    } else if(P.step===2){
+      const c=P.card, r=P.res;
+      modal(`<div class="kind">Parlato · parte 3: chiedere qualcosa</div>
+        <p class="small">Chiedi qualcosa in modo gentile, usando l'immagine.</p>
+        <div class="card" style="text-align:center"><div style="font-size:54px">${c[0]}</div><div class="mute">${esc(c[1])}</div></div>
+        ${r?`<div class="card small"><b>Ho capito:</b> «${esc(r.said)}»<br>${r.b?"✓ hai detto «bitte»":"Ricorda «bitte»"} ${r.v?"· ✓ forma di richiesta":"· prova con «Können Sie…» o «Ich möchte…»"}<br><span class="mute">Esempio: ${esc(c[2])}</span></div>`:""}
+        <div class="grid2"><button class="btn" id="pMic">${P.busy?"Ti ascolto…":"🎤 Chiedi"}</button><button class="btn sec" id="pOther">Altra immagine</button></div>
+        <button class="btn acc" id="pNext" style="width:100%;margin-top:8px">Fine</button>`);
+      $("#pMic").onclick=async()=>{ if(P.busy) return; P.busy=true; pRender(); const alts=await rec(); P.busy=false;
+        if(alts){ const said=alts[0]||"", t=norm(said); const b=/\bbitte\b/.test(t), v=/(koennen sie|kannst du|koenntest|koennten|ich moechte|ich haette gern|darf ich|haben sie|machen sie|schliessen sie|oeffnen sie|geben sie|ein glas|einen kaffee)/.test(t);
+          P.res={said,b,v}; if(b&&v){ P.p3=(P.p3||0)+1; addXP(3); } }
+        pRender(); };
+      $("#pOther").onclick=()=>{ P.card=shuffle(BITTEN.filter(x=>x!==P.card))[0]; P.res=null; pRender(); };
+      $("#pNext").onclick=()=>{ const got=Math.min(7,P.p1||0)+Math.min(3,P.p2||0)*2+Math.min(3,P.p3||0)*2; record("Parlato",got,19); EX.pi++; nextPart(); };
+    }
+  }
+
+  function examEnd(){
+    stopTimer();
+    let g=0,m=0; Object.keys(EX.score).forEach(k=>{ g+=EX.score[k]; m+=EX.max[k]; });
+    const pct=m?Math.round(g/m*100):0;
+    S.exam=S.exam||{hist:[]}; S.exam.hist=(S.exam.hist||[]).concat([{d:today(),k:EX.k==="full"?"completa":({h:"ascolto",l:"lettura",s:"scrittura",p:"parlato"})[EX.k],p:pct}]).slice(-30);
+    addXP(10); save();
+    modal(`<h2 style="margin-top:0">Risultato: ${pct}%</h2>
+      <p style="font-weight:700;color:${pct>=60?"var(--ok)":"var(--bad)"}">${pct>=60?"Superato! 🎉":"Non ancora: ripeti tra qualche giorno."}</p>
+      ${Object.keys(EX.score).map(k=>`<div class="tsec"><span>${k}</span><div class="tbar"><i style="width:${Math.round(EX.score[k]/EX.max[k]*100)}%"></i></div><b>${EX.score[k]}/${EX.max[k]}</b></div>`).join("")}
+      <div class="grid2" style="margin-top:12px"><button class="btn sec" id="exAgain">Rifai</button><button class="btn" id="exHome">Esame A1</button></div>`);
+    $("#exAgain").onclick=()=>startExam(EX.k);
+    $("#exHome").onclick=openExam;
+  }
+
+  /* ---------- pulsanti nella pagina Impara ---------- */
+  const _vl=viewLearn;
+  viewLearn=function(){
+    _vl.apply(this,arguments);
+    try{
+      const V=$("#view"); if(!V||V.querySelector("#xDict")) return;
+      const anchor=V.querySelector("#xBk"); const row=anchor?anchor.parentElement:null;
+      const html=`<div class="grid2"><button class="vbrow" id="xDict"><span><b>✍️ Dettato</b><span class="mute small">Frasi da reparto</span></span></button>
+        <button class="vbrow" id="xExam"><span><b>🎓 Esame A1</b><span class="mute small">ÖSD / Goethe</span></span></button></div>`;
+      if(row) row.insertAdjacentHTML("afterend",html); else V.insertAdjacentHTML("beforeend",html);
+      $("#xDict").onclick=()=>openDict("");
+      $("#xExam").onclick=openExam;
+    }catch(e){}
+  };
 })();
 
 </script>
