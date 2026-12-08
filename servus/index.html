@@ -13969,6 +13969,11 @@ function syncCardFill(){
     $("#syNow").onclick=()=>{ try{AndroidTTS.syncNow();}catch(e){} };
     $("#syOut").onclick=()=>{ try{AndroidTTS.syncSignOut();}catch(e){} };
   }
+  if(AndroidTTS.appCheckUpdate){
+    let v=""; try{v=AndroidTTS.appVersion();}catch(e){}
+    el.insertAdjacentHTML("beforeend",`<p class="mute" style="margin:14px 0 6px">App versione ${esc(v)}</p><button class="btn ghost" id="apUp">Controlla aggiornamenti</button>`);
+    $("#apUp").onclick=()=>{ try{AndroidTTS.appCheckUpdate();}catch(e){} };
+  }
 }
 window.__syncChanged=function(){ try{ if(TAB==="profile") syncCardFill(); }catch(e){} };
 /* avvio */
