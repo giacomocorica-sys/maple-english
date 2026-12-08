@@ -20,7 +20,8 @@ input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{font-size:13px;color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style><script>try{var _t=localStorage.getItem("anest_theme");if(_t==="light"||_t==="dark")document.documentElement.dataset.theme=_t}catch(e){}</script>
+</head><body>
 
 <style>
 .hd{background:var(--tl);color:#fff;padding:18px max(4vw,16px) 18px}
@@ -225,6 +226,9 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 .bt{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 16px;cursor:pointer;font-weight:600}
 </style>
 <section class="pg" id="pr">
+<h2>Aspetto</h2>
+<div class="thm" id="thm"><button data-thm="auto">Automatico</button><button data-thm="light">Giorno</button><button data-thm="dark">Notte</button></div>
+<p class="note" style="margin-bottom:16px">Automatico segue l'impostazione del telefono.</p>
 <h2>I tuoi protocolli</h2>
 <p class="note">Modifica dosi, concentrazioni e peso di riferimento: le modifiche restano salvate su questo telefono. TBW reale · IBW ideale (Devine) · LBW massa magra (Janmahasatian) · ABW = IBW + 0,4 × (TBW − IBW).</p>
 <div class="rg" id="pm" style="margin:0 0 12px"></div>
@@ -244,6 +248,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <style>
 details.tee{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}details.tee>summary{cursor:pointer;padding:6px 0;font-size:15px}.ck i{font-style:normal;color:var(--mut)}
 .pdfbar{margin:6px 0 10px}.pdfb{margin-top:6px}.pdfb .bt{padding:6px 12px;font-size:14px}.pdfp{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.pdfp select{width:100%;margin-top:6px}
+.thm{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 6px}.thm button{flex:1;border:0;background:var(--card);color:var(--ink);min-height:46px;font-size:15px;cursor:pointer}.thm button+button{border-left:1px solid var(--line)}.thm button[aria-pressed=true]{background:var(--acc);color:var(--bg);font-weight:700}
 .ck{list-style:none;padding:0;margin:0 0 8px}.ck li{border-bottom:1px solid var(--line)}.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px;cursor:pointer}
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#0b4f5c}.ck input:checked+span{color:var(--mut);text-decoration:line-through}
 .cpr{border:2px solid #e0332b;border-radius:16px;padding:14px;background:var(--card);margin:6px 0 16px}
@@ -1160,6 +1165,8 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='caA'){const n=$('#caN').value.trim(),d=$('#caD').value;if(n&&d){ca.push({n,d});cos();$('#caN').value='';rCo()}}});
 document.addEventListener('input',e=>{if(e.target.id==='deQ')rDe()});
 $('#sq').addEventListener('input',rSearch);
+{const thm=()=>{let v="auto";try{v=localStorage.getItem("anest_theme")||"auto"}catch(e){}if(v==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=v;for(const b of document.querySelectorAll("#thm button"))b.setAttribute("aria-pressed",b.dataset.thm===v)};
+thm();$("#thm").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;try{localStorage.setItem("anest_theme",b.dataset.thm)}catch(x){}thm()})}
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
  if(t.id==="remA"){const d=$("#remD").value,h=$("#remH").value||"08:00",tx=$("#remT").value.trim();if(!d||!tx)return;addRem(new Date(d+"T"+h+":00").getTime(),tx);$("#remT").value=""}
  if(t.id==="remPA"){const ev=parseFloat($("#remP").value),du=parseFloat($("#remDur").value);if(!(ev>0&&du>0))return;for(let x=ev;x<du;x+=ev)addRem(Date.now()+x*36e5,"Pausa: acqua, qualcosa da mangiare, 10 minuti di stacco","Pausa");t.textContent="Promemoria per le pause attivati"}
@@ -1240,7 +1247,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 14';
+const PAGE='8 dicembre 2026 · 15';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
