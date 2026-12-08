@@ -887,6 +887,51 @@ async function pmSearch(){const q=$("#pmQ").value.trim();if(!q)return;const R=$(
   R.innerHTML=pmLast.map((r,i)=>`<div class="ph"><a href="https://pubmed.ncbi.nlm.nih.gov/${r.id}/" target="_blank" rel="noopener"><b>${esc(r.t)}</b></a><span>${esc(r.j)}</span><button class="fav" data-pmsave="${i}">☆ Salva</button></div>`).join("")}
  catch(e){R.innerHTML=`<p class="note">Serve internet: in questa anteprima su claude.ai PubMed non è raggiungibile, usa l'app.</p>`}}
 
+// ===== SAPS II
+TI2.push({id:"saps",t:"SAPS II",f:[["eta","Età","anni",60],["fc","Frequenza cardiaca (peggiore)","bpm",90],["pas","PAS (peggiore)","mmHg",110],["t","Temperatura massima","°C",37],["vent","Ventilazione o CPAP","",0,YN],["pf","PaO₂/FiO₂ (se ventilato)","mmHg",250],["diu","Diuresi","L/24 h",1.5],["urea","Urea","mg/dL",40],["wbc","Leucociti","×10³/µL",10],["k","Potassio","mmol/L",4],["na","Sodio","mmol/L",140],["hco3","Bicarbonato","mmol/L",24],["bil","Bilirubina","mg/dL",1],["gcs","GCS","",15],["cr","Malattia cronica","",0,[[0,"Nessuna"],[9,"Tumore metastatico"],[10,"Neoplasia ematologica"],[17,"AIDS"]]],["adm","Tipo di ricovero","",6,[[0,"Chirurgico programmato"],[6,"Medico"],[8,"Chirurgico non programmato"]]]],c:x=>{
+ const a=x.eta<40?0:x.eta<60?7:x.eta<70?12:x.eta<75?15:x.eta<80?16:18,h=x.fc<40?11:x.fc<70?2:x.fc<120?0:x.fc<160?4:7,s=x.pas<70?13:x.pas<100?5:x.pas<200?0:2,t=x.t>=39?3:0;
+ const o=x.vent?(x.pf<100?11:x.pf<200?9:6):0,u=x.diu<0.5?11:x.diu<1?4:0,um=x.urea/6,ur=um<10?0:um<30?6:10,w=x.wbc<1?12:x.wbc<20?0:3,k=x.k<3?3:x.k<5?0:3,na=x.na<125?5:x.na<145?0:1,b=x.hco3<15?6:x.hco3<20?3:0,bi=x.bil<4?0:x.bil<6?4:9,g=x.gcs<6?26:x.gcs<9?13:x.gcs<11?7:x.gcs<14?5:0;
+ const sc=a+h+s+t+o+u+ur+w+k+na+b+bi+g+x.cr+x.adm,lg=-7.7631+0.0737*sc+0.9971*Math.log(sc+1),m=Math.exp(lg)/(1+Math.exp(lg));
+ return[["SAPS II",sc,sc>=40],["Mortalità ospedaliera prevista",nf(m*100)+"%",m>0.3]]},n:"Valori peggiori delle prime 24 h. Urea in mg/dL, convertita in mmol/L per il calcolo. Mortalità con l'equazione originale (Le Gall 1993)."});
+
+// ===== disegni delle procedure (schemi originali)
+const SV={
+cvc:`<svg viewBox="0 0 320 200" role="img" aria-label="Ecografia trasversale del collo: vena giugulare interna laterale alla carotide" style="width:100%;max-width:420px;background:#111;border-radius:10px">
+<path d="M10 20 Q160 -10 310 20 L300 190 Q160 200 20 190 Z" fill="#2a2a2a"/>
+<ellipse cx="200" cy="110" rx="46" ry="34" fill="#0a0a0a" stroke="#6fa8dc" stroke-width="2"/><text x="200" y="122" fill="#9fc5e8" font-size="11" text-anchor="middle">Giugulare int.</text>
+<circle cx="120" cy="125" r="22" fill="#0a0a0a" stroke="#e06666" stroke-width="3"/><text x="120" y="129" fill="#f4cccc" font-size="11" text-anchor="middle">Carotide</text>
+<path d="M60 60 Q160 40 260 62" fill="none" stroke="#999" stroke-width="6"/><text x="160" y="38" fill="#ddd" font-size="11" text-anchor="middle">Sternocleidomastoideo</text>
+<circle cx="200" cy="95" r="4" fill="#fff"/><line x1="203" y1="93" x2="262" y2="70" stroke="#fff"/><text x="264" y="68" fill="#fff" font-size="11">Ago</text>
+<text x="20" y="185" fill="#bbb" font-size="10">Mediale</text><text x="300" y="185" fill="#bbb" font-size="10" text-anchor="end">Laterale</text></svg>`,
+art:`<svg viewBox="0 0 320 170" role="img" aria-label="Polso con arteria radiale e ago a 30-45 gradi" style="width:100%;max-width:420px">
+<rect x="10" y="60" width="300" height="70" rx="30" fill="#f1d3bd" stroke="#c9a083"/>
+<path d="M20 100 L300 100" stroke="#e06666" stroke-width="6"/><text x="60" y="122" font-size="12" fill="#900">Arteria radiale</text>
+<line x1="150" y1="98" x2="215" y2="30" stroke="#333" stroke-width="4"/><circle cx="215" cy="30" r="7" fill="#999"/>
+<path d="M195 100 A45 45 0 0 0 175 72" fill="none" stroke="#1a3c8f" stroke-width="2"/><text x="200" y="80" font-size="12" fill="#1a3c8f">30–45°</text>
+<text x="12" y="22" font-size="11" fill="#333">Polso esteso, 2–3 cm prossimale alla piega</text>
+<text x="20" y="150" font-size="11" fill="#555">Lato del pollice in basso nel disegno</text></svg>`,
+neu:`<svg viewBox="0 0 330 215" role="img" aria-label="Sezione sagittale lombare con gli strati attraversati dagli aghi" style="width:100%;max-width:440px"><rect x="70" y="56" width="30" height="150" fill="#f1d3bd"/><rect x="100" y="56" width="25" height="150" fill="#f6e3a1"/><rect x="125" y="56" width="15" height="150" fill="#c9dfc0"/><rect x="140" y="56" width="55" height="150" fill="#dbe8d4"/><rect x="195" y="56" width="13" height="150" fill="#e6b84d"/><rect x="208" y="56" width="20" height="150" fill="#fff4e0"/><rect x="228" y="56" width="5" height="150" fill="#7f6000"/><rect x="233" y="56" width="87" height="150" fill="#cfe2f3"/><circle cx="85.0" cy="22" r="9" fill="#fff" stroke="#333"/><text x="85.0" y="26" font-size="11" text-anchor="middle">1</text><line x1="85.0" y1="31" x2="85.0" y2="56" stroke="#333"/><circle cx="112.5" cy="42" r="9" fill="#fff" stroke="#333"/><text x="112.5" y="46" font-size="11" text-anchor="middle">2</text><line x1="112.5" y1="51" x2="112.5" y2="56" stroke="#333"/><circle cx="132.5" cy="22" r="9" fill="#fff" stroke="#333"/><text x="132.5" y="26" font-size="11" text-anchor="middle">3</text><line x1="132.5" y1="31" x2="132.5" y2="56" stroke="#333"/><circle cx="167.5" cy="42" r="9" fill="#fff" stroke="#333"/><text x="167.5" y="46" font-size="11" text-anchor="middle">4</text><line x1="167.5" y1="51" x2="167.5" y2="56" stroke="#333"/><circle cx="201.5" cy="22" r="9" fill="#fff" stroke="#333"/><text x="201.5" y="26" font-size="11" text-anchor="middle">5</text><line x1="201.5" y1="31" x2="201.5" y2="56" stroke="#333"/><circle cx="218.0" cy="42" r="9" fill="#fff" stroke="#333"/><text x="218.0" y="46" font-size="11" text-anchor="middle">6</text><line x1="218.0" y1="51" x2="218.0" y2="56" stroke="#333"/><circle cx="230.5" cy="22" r="9" fill="#fff" stroke="#333"/><text x="230.5" y="26" font-size="11" text-anchor="middle">7</text><line x1="230.5" y1="31" x2="230.5" y2="56" stroke="#333"/><circle cx="276.5" cy="42" r="9" fill="#fff" stroke="#333"/><text x="276.5" y="46" font-size="11" text-anchor="middle">8</text><line x1="276.5" y1="51" x2="276.5" y2="56" stroke="#333"/><line x1="40" y1="100" x2="218" y2="100" stroke="#222" stroke-width="4"/><text x="2" y="96" font-size="11">Tuohy</text><line x1="40" y1="160" x2="262" y2="160" stroke="#1a3c8f" stroke-width="3"/><text x="2" y="156" font-size="11" fill="#1a3c8f">Spinale</text></svg>`
+};
+const lab=(k,c)=>`<figure style="margin:8px 0">${SV[k]}<figcaption class="note">${c}</figcaption></figure>`;
+{const pr=TS.find(t=>t.id==="proc");if(pr)pr.h=lab("cvc","Ecografia trasversale: la vena giugulare interna, comprimibile, è laterale e superficiale alla carotide, pulsante e non comprimibile. Segui la punta dell'ago in tempo reale.")+lab("art","Arteria radiale: ago con angolo di 30–45°, avanzamento lento fino al reflusso di sangue.")+lab("neu","1 cute, 2 sottocute, 3 legamento sovraspinoso, 4 legamento interspinoso, 5 legamento giallo (flavo), 6 spazio epidurale, 7 dura madre, 8 spazio subaracnoideo con liquor. Nero: ago di Tuohy fermo nello spazio epidurale; blu: ago spinale oltre la dura.")+pr.h}
+
+// ===== promemoria e notifiche (app Android)
+const hasN=()=>window.AndroidApp&&"remind" in AndroidApp;
+const hid=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)%2000000000};
+let rem=[];try{rem=JSON.parse(localStorage.getItem("anest_rem"))||[]}catch(e){}
+const remS=()=>{try{localStorage.setItem("anest_rem",JSON.stringify(rem))}catch(e){}};
+function schedule(r){if(hasN()&&r.at>Date.now())AndroidApp.remind(r.id,r.at,r.ti||"Anestesia",r.tx)}
+function rRem(){const el=$("#remL");if(!el)return;const now=Date.now();rem=rem.filter(r=>r.at>now-864e5);remS();
+ el.innerHTML=rem.sort((a,b)=>a.at-b.at).map(r=>`<div class="${r.at<now?"old":""}"><span><b>${new Date(r.at).toLocaleString("it-IT",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</b> ${esc(r.tx)}</span><button data-remdel="${r.id}" aria-label="Elimina">×</button></div>`).join("")||`<p class="note">Nessun promemoria.</p>`;
+ const nn=$("#remNo");if(nn)nn.hidden=hasN()}
+function addRem(at,tx,ti){const r={id:hid(at+tx+Math.random()),at,tx,ti};rem.push(r);remS();schedule(r);rRem()}
+TU.unshift({id:"rem",t:"Promemoria e notifiche",h:`<p id="remNo" class="note">Le notifiche funzionano nell'app Android dalla versione 1.0.6; qui puoi comunque preparare l'elenco.</p>
+<div class="tf"><label>Data<input type="date" id="remD"></label><label>Ora<input type="time" id="remH" value="08:00"></label></div>
+<input id="remT" type="text" placeholder="Testo del promemoria" style="margin-top:8px"><div class="mb"><button class="bt" id="remA">Aggiungi promemoria</button></div>
+<p class="note" style="margin-top:12px">Pause durante il turno</p><div class="tf"><label>Ogni (ore)<input type="number" id="remP" value="4" step="any" inputmode="decimal"></label><label>Durata del turno (ore)<input type="number" id="remDur" value="12" step="any" inputmode="decimal"></label></div><div class="mb"><button class="bt" id="remPA">Attiva i promemoria per le pause</button></div>
+<div class="mb"><button class="bt" id="remSc">Avvisami delle scadenze di corsi e carrello</button></div>
+<div id="remL" class="lst"></div>`,n:"Le scadenze avvisano 7 giorni prima e il giorno stesso alle 9:00."});
+
 // ===== preferiti, profili, backup, ponte Android
 function rFav(){const f=(st.fav||[]).filter(id=>ALL[id]);$("#favs").innerHTML=f.length?`<p class="note">Preferiti</p>`+f.map(id=>`<button class="sr" data-gofav="${id}">★ ${ALL[id].t}</button>`).join(""):`<p class="note">Tocca «Aggiungi ai preferiti» dentro uno strumento per vederlo qui.</p>`;
  document.querySelectorAll("[data-fav]").forEach(b=>{b.textContent=(st.fav||[]).includes(b.dataset.fav)?"★ Nei preferiti":"☆ Aggiungi ai preferiti"})}
@@ -940,6 +985,15 @@ document.addEventListener('click',e=>{const t=e.target;
  if(t.id==='caA'){const n=$('#caN').value.trim(),d=$('#caD').value;if(n&&d){ca.push({n,d});cos();$('#caN').value='';rCo()}}});
 document.addEventListener('input',e=>{if(e.target.id==='deQ')rDe()});
 $('#sq').addEventListener('input',rSearch);
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.id==="remA"){const d=$("#remD").value,h=$("#remH").value||"08:00",tx=$("#remT").value.trim();if(!d||!tx)return;addRem(new Date(d+"T"+h+":00").getTime(),tx);$("#remT").value=""}
+ if(t.id==="remPA"){const ev=parseFloat($("#remP").value),du=parseFloat($("#remDur").value);if(!(ev>0&&du>0))return;for(let x=ev;x<du;x+=ev)addRem(Date.now()+x*36e5,"Pausa: acqua, qualcosa da mangiare, 10 minuti di stacco","Pausa");t.textContent="Promemoria per le pause attivati"}
+ if(t.id==="remSc"){let n=0;const at9=(d,off)=>{const x=new Date(d+"T09:00:00");x.setDate(x.getDate()-off);return x.getTime()};
+  for(const c of LD.corsi||[])if(c.sc){addRem(at9(c.sc,7),"Tra 7 giorni scade: "+c.t,"Scadenza");addRem(at9(c.sc,0),"Scade oggi: "+c.t,"Scadenza");n++}
+  for(const c of ca)if(c.d){addRem(at9(c.d,7),"Carrello: tra 7 giorni scade "+c.n,"Scadenza");addRem(at9(c.d,0),"Carrello: scade oggi "+c.n,"Scadenza");n++}
+  t.textContent=n?"Avvisi impostati per "+n+" scadenze":"Nessuna scadenza registrata"}
+ if(t.dataset.remdel){const id=+t.dataset.remdel;rem=rem.filter(r=>r.id!==id);remS();if(window.AndroidApp&&"cancelRemind" in AndroidApp)AndroidApp.cancelRemind(id);rRem()}});
+
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
  if(t.dataset.cs!=null){cs.s=+t.dataset.cs;rCase()}
  if(t.hasAttribute("data-csn")){cs={c:(cs.c+1)%CASES.length,s:0};rCase()}
@@ -1011,13 +1065,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 10';
+const PAGE='8 dicembre 2026 · 11';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
+rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
 }
 </script>
 </body></html>
