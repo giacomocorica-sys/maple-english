@@ -148,8 +148,9 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 <p class="note" id="cpN" style="margin:8px 0 0"></p>
 <div class="cpb"><button id="cpS">Avvia RCP</button><button data-ev="Adrenalina 1 mg">Adrenalina</button><button data-ev="Shock">Shock</button><button data-ev="Amiodarone">Amiodarone</button><button data-ev="Controllo del ritmo">Controllo ritmo</button><button data-ev="Via aerea avanzata">Via aerea</button><button data-ev="ROSC">ROSC</button><button id="cpU">Annulla l'ultimo</button></div>
 <ol id="cpL" class="cpl"></ol>
+<div class="mb"><button class="bt" id="cpSnd" aria-pressed="true">🔔 Segnale audio: sì</button></div>
 <div class="mb"><button class="bt" id="cpCp">Copia il registro</button><button class="bt" id="cpR">Azzera</button></div>
-<p class="note">Adrenalina ogni 3–5 minuti: il riquadro diventa rosso dopo 3 minuti. Lo schermo resta acceso finché il cronometro è attivo, se il telefono lo permette.</p>
+<p class="note">Adrenalina ogni 3–5 minuti: il riquadro diventa rosso dopo 3 minuti. Segnali: un bip 10 secondi prima della fine del ciclo, due bip a fine ciclo (controllo del ritmo), tre bip a 3 minuti dall'ultima adrenalina e un bip lungo a 5 minuti. Lo schermo resta acceso finché il cronometro è attivo, se il telefono lo permette.</p>
 </div>
 <h2>Checklist delle crisi</h2>
 <div id="crs"></div>
@@ -250,6 +251,7 @@ details.tee{border:1px solid var(--line);border-radius:12px;padding:6px 10px;mar
 .pdfbar{margin:6px 0 10px}.pdfb{margin-top:6px}.pdfb .bt{padding:6px 12px;font-size:14px}.pdfp{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.pdfp select{width:100%;margin-top:6px}
 .thm{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 6px}.thm button{flex:1;border:0;background:var(--card);color:var(--ink);min-height:46px;font-size:15px;cursor:pointer}.thm button+button{border-left:1px solid var(--line)}.thm button[aria-pressed=true]{background:var(--acc);color:var(--bg);font-weight:700}
 .ckv{align-items:center;margin-bottom:4px}.ckv .note.live::before{content:"● ";color:#e0332b}.ck li.cur{background:light-dark(#fff5cc,#3a3310);border-radius:8px;outline:2px solid #e6b84d}.ckv .note{flex:1 1 100%}
+.deb{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--bg)}.deb h4{margin:0 0 8px}.dbt{width:100%;border-collapse:collapse;font-size:14px}.dbt td{padding:4px 2px;border-bottom:1px solid var(--line);vertical-align:top}.dbt td:first-child{color:var(--mut);width:42%}.dbl{list-style:none;padding-left:0;font-size:14px;margin:4px 0}.dbl li{margin:4px 0}.dbl li.oos em{color:#c0504d;font-style:normal;font-weight:600}.dbm{font-size:14px;margin:4px 0;padding-left:20px}.deb textarea{width:100%;min-height:54px;margin:4px 0 6px}.dbp{white-space:pre-wrap;font-size:13px;font-family:inherit;margin:6px 0}.dbb{background:var(--tl);color:#fff;border:0}
 .ck{list-style:none;padding:0;margin:0 0 8px}.ck li{border-bottom:1px solid var(--line)}.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px;cursor:pointer}
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#0b4f5c}.ck input:checked+span{color:var(--mut);text-decoration:line-through}
 .cpr{border:2px solid #e0332b;border-radius:16px;padding:14px;background:var(--card);margin:6px 0 16px}
@@ -591,12 +593,17 @@ let cp={t0:0,on:false,ev:[]};try{const v=JSON.parse(localStorage.getItem("anest_
 const cps=()=>{try{localStorage.setItem("anest_cpr",JSON.stringify(cp))}catch(e){}};
 const mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
 let wl=null;async function cpWake(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request("screen")}catch(e){}}
+// segnali audio dei timer dell'RCP
+let cpAc=null,cpBp={},cpSnd=true;try{cpSnd=localStorage.getItem("anest_cpsnd")!=="0"}catch(e){}
+function cpAudio(){try{cpAc=cpAc||new (window.AudioContext||window.webkitAudioContext)();if(cpAc.state==="suspended")cpAc.resume()}catch(e){}}
+function cpBeep(n,f,dur){if(!cpSnd)return;cpAudio();if(!cpAc)return;const t0=cpAc.currentTime;for(let k=0;k<n;k++){const o=cpAc.createOscillator(),g=cpAc.createGain(),st=t0+k*(dur+0.12);o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(0.5,st+0.02);g.gain.exponentialRampToValueAtTime(0.0001,st+dur);o.connect(g).connect(cpAc.destination);o.start(st);o.stop(st+dur+0.02)}}
+function cpOnce(k,fn){if(cpBp[k])return;cpBp[k]=1;window.__cpBp=cpBp;fn()}
 function cpTick(){const now=Date.now(),end=cp.on?now:(cp.tEnd||now);$("#cpT").textContent=cp.t0?mmss(end-cp.t0):"00:00";
  const last=n=>[...cp.ev].reverse().find(e=>n(e.n));
  const ad=last(n=>n.startsWith("Adrenalina")),a=$("#cpA");
- if(ad&&cp.on){const d=now-ad.t;a.textContent=mmss(d);a.parentElement.classList.toggle("al",d>=180000)}else{a.textContent="–";a.parentElement.classList.remove("al")}
+ if(ad&&cp.on){const d=now-ad.t;a.textContent=mmss(d);a.parentElement.classList.toggle("al",d>=180000);if(d>=180000&&d<210000)cpOnce("a3"+ad.t,()=>cpBeep(3,880,0.18));if(d>=300000&&d<330000)cpOnce("a5"+ad.t,()=>cpBeep(1,880,0.7))}else{a.textContent="–";a.parentElement.classList.remove("al")}
  const rc=last(n=>n==="Controllo del ritmo"||n==="Inizio RCP"||n==="Shock"),c=$("#cpC");
- if(rc&&cp.on){const left=120000-(now-rc.t);c.textContent=left>0?mmss(left):"Ritmo!";c.parentElement.classList.toggle("al",left<=0)}else{c.textContent="–";c.parentElement.classList.remove("al")}}
+ if(rc&&cp.on){const left=120000-(now-rc.t);c.textContent=left>0?mmss(left):"Ritmo!";c.parentElement.classList.toggle("al",left<=0);if(left<=10000&&left>0)cpOnce("c10"+rc.t,()=>cpBeep(1,520,0.12));if(left<=0&&left>-30000)cpOnce("c0"+rc.t,()=>cpBeep(2,660,0.25))}else{c.textContent="–";c.parentElement.classList.remove("al")}}
 function cpRender(){$("#cpS").textContent=cp.on?"Termina RCP":"Avvia RCP";const n=cp.ev.filter(e=>e.n==="Shock").length,ad=cp.ev.filter(e=>e.n.startsWith("Adrenalina")).length;
  $("#cpN").textContent=cp.t0?`Shock: ${n} · Adrenalina: ${ad}`:"";
  $("#cpL").innerHTML=cp.ev.map(e=>`<li><b>${mmss(e.t-cp.t0)}</b> (${new Date(e.t).toLocaleTimeString("it-IT")}) ${e.n}</li>`).join("");cpTick()}
@@ -1123,17 +1130,17 @@ let ckWearLast="";
 function ckWear(){if(!(window.AndroidApp&&"wearChecklist" in AndroidApp))return;
  const j=JSON.stringify({lists:ckIds().map(id=>({id,t:ALL[id].t,items:ckItems(id),v:ckBoxes(id).map(x=>x.checked)}))});
  if(j!==ckWearLast){ckWearLast=j;AndroidApp.wearChecklist(j)}}
-function ckRead(id){ckS[id]=ckBoxes(id).map(x=>x.checked);ckSave();ckWear();vCount(id)}
+function ckRead(id){const old=ckS[id]||[],now=ckBoxes(id).map(x=>x.checked);if(typeof ckLog==="function")ckLog(id,old,now);ckS[id]=now;ckSave();ckWear();vCount(id)}
 function ckSet(id,i,v){const b=ckBoxes(id)[i];if(!b)return;b.checked=v;ckRead(id)}
 function vCount(id){const el=$(`#ckvs_${id}`);if(!el)return;const b=ckBoxes(id),n=b.filter(x=>x.checked).length;if(!vMode||vMode!==id)el.textContent=n?`${n} di ${b.length} fatte`:""}
-window.onWearCheck=(id,i,v)=>ckSet(id,i,!!v);
+window.onWearCheck=(id,i,v)=>{ckSrc="orologio";try{ckSet(id,i,!!v)}finally{ckSrc="tocco"}};
 function ckInit(){for(const id of ckIds()){const ul=$(`#tc_${id} .ck`);
  ul.insertAdjacentHTML("beforebegin",`<div class="mb ckv"><button class="bt" data-ckvoice="${id}">🎙 Spunta con la voce</button><span class="note" id="ckvs_${id}"></span></div>`);
  const v=ckS[id]||[];ckBoxes(id).forEach((x,i)=>x.checked=!!v[i]);vCount(id)}
  if(window.AndroidApp&&"wearPending" in AndroidApp){try{for(const o of JSON.parse(AndroidApp.wearPending()))ckSet(o.k,o.i,!!o.v)}catch(e){}}
  ckWear()}
 document.addEventListener("change",e=>{const d=e.target.closest("#crs .tc");if(d&&e.target.matches(".ck input"))ckRead(d.id.slice(3))});
-document.addEventListener("click",e=>{const r=e.target.closest("[data-reset]");if(r){const d=r.closest("#crs .tc");if(d)setTimeout(()=>ckRead(d.id.slice(3)),0)}});
+document.addEventListener("click",e=>{const r=e.target.closest("[data-reset]");if(r){const d=r.closest("#crs .tc");if(d){const id=d.id.slice(3);ckEnd(id);setTimeout(()=>{ckRead(id);const s=ckT[id];if(s){s.cur=null;ckTS()}},0)}}});
 
 // --- modalità vocale: legge la prossima voce e ascolta «fatto», «numero 3», «annulla», «ripeti», «stop»
 let vMode=null,vDone=[];
@@ -1150,10 +1157,11 @@ function vCur(id,i){document.querySelectorAll(`#tc_${id} .ck li`).forEach((li,k)
 function vPrompt(pre){const id=vMode;if(!id)return;vSil=0;const i=ckBoxes(id).findIndex(x=>!x.checked);vCur(id,i);if(i>=0){const li=document.querySelectorAll(`#tc_${id} .ck li`)[i];li&&li.scrollIntoView({block:"center",behavior:"smooth"})}
  if(i<0){vSpeak((pre?pre+". ":"")+"Checklist completata",()=>vStop("Checklist completata"));return}
  const t=ckItems(id)[i];vStatus(`In ascolto · prossima: ${i+1}. ${vShort(t)}`);vSpeak((pre?pre+". ":"")+`${i+1}. ${vShort(t)}`,vListen)}
-function vStart(id){if(vMode&&vMode!==id)vStop();vMode=id;vDone=[];const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="⏹ Ferma la voce";vPrompt()}
+function vStart(id){if(vMode&&vMode!==id)vStop();vMode=id;ckStart(id);vDone=[];const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="⏹ Ferma la voce";vPrompt()}
 function vStop(msg){const id=vMode;vMode=null;window.__vt=null;if(window.AndroidApp&&"stopListen" in AndroidApp)AndroidApp.stopListen();if(!id)return;vCur(id,-1);const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="🎙 Spunta con la voce";
  const el=$(`#ckvs_${id}`);if(el)el.textContent=msg||"";if(!msg)vCount(id)}
-function ckVoice(raw){const id=vMode;if(!id)return;const t=" "+raw.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")+" ",b=ckBoxes(id),items=ckItems(id);
+window.ckVoice=raw=>{ckSrc="voce";try{ckVoice0(raw)}finally{ckSrc="tocco"}};
+function ckVoice0(raw){const id=vMode;if(!id)return;const t=" "+raw.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")+" ",b=ckBoxes(id),items=ckItems(id);
  if(/ (stop|fine|basta|esci|chiudi|ferma) /.test(t)){vSpeak("Voce disattivata");vStop("Voce disattivata");return}
  if(/ (annulla|togli|indietro) /.test(t)){const i=vDone.pop();if(i!=null){ckSet(id,i,false);vPrompt(`Tolta la ${i+1}`)}else vPrompt("Niente da annullare");return}
  if(/ (ripeti|cosa manca|come) /.test(t)){vPrompt();return}
@@ -1168,6 +1176,59 @@ window.onVoiceEnd=()=>{if(window.__vt==="__ck")vStop("Voce in pausa: tocca il pu
 window.onVoiceNone=()=>{if(window.__vt!=="__ck"||!vMode)return;if(++vSil>=20){vStop("Voce in pausa per silenzio: tocca il pulsante per riprendere");return}vListen()};
 window.onListening=on=>{if(!vMode)return;const el=$(`#ckvs_${vMode}`);if(el)el.classList.toggle("live",!!on)};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ckvoice]");if(!b)return;const id=b.dataset.ckvoice;if(vMode===id)vStop();else{$(`#tc_${id}`).open=true;vStart(id)}});
+
+// ===== debriefing: tempi e procedure eseguite
+let ckT={},debs=[];try{ckT=JSON.parse(localStorage.getItem("anest_ckt"))||{}}catch(e){}try{debs=JSON.parse(localStorage.getItem("anest_deb"))||[]}catch(e){}
+const ckTS=()=>{try{localStorage.setItem("anest_ckt",JSON.stringify(ckT))}catch(e){}},debS=()=>{try{localStorage.setItem("anest_deb",JSON.stringify(debs))}catch(e){}};
+let ckSrc="tocco";
+function ckLog(id,old,now){const n=ckBoxes(id).length;let s=ckT[id];if(!s||!s.cur)s=ckT[id]={cur:{t0:0,t:Array(n).fill(null),src:Array(n).fill(""),ord:[]},last:s&&s.last};const c=s.cur,ts=Date.now();
+ now.forEach((v,i)=>{if(v&&!old[i]){if(!c.t0)c.t0=ts;c.t[i]=ts;c.src[i]=ckSrc;c.ord.push(i)}else if(!v&&old[i]){c.t[i]=null;c.ord=c.ord.filter(k=>k!==i)}});ckTS()}
+function ckStart(id){const n=ckBoxes(id).length;let s=ckT[id];if(!s||!s.cur)s=ckT[id]={cur:{t0:0,t:Array(n).fill(null),src:Array(n).fill(""),ord:[]},last:s&&s.last};if(!s.cur.t0)s.cur.t0=Date.now();ckTS()}
+function ckEnd(id){const s=ckT[id];if(s&&s.cur&&s.cur.ord.length){s.last=s.cur}if(s)s.cur=null;ckTS()}
+const hm=ts=>new Date(ts).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const dmy=ts=>new Date(ts).toLocaleString("it-IT",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function debCk(id){const s=ckT[id]||{},c=s.cur&&s.cur.ord.length?s.cur:s.last;const items=ckItems(id),title=ALL[id].t;
+ if(!c||!c.ord.length)return null;const t0=c.t0,done=c.ord.filter(i=>c.t[i]),end=Math.max(...done.map(i=>c.t[i])),miss=items.map((x,i)=>i).filter(i=>!c.t[i]);
+ const out=[];done.forEach((i,k)=>{const prevMissing=items.slice(0,i).some((x,j)=>!c.t[j]||c.t[j]>c.t[i]);if(prevMissing)out.push(i)});
+ let gap=0,gapAt=-1;done.forEach((i,k)=>{const prev=k?c.t[done[k-1]]:t0,g=c.t[i]-prev;if(g>gap){gap=g;gapAt=i}});
+ const src={};done.forEach(i=>{src[c.src[i]||"tocco"]=(src[c.src[i]||"tocco"]||0)+1});
+ const rows=done.map(i=>[mmss(c.t[i]-t0),hm(c.t[i]),`${i+1}. ${items[i]}`,c.src[i]||"tocco",out.includes(i)]);
+ const sum=[["Inizio",dmy(t0)],["Durata",mmss(end-t0)],["Voci eseguite",`${done.length} di ${items.length}`],["Pausa più lunga",gapAt>=0?`${mmss(gap)} prima della voce ${gapAt+1}`:"–"],["Fuori sequenza",out.length?out.map(i=>i+1).join(", "):"nessuna"],["Spuntate con",Object.entries(src).map(([k,v])=>`${k} ${v}`).join(", ")]];
+ return{title,t0,sum,rows,miss:miss.map(i=>`${i+1}. ${items[i]}`)}}
+function debCpr(){if(!cp.t0||!cp.ev.length)return null;const t0=cp.t0,end=cp.tEnd||Date.now(),ev=cp.ev,at=n=>ev.filter(e=>e.n.startsWith(n));
+ const sh=at("Shock"),ad=at("Adrenalina"),am=at("Amiodarone"),rc=at("Controllo del ritmo"),va=at("Via aerea"),rosc=at("ROSC");
+ const iv=a=>a.slice(1).map((e,k)=>e.t-a[k].t),adI=iv(ad),rcI=iv(rc),avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+ const flags=[];adI.forEach((d,k)=>{if(d>300000)flags.push(`Adrenalina ${k+2}: ${mmss(d)} dalla precedente (oltre 5 min)`);if(d<170000)flags.push(`Adrenalina ${k+2}: ${mmss(d)} dalla precedente (meno di 3 min)`)});
+ rcI.forEach((d,k)=>{if(d>150000)flags.push(`Controllo del ritmo ${k+2}: ${mmss(d)} dal precedente (oltre 2 min e 30 s)`)});
+ if(sh.length>=3&&am.length){const d=am[0].t-sh[2].t;if(d<0)flags.push("Amiodarone prima del 3° shock")}
+ const sum=[["Inizio",dmy(t0)],["Durata",mmss(end-t0)],["Primo shock",sh.length?mmss(sh[0].t-t0):"nessuno"],["Shock",String(sh.length)],["Prima adrenalina",ad.length?mmss(ad[0].t-t0):"nessuna"],["Adrenalina",ad.length?`${ad.length} dosi${adI.length?`, intervallo medio ${mmss(avg(adI))}`:""}`:"0"],["Amiodarone",am.length?am.map(e=>mmss(e.t-t0)).join(", "):"no"],["Controlli del ritmo",rc.length?`${rc.length}${rcI.length?`, intervallo medio ${mmss(avg(rcI))}`:""}`:"0"],["Via aerea avanzata",va.length?mmss(va[0].t-t0):"no"],["ROSC",rosc.length?mmss(rosc[0].t-t0):"no"]];
+ return{title:"Arresto cardiaco (cronometro)",t0,sum,rows:ev.map(e=>[mmss(e.t-t0),hm(e.t),e.n,"",false]),miss:[],flags}}
+function debText(d,notes){let t=`DEBRIEFING · ${d.title}\n`+d.sum.map(([k,v])=>`${k}: ${v}`).join("\n")+"\n\nCronologia\n"+d.rows.map(r=>`${r[0]} (${r[1]}) ${r[2]}${r[4]?" [fuori sequenza]":""}${r[3]&&r[3]!=="tocco"?" ["+r[3]+"]":""}`).join("\n");
+ if(d.miss.length)t+="\n\nNon eseguite\n"+d.miss.join("\n");if(d.flags&&d.flags.length)t+="\n\nDa rivedere\n"+d.flags.join("\n");
+ if(notes){const q=[["Cosa è andato bene",notes.ok],["Cosa migliorare",notes.ko],["Comunicazione, ruoli e materiale",notes.cm]].filter(x=>x[1]);if(q.length)t+="\n\n"+q.map(([k,v])=>`${k}: ${v}`).join("\n")}return t}
+function debHTML(d,key){if(!d)return`<p class="note">Ancora niente da analizzare: spunta le voci (a tocco, a voce o dall'orologio) e i tempi vengono registrati da soli.</p>`;
+ return`<div class="deb"><h4>Debriefing · ${esc(d.title)}</h4><table class="dbt">${d.sum.map(([k,v])=>`<tr><td>${k}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>
+ <p class="note" style="margin-top:10px">Cronologia</p><ol class="dbl">${d.rows.map(r=>`<li${r[4]?' class="oos"':""}><b>${r[0]}</b> <small>${r[1]}</small> ${esc(r[2])}${r[4]?' <em>fuori sequenza</em>':""}${r[3]&&r[3]!=="tocco"?` <small>· ${r[3]}</small>`:""}</li>`).join("")}</ol>
+ ${d.miss.length?`<p class="note">Non eseguite</p><ul class="dbm">${d.miss.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+ ${d.flags&&d.flags.length?`<p class="note">Da rivedere</p><ul class="dbm">${d.flags.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+ <label class="note">Cosa è andato bene<textarea data-dn="ok"></textarea></label><label class="note">Cosa migliorare<textarea data-dn="ko"></textarea></label><label class="note">Comunicazione, ruoli e materiale<textarea data-dn="cm"></textarea></label>
+ <div class="mb"><button class="bt" data-dbsave="${key}">Salva</button><button class="bt" data-dbcopy="${key}">Copia</button><button class="bt" data-dbai="${key}">Analizza con l'assistente</button></div></div>`}
+const debNotes=box=>{const o={};box.querySelectorAll("[data-dn]").forEach(t=>o[t.dataset.dn]=t.value.trim());return o};
+const debGet=key=>key==="cpr"?debCpr():debCk(key);
+function rDebs(){const el=$("#debL");if(!el)return;el.innerHTML=debs.length?debs.map((d,i)=>`<details class="tee"><summary><b>${dmy(d.t0)}</b> · ${esc(d.title)}</summary><pre class="dbp">${esc(d.text)}</pre><div class="mb"><button class="bt" data-dbc="${i}">Copia</button><button class="bt" data-dbd="${i}">Elimina</button></div></details>`).join(""):`<p class="note">Nessun debriefing salvato.</p>`}
+function debInit(){for(const id of ckIds()){const tb=$(`#tc_${id} .tb`);tb.insertAdjacentHTML("beforeend",`<div class="mb"><button class="bt dbb" data-deb="${id}">Debriefing</button></div><div id="deb_${id}"></div>`)}
+ const cpd=$("#cpCp");if(cpd)cpd.insertAdjacentHTML("afterend",`<button class="bt dbb" data-deb="cpr">Debriefing</button>`);
+ $("#cpr").insertAdjacentHTML("beforeend",`<div id="deb_cpr"></div>`);
+ $("#crs").insertAdjacentHTML("afterend",`<details class="tc" id="tc_debs"><summary>Debriefing salvati</summary><div class="tb" id="debL"></div></details>`);rDebs()}
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+ if(t.dataset.deb){const k=t.dataset.deb,box=$(`#deb_${k}`);if(box.innerHTML&&box.dataset.open){box.innerHTML="";delete box.dataset.open;return}box.innerHTML=debHTML(debGet(k),k);box.dataset.open=1;box.scrollIntoView({block:"start",behavior:"smooth"})}
+ const k=t.dataset.dbsave||t.dataset.dbcopy||t.dataset.dbai;
+ if(k){const d=debGet(k);if(!d)return;const box=$(`#deb_${k}`),txt=debText(d,debNotes(box));
+  if(t.dataset.dbsave){debs.unshift({t0:d.t0,title:d.title,text:txt,saved:Date.now()});debs=debs.slice(0,100);debS();rDebs();t.textContent="Salvato"}
+  if(t.dataset.dbcopy)copyText(txt,t);
+  if(t.dataset.dbai){$("#aiQ").value="Analizza questo debriefing di un'emergenza in anestesia o terapia intensiva (dati anonimi). Confronta tempi e sequenza con le linee guida attuali (ERC, DAS, società di riferimento), indica punti di forza, ritardi o omissioni rilevanti e 3 azioni concrete per migliorare. Sii sintetico.\n\n"+txt;tab("ai");location.hash="#ai";window.scrollTo(0,0)}}
+ if(t.dataset.dbc)copyText(debs[+t.dataset.dbc].text,t);
+ if(t.dataset.dbd){debs.splice(+t.dataset.dbd,1);debS();rDebs()}});
 
 // ===== preferiti, profili, backup, ponte Android
 function rFav(){const f=(st.fav||[]).filter(id=>ALL[id]);$("#favs").innerHTML=f.length?`<p class="note">Preferiti</p>`+f.map(id=>`<button class="sr" data-gofav="${id}">★ ${ALL[id].t}</button>`).join(""):`<p class="note">Tocca «Aggiungi ai preferiti» dentro uno strumento per vederlo qui.</p>`;
@@ -1281,6 +1342,8 @@ $("#aiOE").addEventListener("click",()=>{const q=($("#aiQ").value.trim()||ai.las
 $('#lbt').innerHTML=LBT.map(t=>`<option>${t}</option>`).join('');$('#lbd').value=todayISO();
 $('#lba').addEventListener('click',()=>{lb.push({d:$('#lbd').value||todayISO(),t:$('#lbt').value,s:$('#lbs').value,e:$('#lbe').value,n:$('#lbn').value.trim()});lbs();$('#lbn').value='';rLb()});
 $('#lbc').addEventListener('click',e=>copyText('Data\tProcedura\tRuolo\tEsito\tNota\n'+lb.map(x=>[x.d,x.t,x.s,x.e,x.n].join('\t')).join('\n'),e.target));
+{const sb=$("#cpSnd"),sr=()=>{sb.textContent=cpSnd?"🔔 Segnale audio: sì":"🔕 Segnale audio: no";sb.setAttribute("aria-pressed",cpSnd)};sr();sb.addEventListener("click",()=>{cpSnd=!cpSnd;try{localStorage.setItem("anest_cpsnd",cpSnd?"1":"0")}catch(e){}sr();if(cpSnd)cpBeep(1,660,0.15)})}
+$("#cpr").addEventListener("click",cpAudio);
 $('#cpS').addEventListener('click',()=>{if(cp.on){cp.ev.push({n:'Fine RCP',t:Date.now()});cp.on=false;cp.tEnd=Date.now();try{wl&&wl.release()}catch(e){}}else{cp={t0:Date.now(),on:true,ev:[{n:'Inizio RCP',t:Date.now()}]};cpWake()}cps();cpRender()});
 document.querySelectorAll('#cpr [data-ev]').forEach(b=>b.addEventListener('click',()=>cpAdd(b.dataset.ev)));
 $('#cpU').addEventListener('click',()=>{if(cp.ev.length>1){cp.ev.pop();cps();cpRender()}});
@@ -1304,13 +1367,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 18';
+const PAGE='8 dicembre 2026 · 20';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();rPdfBar();ckInit();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
+rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();rPdfBar();ckInit();debInit();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
 }
 </script>
 </body></html>
