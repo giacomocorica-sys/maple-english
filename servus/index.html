@@ -16030,10 +16030,39 @@ const BOOK_UNITS=[
       <button class="vbrow" data-ex="l"><span><b>📖 Lettura</b><span class="mute small">3 testi, vero/falso · 20 min</span></span><span>›</span></button>
       <button class="vbrow" data-ex="s"><span><b>✍️ Scrittura</b><span class="mute small">Modulo + breve messaggio · 20 min</span></span><span>›</span></button>
       <button class="vbrow" data-ex="p"><span><b>🗣️ Parlato</b><span class="mute small">Presentarsi, fare domande, chiedere cose</span></span><span>›</span></button>
+      <button class="vbrow" id="exOff" style="border-color:var(--pri)"><span><b>📄 Modelli ufficiali gratuiti</b><span class="mute small">Prove vere di ÖSD e Goethe, con soluzioni</span></span><span>›</span></button>
       ${last.length?`<h3 style="margin:14px 0 4px">Ultimi risultati</h3>${last.map(x=>`<div class="small">${esc(x.d)} · ${esc(x.k)}: <b>${x.p}%</b> ${x.p>=60?"✓":""}</div>`).join("")}`:""}
       <button class="btn ghost" id="exX" style="margin-top:12px;width:100%">Chiudi</button>`);
     document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>startExam(b.dataset.ex));
+    $("#exOff").onclick=openOfficial;
     $("#exX").onclick=()=>{ stopTimer(); closeModal(); };
+  }
+  const OFF=[
+   {id:"osd-za1",n:"ÖSD Zertifikat A1 · Modellsatz",d:"L'esame austriaco: prova completa con soluzioni, trascrizioni e un esempio di scrittura. Gli audio si scaricano dal sito ÖSD.",u:"https://www.osd.at/wp-content/uploads/2024/09/ZA1-Modellsatzbroschure_WEB.pdf"},
+   {id:"osd-page",n:"ÖSD Zertifikat A1 · pagina con audio e video",d:"Audio dell'ascolto, video del parlato e altri materiali gratuiti.",u:"https://osd.at/en/portfolio-item/oesd-zertifikat-a1-za1/"},
+   {id:"goethe-1",n:"Goethe A1 Start Deutsch 1 · Übungssatz 01",d:"Prova completa con fogli del candidato e soluzioni.",u:"https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_uebungssatz01.pdf"},
+   {id:"goethe-2",n:"Goethe A1 Start Deutsch 1 · Übungssatz 02",d:"Seconda prova completa.",u:"https://www.goethe.de/pro/relaunch/prf/materialien/A1_sd1/sd_1_uebungssatz02.pdf"},
+   {id:"goethe-page",n:"Goethe · Prüfungstraining A1 (audio e online)",d:"Audio dell'ascolto, video del parlato, lista dei vocaboli A1 e prova online.",u:"https://www.goethe.de/de/m/spr/prf/ueb/pa1.html"}
+  ];
+  function openUrl(u){ try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank","noopener"); }
+  function openOfficial(){
+    const E=S.exam=S.exam||{hist:[]}; E.off=E.off||{};
+    modal(`<h2 style="margin-top:0">Modelli ufficiali gratuiti</h2>
+      <p class="mute small">Sono le prove pubblicate gratuitamente da ÖSD e Goethe-Institut: si aprono dal loro sito. Consiglio: scarica il PDF e aprilo in <b>Folio</b> per scriverci le risposte con la penna; l'audio si ascolta dal sito. Alla fine segna qui il punteggio.</p>
+      ${OFF.map(o=>{ const r=E.off[o.id]; return `<div class="card"><b>${esc(o.n)}</b><div class="mute small" style="margin:4px 0 8px">${esc(o.d)}</div>
+        <div class="grid2"><button class="btn sec" data-ou="${o.id}">Apri</button><button class="btn ghost" data-os="${o.id}">${r!=null?"Fatto: "+r+"%":"Segna il punteggio"}</button></div></div>`; }).join("")}
+      <button class="btn ghost" id="ofX" style="width:100%">Indietro</button>`);
+    document.querySelectorAll("[data-ou]").forEach(b=>b.onclick=()=>openUrl(OFF.find(o=>o.id===b.dataset.ou).u));
+    document.querySelectorAll("[data-os]").forEach(b=>b.onclick=()=>{
+      const o=OFF.find(x=>x.id===b.dataset.os);
+      modal(`<h2 style="margin-top:0">${esc(o.n)}</h2><p class="small">Che percentuale hai fatto? (punti ottenuti / punti totali × 100)</p>
+        <input id="ofP" type="number" min="0" max="100" inputmode="numeric" value="${E.off[o.id]!=null?E.off[o.id]:""}" style="width:100%;font-size:22px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink)">
+        <div class="grid2" style="margin-top:10px"><button class="btn ghost" id="ofC">Annulla</button><button class="btn" id="ofOk">Salva</button></div>`);
+      $("#ofC").onclick=openOfficial;
+      $("#ofOk").onclick=()=>{ const v=Math.max(0,Math.min(100,parseInt($("#ofP").value,10))); if(isNaN(v)){ toast("Scrivi un numero"); return; }
+        E.off[o.id]=v; E.hist=(E.hist||[]).concat([{d:today(),k:o.n,p:v}]).slice(-30); addXP(10); save(); openOfficial(); };
+    });
+    $("#ofX").onclick=openExam;
   }
   function startExam(k){
     EX={k,parts:k==="full"?["h","l","s"]:[k],pi:0,score:{},max:{}};
