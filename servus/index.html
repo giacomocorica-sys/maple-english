@@ -12419,7 +12419,7 @@ function load(){
   try{const r=localStorage.getItem(KEY); if(r){const p=JSON.parse(r); s=Object.assign(s,p); s.set=Object.assign(defState().set,p.set||{});}}catch(e){}
   return s;
 }
-function save(){ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
+function save(){ let j=""; try{j=JSON.stringify(S);localStorage.setItem(KEY,j);}catch(e){} try{ if(j&&window.AndroidTTS&&AndroidTTS.syncChanged) AndroidTTS.syncChanged(j); }catch(e){} }
 
 const pad=n=>String(n).padStart(2,"0");
 const dkey=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -13606,6 +13606,7 @@ function viewProfile(){
     <div class="toggle"><span>Voci tedesche trovate</span><b style="color:${VOICES.length?"var(--ok)":"var(--bad)"}">${VOICES.length}</b></div>
     <div class="toggle"><span>Audio già partito in questa sessione</span><b>${AUDIO_OK?"sì":"non ancora"}</b></div>
     <div class="grid2" style="margin-top:10px"><button class="btn sec" id="aTest">Prova audio</button><button class="btn ghost" id="aHelp">Non sento nulla</button></div></div>
+  ${(window.AndroidTTS&&AndroidTTS.syncInfo)?`<h2>Sincronizzazione</h2><div class="card small" id="syncCard"></div>`:""}
   <h2>Offline e backup</h2>
   <div class="card small">
     <p style="margin-top:0">${window.AndroidTTS?"L'app funziona completamente offline. I progressi sono salvati nell'app su questo telefono.":"L'app è un unico file senza connessioni esterne: salvato sul telefono, funziona anche senza rete. I progressi restano nel browser in cui la usi."}</p>
@@ -13613,7 +13614,7 @@ function viewProfile(){
     <p class="mute">Dizionario esteso: dati di FreeDict (GPL), MUSE (CC BY-NC 4.0, solo uso non commerciale) e german-nouns da Wiktionary (CC BY-SA).</p><div class="grid2"><button class="btn sec" id="exp">Esporta progressi</button><button class="btn ghost" id="imp">Importa</button></div>
     <button class="btn ghost" id="rst" style="margin-top:10px;color:var(--bad)">Azzera tutto</button>
   </div>`;
-  $("#view").innerHTML=h;
+  $("#view").innerHTML=h; try{syncCardFill();}catch(e){}
   $("#goal").onchange=e=>{S.goal=+e.target.value;save();};
   $("#silent").onchange=e=>{S.set.silent=e.target.checked;save();};
   $("#auto").onchange=e=>{S.set.auto=e.target.checked;save();};
@@ -13955,6 +13956,21 @@ function exVerb(st,B){
   }
 }
 
+
+/* ---------- SINCRONIZZAZIONE TRA TELEFONO E TABLET (app Android) ---------- */
+function syncCardFill(){
+  const el=document.getElementById("syncCard"); if(!el||!window.AndroidTTS||!AndroidTTS.syncInfo) return;
+  let i={}; try{ i=JSON.parse(AndroidTTS.syncInfo()); }catch(e){}
+  if(!i.on){
+    el.innerHTML=`<p style="margin-top:0">Accedi con lo stesso account Google su telefono e tablet: i progressi restano uguali su entrambi.</p><button class="btn" id="syIn">Accedi con Google</button>`;
+    $("#syIn").onclick=()=>{ try{AndroidTTS.syncSignIn();}catch(e){} };
+  } else {
+    el.innerHTML=`<p style="margin-top:0">Attiva con <b>${esc(i.email||"")}</b>.<br><span class="mute">${esc(i.last||"")}</span></p><div class="grid2"><button class="btn sec" id="syNow">Sincronizza ora</button><button class="btn ghost" id="syOut">Esci</button></div>`;
+    $("#syNow").onclick=()=>{ try{AndroidTTS.syncNow();}catch(e){} };
+    $("#syOut").onclick=()=>{ try{AndroidTTS.syncSignOut();}catch(e){} };
+  }
+}
+window.__syncChanged=function(){ try{ if(TAB==="profile") syncCardFill(); }catch(e){} };
 /* avvio */
 render();
 window.__back=function(){
