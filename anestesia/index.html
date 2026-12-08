@@ -249,6 +249,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 details.tee{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}details.tee>summary{cursor:pointer;padding:6px 0;font-size:15px}.ck i{font-style:normal;color:var(--mut)}
 .pdfbar{margin:6px 0 10px}.pdfb{margin-top:6px}.pdfb .bt{padding:6px 12px;font-size:14px}.pdfp{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.pdfp select{width:100%;margin-top:6px}
 .thm{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 6px}.thm button{flex:1;border:0;background:var(--card);color:var(--ink);min-height:46px;font-size:15px;cursor:pointer}.thm button+button{border-left:1px solid var(--line)}.thm button[aria-pressed=true]{background:var(--acc);color:var(--bg);font-weight:700}
+.ckv{align-items:center;margin-bottom:4px}.ckv .note{flex:1 1 100%}
 .ck{list-style:none;padding:0;margin:0 0 8px}.ck li{border-bottom:1px solid var(--line)}.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px;cursor:pointer}
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#0b4f5c}.ck input:checked+span{color:var(--mut);text-decoration:line-through}
 .cpr{border:2px solid #e0332b;border-radius:16px;padding:14px;background:var(--card);margin:6px 0 16px}
@@ -1112,6 +1113,58 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
  if(t.dataset.pdfno!==undefined){const i=+t.dataset.pdfno;AndroidApp.deletePdf(pdfPend[i].file);pdfPend.splice(i,1);rPdfBar()}});
 if(hasPdf()&&AndroidApp.listPdfs){try{const have=new Set(JSON.parse(AndroidApp.listPdfs()));for(const k in pdfMap)if(!have.has(pdfMap[k]))delete pdfMap[k];pdfS()}catch(e){}}
 
+// ===== checklist delle emergenze: spunte salvate, a voce e dall'orologio
+let ckS={};try{ckS=JSON.parse(localStorage.getItem("anest_ck"))||{}}catch(e){}
+const ckSave=()=>{try{localStorage.setItem("anest_ck",JSON.stringify(ckS))}catch(e){}};
+const ckBoxes=id=>[...document.querySelectorAll(`#tc_${id} .ck input`)];
+const ckItems=id=>[...document.querySelectorAll(`#tc_${id} .ck span`)].map(s=>s.textContent);
+const ckIds=()=>CR.map(t=>t.id).filter(id=>ckBoxes(id).length);
+let ckWearLast="";
+function ckWear(){if(!(window.AndroidApp&&"wearChecklist" in AndroidApp))return;
+ const j=JSON.stringify({lists:ckIds().map(id=>({id,t:ALL[id].t,items:ckItems(id),v:ckBoxes(id).map(x=>x.checked)}))});
+ if(j!==ckWearLast){ckWearLast=j;AndroidApp.wearChecklist(j)}}
+function ckRead(id){ckS[id]=ckBoxes(id).map(x=>x.checked);ckSave();ckWear();vCount(id)}
+function ckSet(id,i,v){const b=ckBoxes(id)[i];if(!b)return;b.checked=v;ckRead(id)}
+function vCount(id){const el=$(`#ckvs_${id}`);if(!el)return;const b=ckBoxes(id),n=b.filter(x=>x.checked).length;if(!vMode||vMode!==id)el.textContent=n?`${n} di ${b.length} fatte`:""}
+window.onWearCheck=(id,i,v)=>ckSet(id,i,!!v);
+function ckInit(){for(const id of ckIds()){const ul=$(`#tc_${id} .ck`);
+ ul.insertAdjacentHTML("beforebegin",`<div class="mb ckv"><button class="bt" data-ckvoice="${id}">🎙 Spunta con la voce</button><span class="note" id="ckvs_${id}"></span></div>`);
+ const v=ckS[id]||[];ckBoxes(id).forEach((x,i)=>x.checked=!!v[i]);vCount(id)}
+ if(window.AndroidApp&&"wearPending" in AndroidApp){try{for(const o of JSON.parse(AndroidApp.wearPending()))ckSet(o.k,o.i,!!o.v)}catch(e){}}
+ ckWear()}
+document.addEventListener("change",e=>{const d=e.target.closest("#crs .tc");if(d&&e.target.matches(".ck input"))ckRead(d.id.slice(3))});
+document.addEventListener("click",e=>{const r=e.target.closest("[data-reset]");if(r){const d=r.closest("#crs .tc");if(d)setTimeout(()=>ckRead(d.id.slice(3)),0)}});
+
+// --- modalità vocale: legge la prossima voce e ascolta «fatto», «numero 3», «annulla», «ripeti», «stop»
+let vMode=null,vDone=[];
+const vNum={uno:1,una:1,primo:1,prima:1,due:2,secondo:2,tre:3,terzo:3,quattro:4,quarto:4,cinque:5,quinto:5,sei:6,sesto:6,sette:7,settimo:7,otto:8,ottavo:8,nove:9,nono:9,dieci:10,decimo:10,undici:11,dodici:12};
+const vShort=t=>{let s=t.split(";")[0].replace(/[()]/g,",");if(s.length>140){s=s.slice(0,140);s=s.slice(0,s.lastIndexOf(" "))}return s};
+function vStatus(t){const el=vMode&&$(`#ckvs_${vMode}`);if(el)el.textContent=t}
+function vSpeak(t,cb){if(window.AndroidApp&&"speak" in AndroidApp){window.onSpoken=()=>{window.onSpoken=null;cb&&cb()};AndroidApp.speak(t)}
+ else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";u.onend=()=>cb&&cb();speechSynthesis.cancel();speechSynthesis.speak(u)}else cb&&cb()}
+function vListen(){if(!vMode)return;if(window.AndroidApp&&"voice" in AndroidApp){window.__vt="__ck";AndroidApp.voice();return}
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){vStop("Riconoscimento vocale non disponibile qui");return}
+ const r=new R();r.lang="it-IT";r.onresult=e=>ckVoice(e.results[0][0].transcript);r.onerror=()=>vStop("Voce in pausa");r.start()}
+function vPrompt(pre){const id=vMode;if(!id)return;const i=ckBoxes(id).findIndex(x=>!x.checked);
+ if(i<0){vSpeak((pre?pre+". ":"")+"Checklist completata",()=>vStop("Checklist completata"));return}
+ const t=ckItems(id)[i];vStatus(`In ascolto · prossima: ${i+1}. ${vShort(t)}`);vSpeak((pre?pre+". ":"")+`${i+1}. ${vShort(t)}`,vListen)}
+function vStart(id){if(vMode&&vMode!==id)vStop();vMode=id;vDone=[];const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="⏹ Ferma la voce";vPrompt()}
+function vStop(msg){const id=vMode;vMode=null;window.__vt=null;if(!id)return;const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="🎙 Spunta con la voce";
+ const el=$(`#ckvs_${id}`);if(el)el.textContent=msg||"";if(!msg)vCount(id)}
+function ckVoice(raw){const id=vMode;if(!id)return;const t=" "+raw.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")+" ",b=ckBoxes(id),items=ckItems(id);
+ if(/ (stop|fine|basta|esci|chiudi|ferma) /.test(t)){vSpeak("Voce disattivata");vStop("Voce disattivata");return}
+ if(/ (annulla|togli|indietro) /.test(t)){const i=vDone.pop();if(i!=null){ckSet(id,i,false);vPrompt(`Tolta la ${i+1}`)}else vPrompt("Niente da annullare");return}
+ if(/ (ripeti|cosa manca|come) /.test(t)){vPrompt();return}
+ let n=0;const m=t.match(/ (\d{1,2}) /);if(m)n=+m[1];else for(const w of t.trim().split(/\s+/))if(vNum[w]){n=vNum[w];break}
+ if(n>=1&&n<=b.length){ckSet(id,n-1,true);vDone.push(n-1);vPrompt(`Fatta la ${n}`);return}
+ if(/ (fatto|fatta|fatti|ok|okay|si|avanti|prossim[oa]|spunta|eseguito|eseguita|done) /.test(t)){const i=b.findIndex(x=>!x.checked);if(i>=0){ckSet(id,i,true);vDone.push(i)}vPrompt();return}
+ const tw=new Set(t.split(/[^a-z0-9]+/).filter(w=>w.length>=5));let best=-1,bs=0;
+ items.forEach((it,i)=>{if(b[i].checked)return;const sc=it.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=5&&tw.has(w)).length;if(sc>bs){bs=sc;best=i}});
+ if(best>=0){ckSet(id,best,true);vDone.push(best);vPrompt(`Fatta la ${best+1}`);return}
+ vSpeak("Non ho capito. Di' fatto, un numero, annulla oppure stop",vListen)}
+window.onVoiceEnd=()=>{if(window.__vt==="__ck")vStop("Voce in pausa")};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ckvoice]");if(!b)return;const id=b.dataset.ckvoice;if(vMode===id)vStop();else{$(`#tc_${id}`).open=true;vStart(id)}});
+
 // ===== preferiti, profili, backup, ponte Android
 function rFav(){const f=(st.fav||[]).filter(id=>ALL[id]);$("#favs").innerHTML=f.length?`<p class="note">Preferiti</p>`+f.map(id=>`<button class="sr" data-gofav="${id}">★ ${ALL[id].t}</button>`).join(""):`<p class="note">Tocca «Aggiungi ai preferiti» dentro uno strumento per vederlo qui.</p>`;
  document.querySelectorAll("[data-fav]").forEach(b=>{b.textContent=(st.fav||[]).includes(b.dataset.fav)?"★ Nei preferiti":"☆ Aggiungi ai preferiti"})}
@@ -1122,7 +1175,7 @@ function applyLock(){document.querySelectorAll("#pl input,#pl select,#rs,#prI,#p
 function bkCollect(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("anest"))o[k]=localStorage.getItem(k)}return JSON.stringify({app:"anestesia",v:1,data:o})}
 function bkRestore(txt){try{const j=JSON.parse(txt);if(j.app!=="anestesia"||!j.data)throw 0;for(const k in j.data)if(k.startsWith("anest"))localStorage.setItem(k,j.data[k]);$("#bkM").textContent="Backup ripristinato: ricarico l'app…";setTimeout(()=>location.reload(),800)}catch(e){$("#bkM").textContent="Il testo o il file non è un backup valido di questa app."}}
 window.onBackupLoaded=t=>bkRestore(t);
-window.onVoice=t=>{if(window.__vt==="__note"){const i=document.querySelector('[data-li="note"][data-k="t"]');if(i){i.value=(i.value?i.value+" ":"")+t}return}const id=window.__vt||"sq",el=document.getElementById(id);if(el&&t){el.value=t;el.dispatchEvent(new Event("input"))}};
+window.onVoice=t=>{if(window.__vt==="__ck"){ckVoice(t);return}if(window.__vt==="__note"){const i=document.querySelector('[data-li="note"][data-k="t"]');if(i){i.value=(i.value?i.value+" ":"")+t}return}const id=window.__vt||"sq",el=document.getElementById(id);if(el&&t){el.value=t;el.dispatchEvent(new Event("input"))}};
 const __cb={};window.onHttp=(id,status,text)=>{const c=__cb[id];if(!c)return;delete __cb[id];c({ok:status>=200&&status<300,status,json:async()=>JSON.parse(text||"{}")})};
 function nfetch(url,opt){return new Promise(res=>{const id=Math.random().toString(36).slice(2);__cb[id]=res;AndroidApp.http(id,url,(opt&&opt.method)||"GET",(opt&&opt.body)||"")})}
 async function gfetch(url,opt){try{return await fetch(url,opt)}catch(e){if(window.AndroidApp&&"http" in AndroidApp)return nfetch(url,opt);throw e}}
@@ -1247,13 +1300,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 16';
+const PAGE='8 dicembre 2026 · 17';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
 window.appUpdateReady=()=>{$('#nb').hidden=false};
 $('#nbb').addEventListener('click',()=>{$('#nb').hidden=true;try{AndroidApp.reload()}catch(e){location.reload()}});
-rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();rPdfBar();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
+rProt();rGl();rT();rTools("#crs",CR,"em");rTools("#pos",TP,"po");rTools("#sas",TS,"sa");rTools("#pes",TPE,"pe");rTools("#uts",TU,"ut");rCo();rDe();rLb();rAi();rGlo();rQuiz();for(const n in LISTS)rList(n);rNotesLock();profInit();rCase();rDi();rPm();rRem();rPdfBar();ckInit();if($("#remD"))$("#remD").value=todayISO();rFav();cpRender();rSearch();preset();all();tab(st.tab||'fa');{const h=location.hash.slice(1);if(h&&document.getElementById(h)?.classList.contains('pg'))tab(h)}
 }
 </script>
 </body></html>
