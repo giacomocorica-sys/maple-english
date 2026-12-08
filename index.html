@@ -115,6 +115,7 @@ label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .gcta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.gcta .gicon{font-size:26px}.gcta>span:nth-child(2){flex:1}
 .gcard{padding:0;overflow:hidden}.gsum{display:flex;align-items:center;gap:10px;width:100%;padding:14px 16px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.gsum>span:first-child{flex:1}
 .gchev{font-size:22px;font-weight:700;color:var(--red);width:22px;text-align:center}.gbody{padding:0 16px 14px;border-top:1px solid var(--line)}.gbody table{width:100%;border-collapse:collapse;margin:10px 0}.gbody td{border-bottom:1px solid var(--line);padding:6px 6px;vertical-align:top;font-size:15px}
+.expl{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.45;max-height:30vh;overflow-y:auto}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;display:none;max-width:90vw;text-align:center}
 </style>
 <div class="ses" id="ses" role="dialog" aria-modal="true"><div class="hd"><button class="ib" id="sesX" aria-label="Chiudi esercizio"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="bar"><i id="sesBar" style="width:0"></i></div><span class="small mute" id="sesN"></span></div><div class="bd" id="sesBody"></div><div class="ft"><div class="in" id="sesFoot"></div></div></div>
@@ -812,7 +813,7 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
  addIdk(s);B.scrollTop=0;bindSay(B);}
 function answer(ok,sol){SES.answered=true;const s=SES.steps[SES.i];SES.tot++;if(ok){SES.ok++;SES.xp+=10;}
  if(s.item&&!s.nograde)grade(s.item,ok);if(!ok&&!s.noretry&&!s.retried)SES.steps.push(Object.assign({},s,{retried:true,o:null,sh:null,gi:null}));
- foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Giusto!":"Non proprio."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"pine":""}" id="nx">Continua</button>`);$("#nx").onclick=next;$("#nx").focus();}
+ foot(`<div class="fb ${ok?"ok":"no"}">${ok?"Giusto!":"Non proprio."} <span style="font-weight:500">${esc(sol)}</span></div><button class="btn ${ok?"pine":""}" id="nx">Continua</button>`);addExpl(s);$("#nx").onclick=next;$("#nx").focus();}
 function next(){SES.i++;renderStep();}
 function finish(){const acc=SES.tot?SES.ok/SES.tot:1,o=SES.opts;let bonus=0;
  if(o.key){const stars=acc>=.9?3:acc>=.75?2:acc>=.5?1:0;if(!o.test||acc>=.6){S.done[o.key]=Math.max(S.done[o.key]||0,1+stars);bonus=o.bonus||0;}}
@@ -1045,6 +1046,21 @@ function openCustom(){const us=[];LVS.forEach(lv=>(LV[lv]||[]).forEach(u=>{if(u.
    const out=[];let k=0;while(out.length<N&&lists.some(l=>l.length)){const l=lists[k++%lists.length];if(l.length)out.push(l.shift());}
    closeModal();startSession(shuffle(out),{title:CL.title+" · "+out.length+" "+CL.ex,bonus:Math.round(out.length/2)});};};
  draw();}
+
+/* ================= Breve spiegazione dopo la risposta ================= */
+const XL={"rule": "Regola", "lesson": "Lezione:"};
+function unitOf(id){for(const lv of LVS)for(const u of (LV[lv]||[]))if(u.id===id)return u;return null;}
+function firstLine(html){const d=document.createElement("div");d.innerHTML=html.replace(/<div class="ca">[\s\S]*?<\/div>/g,"");for(const x of d.querySelectorAll("p")){const p=x.textContent.trim();if(p.length<12)continue;const m=p.match(/^.{12,170}?[.!:](\s|$)/);const r=(m?m[0]:p.slice(0,170)+(p.length>170?"…":"")).trim();if(!r.endsWith(":"))return r;}return "";}
+function explHTML(s){if(!s)return "";const it=s.item;const rows=[];
+ if(s.t==="gq"){rows.push(`📘 <b>${XL.rule}:</b> ${esc(s.title||"")}`);return rows.join("<br>");}
+ if(s.t==="verb"||(it&&it.kind==="v")){const v=s.v||(it&&it.verb);if(!v)return "";rows.push(`🔤 <b>${esc(v.base)}</b> – ${esc(v.past)} – ${esc(v.pp)} <span class="mute">(${esc(v.it)})</span>`);if(v.ex)rows.push(`💬 ${esc(v.ex)}<br><span class="mute">${esc(v.exIt||"")}</span>`);return rows.join("<br>");}
+ if(!it||s.t==="match")return "";
+ if(it.kind==="w"&&it.ex)rows.push(`💬 ${esc(it.ex)}<br><span class="mute">${esc(it.exIt||"")}</span>`);
+ const u=it.unit?unitOf(it.unit):null;
+ if(u&&u.tip&&!(typeof GRAM_SKIP!=="undefined"&&GRAM_SKIP.includes(u.id))&&it.kind!=="w"){const f=firstLine(u.tip.html);rows.push(`📘 <b>${esc(u.tip.title)}</b>${f?": "+esc(f):""}`);}
+ else if(u&&!(it.kind==="w"&&it.ex))rows.push(`📚 ${XL.lesson} ${esc(u.title)}`);
+ return rows.join("<br>");}
+function addExpl(s){try{const h=explHTML(s);if(!h)return;const nx=$("#nx");if(nx)nx.insertAdjacentHTML("beforebegin",`<div class="expl">${h}</div>`);}catch(e){}}
 window.__maple={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
 }
 

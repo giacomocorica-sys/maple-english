@@ -16259,5 +16259,33 @@ const BOOK_UNITS=[
 
 </script>
 <script>if(!window.AndroidTTS&&"serviceWorker" in navigator&&location.protocol==="https:"&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register("sw.js");</script>
+<script>
+/* ===== Breve spiegazione dopo ogni risposta ===== */
+(function(){
+const SKIP=["u12","u13","c1u7","c2u1","c2u4"];
+const GEN={m:"maschile",f:"femminile",n:"neutro",p:"plurale"};
+function unitOf(id){ if(!id) return null; const all=[].concat(typeof UNITS!=="undefined"?UNITS:[]); const L=window.LV_DATA||{}; for(const k in L) all.push(...L[k]); return all.find(u=>u&&u.id===id)||null; }
+function firstLine(html){ const d=document.createElement("div"); d.innerHTML=String(html||"").replace(/<div class="ca">[\s\S]*?<\/div>/g,""); for(const x of d.querySelectorAll("p")){ const p=x.textContent.trim(); if(p.length<12) continue; const m=p.match(/^.{12,170}?[.!:](\s|$)/); const r=(m?m[0]:p.slice(0,170)+(p.length>170?"…":"")).trim(); if(!r.endsWith(":")) return r; } return ""; }
+function expl(st,ok){
+  if(!st) return ""; const it=st.item, R=[];
+  if(st.t==="gq") return `📘 <b>Regola:</b> ${esc(st.title||"")}`;
+  if(st.t==="verb"&&st.v){ try{ const tense=st.tense||"Präsens"; const f=conj(st.v,tense); const pr=["ich","du","er/sie","wir","ihr","sie/Sie"]; R.push(`🔤 <b>${esc(tense)}</b>: ${f.map((x,i)=>pr[i]+" <b>"+esc(x)+"</b>").join(" · ")}`); }catch(e){} return R.join("<br>"); }
+  if(!it||st.t==="match"||st.t==="dialogue") return "";
+  if(it.kind==="w"){
+    if(ok) R.push(`🔤 <b>${esc(disp(it))}</b> = ${esc(it.it)}`);
+    if(it.g&&it.g!=="p") R.push(`🏷️ ${ART[it.g]} = ${GEN[it.g]}${it.pl?` · plurale: <b>die ${esc(it.pl)}</b>`:""}`);
+    if(it.ex) R.push(`💬 ${esc(it.ex)}<br><span class="mute">${esc(it.exIt||"")}</span>`);
+    else { const u=unitOf(it.unit); if(u) R.push(`📚 Lezione: ${esc(u.title)}`); }
+  } else if(it.kind==="s"){
+    if(ok) R.push(`🔤 ${esc(it.de)}<br><span class="mute">${esc(it.it)}</span>`);
+    const u=unitOf(it.unit); if(u&&u.tip&&!SKIP.includes(u.id)){ const f=firstLine(u.tip.html); R.push(`📘 <b>${esc(u.tip.title)}</b>${f?": "+esc(f):""}`); } else if(u) R.push(`📚 Lezione: ${esc(u.title)}`);
+  }
+  return R.join("<br>");
+}
+const css=document.createElement("style"); css.textContent=`.expl{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.45;max-height:30vh;overflow-y:auto;text-align:left}`; document.head.appendChild(css);
+const _a=answer;
+answer=function(){ const was=!!(SES&&SES.answered); const r=_a.apply(this,arguments); if(!was){ try{ const h=expl(SES.steps[SES.i],!!arguments[0]); const nx=document.getElementById("nx"); if(h&&nx) nx.insertAdjacentHTML("beforebegin",`<div class="expl">${h}</div>`); }catch(e){} } return r; };
+})();
+</script>
 </body>
 </html>
