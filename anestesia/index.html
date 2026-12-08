@@ -249,7 +249,7 @@ h2{font-size:20px;margin:16px 0 8px;line-height:1.2}
 details.tee{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:8px 0}details.tee>summary{cursor:pointer;padding:6px 0;font-size:15px}.ck i{font-style:normal;color:var(--mut)}
 .pdfbar{margin:6px 0 10px}.pdfb{margin-top:6px}.pdfb .bt{padding:6px 12px;font-size:14px}.pdfp{border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}.pdfp select{width:100%;margin-top:6px}
 .thm{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 6px}.thm button{flex:1;border:0;background:var(--card);color:var(--ink);min-height:46px;font-size:15px;cursor:pointer}.thm button+button{border-left:1px solid var(--line)}.thm button[aria-pressed=true]{background:var(--acc);color:var(--bg);font-weight:700}
-.ckv{align-items:center;margin-bottom:4px}.ckv .note{flex:1 1 100%}
+.ckv{align-items:center;margin-bottom:4px}.ckv .note.live::before{content:"● ";color:#e0332b}.ck li.cur{background:light-dark(#fff5cc,#3a3310);border-radius:8px;outline:2px solid #e6b84d}.ckv .note{flex:1 1 100%}
 .ck{list-style:none;padding:0;margin:0 0 8px}.ck li{border-bottom:1px solid var(--line)}.ck label{display:flex;gap:10px;align-items:flex-start;padding:9px 0;font-size:15px;cursor:pointer}
 .ck input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#0b4f5c}.ck input:checked+span{color:var(--mut);text-decoration:line-through}
 .cpr{border:2px solid #e0332b;border-radius:16px;padding:14px;background:var(--card);margin:6px 0 16px}
@@ -1142,14 +1142,16 @@ const vShort=t=>{let s=t.split(";")[0].replace(/[()]/g,",");if(s.length>140){s=s
 function vStatus(t){const el=vMode&&$(`#ckvs_${vMode}`);if(el)el.textContent=t}
 function vSpeak(t,cb){if(window.AndroidApp&&"speak" in AndroidApp){window.onSpoken=()=>{window.onSpoken=null;cb&&cb()};AndroidApp.speak(t)}
  else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";u.onend=()=>cb&&cb();speechSynthesis.cancel();speechSynthesis.speak(u)}else cb&&cb()}
-function vListen(){if(!vMode)return;if(window.AndroidApp&&"voice" in AndroidApp){window.__vt="__ck";AndroidApp.voice();return}
+let vSil=0;
+function vListen(){if(!vMode)return;window.__vt="__ck";if(window.AndroidApp&&"listen" in AndroidApp){AndroidApp.listen();return}if(window.AndroidApp&&"voice" in AndroidApp){AndroidApp.voice();return}
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){vStop("Riconoscimento vocale non disponibile qui");return}
  const r=new R();r.lang="it-IT";r.onresult=e=>ckVoice(e.results[0][0].transcript);r.onerror=()=>vStop("Voce in pausa");r.start()}
-function vPrompt(pre){const id=vMode;if(!id)return;const i=ckBoxes(id).findIndex(x=>!x.checked);
+function vCur(id,i){document.querySelectorAll(`#tc_${id} .ck li`).forEach((li,k)=>li.classList.toggle("cur",k===i))}
+function vPrompt(pre){const id=vMode;if(!id)return;vSil=0;const i=ckBoxes(id).findIndex(x=>!x.checked);vCur(id,i);if(i>=0){const li=document.querySelectorAll(`#tc_${id} .ck li`)[i];li&&li.scrollIntoView({block:"center",behavior:"smooth"})}
  if(i<0){vSpeak((pre?pre+". ":"")+"Checklist completata",()=>vStop("Checklist completata"));return}
  const t=ckItems(id)[i];vStatus(`In ascolto · prossima: ${i+1}. ${vShort(t)}`);vSpeak((pre?pre+". ":"")+`${i+1}. ${vShort(t)}`,vListen)}
 function vStart(id){if(vMode&&vMode!==id)vStop();vMode=id;vDone=[];const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="⏹ Ferma la voce";vPrompt()}
-function vStop(msg){const id=vMode;vMode=null;window.__vt=null;if(!id)return;const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="🎙 Spunta con la voce";
+function vStop(msg){const id=vMode;vMode=null;window.__vt=null;if(window.AndroidApp&&"stopListen" in AndroidApp)AndroidApp.stopListen();if(!id)return;vCur(id,-1);const b=$(`[data-ckvoice="${id}"]`);if(b)b.textContent="🎙 Spunta con la voce";
  const el=$(`#ckvs_${id}`);if(el)el.textContent=msg||"";if(!msg)vCount(id)}
 function ckVoice(raw){const id=vMode;if(!id)return;const t=" "+raw.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")+" ",b=ckBoxes(id),items=ckItems(id);
  if(/ (stop|fine|basta|esci|chiudi|ferma) /.test(t)){vSpeak("Voce disattivata");vStop("Voce disattivata");return}
@@ -1162,7 +1164,9 @@ function ckVoice(raw){const id=vMode;if(!id)return;const t=" "+raw.toLowerCase()
  items.forEach((it,i)=>{if(b[i].checked)return;const sc=it.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=5&&tw.has(w)).length;if(sc>bs){bs=sc;best=i}});
  if(best>=0){ckSet(id,best,true);vDone.push(best);vPrompt(`Fatta la ${best+1}`);return}
  vSpeak("Non ho capito. Di' fatto, un numero, annulla oppure stop",vListen)}
-window.onVoiceEnd=()=>{if(window.__vt==="__ck")vStop("Voce in pausa")};
+window.onVoiceEnd=()=>{if(window.__vt==="__ck")vStop("Voce in pausa: tocca il pulsante per riprendere")};
+window.onVoiceNone=()=>{if(window.__vt!=="__ck"||!vMode)return;if(++vSil>=20){vStop("Voce in pausa per silenzio: tocca il pulsante per riprendere");return}vListen()};
+window.onListening=on=>{if(!vMode)return;const el=$(`#ckvs_${vMode}`);if(el)el.classList.toggle("live",!!on)};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ckvoice]");if(!b)return;const id=b.dataset.ckvoice;if(vMode===id)vStop();else{$(`#tc_${id}`).open=true;vStart(id)}});
 
 // ===== preferiti, profili, backup, ponte Android
@@ -1300,7 +1304,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#mo').hidden=true
 let arm=false;$('#rs').addEventListener('click',e=>{if(!arm){arm=true;e.target.textContent='Tocca di nuovo per confermare';setTimeout(()=>{arm=false;e.target.textContent='Ripristina i valori predefiniti'},4000);return}
 arm=false;st.ov={};save();rProt();rDrugs();rSrc();e.target.textContent='Valori predefiniti ripristinati'});
 
-const PAGE='8 dicembre 2026 · 17';
+const PAGE='8 dicembre 2026 · 18';
 $("#pv").textContent='Contenuti del '+PAGE;
 if(window.AndroidApp){try{const up=()=>{try{AndroidApp.checkUpdate()}catch(e){}};$('#ap').hidden=false;$('#ub').hidden=false;
 $('#av').textContent='App Android, versione '+AndroidApp.version();$('#au').addEventListener('click',up);$('#ub').addEventListener('click',up)}catch(e){}}
