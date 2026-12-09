@@ -7,6 +7,10 @@
 <title>Servus Deutsch</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Servus Deutsch">
 <style>
 :root{
   --bg:#f6f5f1;--card:#ffffff;--ink:#1c2321;--mute:#66706d;--line:#e4e2dc;
@@ -15565,7 +15569,21 @@ const BOOK_UNITS=[
   /* ---------- riconoscimento vocale ---------- */
   const STT_CB={}; let STT_N=0;
   window.__sttResult=function(id,json){ const f=STT_CB[id]; delete STT_CB[id]; let r={}; try{ r=JSON.parse(json); }catch(e){} if(f) f(r); };
-  function listen(lang){ return new Promise(res=>{ if(!has("listen")){ res({ok:false,err:"Il microfono funziona nell'app Android"}); return; } const id="s"+(++STT_N); STT_CB[id]=res; A().listen(lang||"de-AT",id); }); }
+  function webListen(lang){
+    return new Promise(res=>{
+      const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!R){ res({ok:false,err:"Il microfono non è disponibile in questo browser"}); return; }
+      let done=false; const fin=r=>{ if(!done){ done=true; res(r); } };
+      try{
+        const r=new R(); r.lang=lang||"de-AT"; r.interimResults=false; r.maxAlternatives=5; r.continuous=false;
+        r.onresult=e=>{ const alts=[]; const x=e.results[0]; for(let i=0;i<x.length;i++) alts.push(x[i].transcript); fin({ok:alts.length>0,alts,err:"Non ho capito, riprova"}); };
+        r.onerror=e=>fin({ok:false,err:e.error==="not-allowed"?"Consenti il microfono (Impostazioni › Safari › Microfono)":e.error==="no-speech"?"Non ho sentito nulla, riprova":"Riconoscimento non riuscito"});
+        r.onend=()=>setTimeout(()=>fin({ok:false,err:"Non ho sentito nulla, riprova"}),300);
+        r.start(); setTimeout(()=>{ try{ r.stop(); }catch(e){} },12000);
+      }catch(e){ fin({ok:false,err:"Riconoscimento non riuscito"}); }
+    });
+  }
+  function listen(lang){ return new Promise(res=>{ if(!has("listen")){ webListen(lang).then(res); return; } const id="s"+(++STT_N); STT_CB[id]=res; A().listen(lang||"de-AT",id); }); }
 
   const toks=s=>norm(s).split(" ").filter(Boolean);
   function align(target,said){
