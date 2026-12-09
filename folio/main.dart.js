@@ -9311,7 +9311,8 @@ this.c=c},
 Xk:function Xk(a,b,c,d,e,f,g,h,i,j,k,l){var _=this
 _.a=a
 _.b=b
-_.d=_.c=!1
+_.c=!0
+_.d=!1
 _.f=_.e=!0
 _.r=!1
 _.w=!0
@@ -86218,7 +86219,7 @@ if(J.a6(p)!==0)q.dy=p}if(n.b(J.G(k,"hlSlots"))){m=J.aZ(n.a(J.G(k,"hlSlots")),new
 o=A.D(m,!0,m.$ti.j("Y.E"))
 if(J.a6(o)!==0)q.fr=o}if(n.b(J.G(k,"recent"))){n=J.aZ(n.a(J.G(k,"recent")),new A.b_s(),t.S)
 q.go=A.D(n,!0,n.$ti.j("Y.E"))}n=A.eG(J.G(k,"fingerDraw"))
-q.c=n===!0
+q.c=n!==!1
 n=A.eG(J.G(k,"hlStraight"))
 q.d=n===!0
 n=A.eG(J.G(k,"shapes"))
