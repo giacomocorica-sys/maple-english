@@ -1,4 +1,4 @@
-const C="anest-ios-TvHV6_R_";
+const C="anest-ios-_abKf8r1";
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(["./","manifest.json","icon-180.png","icon-512.png"])))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x.startsWith("anest-ios")).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 const DB=()=>new Promise((res,rej)=>{const r=indexedDB.open("anest_files",1);r.onupgradeneeded=()=>r.result.createObjectStore("f");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
