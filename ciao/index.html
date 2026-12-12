@@ -769,7 +769,7 @@ const learned=()=>Object.keys(S.srs).filter(k=>ITEMS[k]);
 const dueKeys=()=>{const n=Date.now();return learned().filter(k=>S.srs[k].d<=n).sort((a,b)=>S.srs[a].d-S.srs[b].d);};
 const mastered=k=>S.srs[k]&&S.srs[k].b>=5;
 function grade(it,ok){if(!it||!it.key)return;const r=S.srs[it.key]||(S.srs[it.key]={b:0,d:0});
- if(ok){r.b=Math.min(8,r.b+1);r.d=Date.now()+INT[r.b]*864e5;}else{r.b=Math.max(0,r.b-2);r.d=Date.now()+10*60e3;}}
+ if(ok){r.b=Math.min(8,r.b+1);r.d=Date.now()+INT[r.b]*864e5;}else{r.b=Math.max(0,r.b-2);r.d=Date.now()+10*60e3;S.mist=[it.key].concat((S.mist||[]).filter(k=>k!==it.key)).slice(0,60);}}
 function addToStudy(k){if(S.srs[k])return false;S.srs[k]={b:0,d:Date.now()};save();return true;}
 
 /* ================= voce ================= */
@@ -933,7 +933,7 @@ function itemRow(it,extra){return `<div class="row"><button class="ib" data-say=
 
 function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched();
  let lv=S.pathLv&&LVS.includes(S.pathLv)?S.pathLv:o.curLv;const us=LV[lv]||[],g=o.plan?o.inPlan[lv]:null;
- let h=`<button class="card gcta" id="gCta"><span class="gicon">📘</span><span><b>Grammatik</b><span class="mute small" style="display:block">Alle Regeln von A1 bis C2</span></span><span class="gchev">›</span></button><div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Buongiorno":new Date().getHours()<18?"Buon pomeriggio":"Buonasera"}!</div><div class="mh2">${streakNow()?streakNow()+(streakNow()===1?" Tag":" Tage")+" in Folge · weiter so":"Starte heute deine Serie"}</div></div><svg viewBox="0 0 30 20" class="mhflag" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg></div>
+ let h=`<button class="card gcta" id="gCta"><span class="gicon">📘</span><span><b>Grammatik</b><span class="mute small" style="display:block">Alle Regeln von A1 bis C2</span></span><span class="gchev">›</span></button><button class="card gcta" id="coCta"><span class="gicon">🤖</span><span><b>Meinen Fortschritt bewerten</b><span class="mute small" style="display:block">Gemini sagt dir, was du für deinen Plan tun sollst</span></span><span class="gchev">›</span></button><div class="maplehero"><div><div class="mh1">${new Date().getHours()<12?"Buongiorno":new Date().getHours()<18?"Buon pomeriggio":"Buonasera"}!</div><div class="mh2">${streakNow()?streakNow()+(streakNow()===1?" Tag":" Tage")+" in Folge · weiter so":"Starte heute deine Serie"}</div></div><svg viewBox="0 0 30 20" class="mhflag" aria-hidden="true"><rect width="10" height="20" fill="#008C45"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CD212A"/></svg></div>
  <div class="card hero">${ring(x/S.goal,Math.min(x,999))}<div style="flex:1"><h2 style="margin:0 0 4px;font-size:19px">${x>=S.goal?"Tagesziel erreicht!":"Tagesziel: "+S.goal+" XP"}</h2><div class="mute small">${x>=S.goal?"Super. Eine Wiederholung mehr schadet nie.":"Dir fehlen "+(S.goal-x)+" XP: etwa "+Math.max(1,Math.ceil((S.goal-x)/10))+" Übungen."}</div></div></div>
  <div class="grid4"><button class="btn sec" id="goQ">2 Minuten</button><button class="btn sec" id="goT">Training</button><button class="btn sec" id="goR">Wiederh.${due?" · "+due:""}</button><button class="btn" id="goN">Weiter</button></div>
  ${nu?`<div class="mute small" style="margin:8px 4px 0">Nächste Einheit: <b>${esc(nu.lv)} · ${esc(nu.title)}</b></div>`:""}`;
@@ -947,7 +947,7 @@ function vLearn(){const x=xpToday(),due=dueKeys().length,nu=pathNext(),o=sched()
   h+=`<div class="card unit ${now?"now":""}"><div class="head">${ring(p,Math.round(p*100)+"%")}<div style="flex:1"><div>${now?'<span class="badge">Diese Woche</span> ':late?'<span class="badge">Nachholen</span> ':""}<span class="mute tiny">${w?`Woche ${w} · ${weekRange(o.P,w)}`:`Einheit ${k+1}`}</span></div><h3>${esc(u.title)}</h3><div class="mute small">${esc(u.sub)}</div></div></div>
   <div class="lessons">${names.map((n,i)=>{const d=S.done[u.id+":"+i];return `<button class="lesson ${d?"done":""}" data-u="${u.id}" data-l="${i}"><span class="ic">${d?"✓":ic[i]}</span>${n}${d>1?`<span class="tiny">${"★".repeat(Math.min(3,d-1))}</span>`:""}</button>`;}).join("")}</div></div>`;});
  $("#view").innerHTML=h;
- $("#goQ").onclick=startQuick;{const t=$("#goT");if(t)t.onclick=openCustom;}{const g=$("#gCta");if(g)g.onclick=openGram;}$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
+ $("#goQ").onclick=startQuick;{const t=$("#goT");if(t)t.onclick=openCustom;}{const g=$("#gCta");if(g)g.onclick=openGram;}{const c=$("#coCta");if(c)c.onclick=openCoach;}$("#goR").onclick=startReview;$("#goN").onclick=()=>{const u=pathNext();if(!u){toast("Du hast den ganzen Weg geschafft!");return;}openLesson(u,[0,1,2].find(i=>!S.done[u.id+":"+i]));};
  $("#lvSel").onchange=e=>{S.pathLv=e.target.value===o.curLv?null:e.target.value;save();render();};
  const bk=$("#lvBack");if(bk)bk.onclick=()=>{S.pathLv=null;save();render();};$("#lvPlan").onclick=()=>{TAB="plan";render();window.scrollTo(0,0);};
  $$(".lesson").forEach(b=>b.onclick=()=>openLesson(UBY[b.dataset.u],+b.dataset.l));}
@@ -1155,6 +1155,60 @@ function explHTML(s){if(!s)return "";const it=s.item;const rows=[];
  else if(u&&!(it.kind==="w"&&it.ex))rows.push(`📚 ${XL.lesson} ${esc(u.title)}`);
  return rows.join("<br>");}
 function addExpl(s){try{const h=explHTML(s);if(!h)return;const nx=$("#nx");if(nx)nx.insertAdjacentHTML("beforebegin",`<div class="expl">${h}</div>`);}catch(e){}}
+
+/* ================= Coach AI (Gemini) ================= */
+const CO={"key": "ciao", "btn": "Meinen Fortschritt bewerten", "btnsub": "Gemini sagt dir, was du für deinen Plan tun sollst", "title": "Dein Fortschritt", "intro": "Gemini analysiert deine Daten und Fehler und sagt dir, was du tun sollst, um im Plan zu bleiben.", "wait": "Gemini analysiert deinen Fortschritt…", "setup": "Gemini verbinden (gratis, nur einmal)", "steps": ["Tippe auf «Gratis-Schlüssel erstellen» und melde dich mit deinem Google-Konto an.", "Tippe auf «Create API key» und kopiere den Schlüssel (beginnt mit AIza…).", "Füge ihn unten ein und tippe auf «Speichern»."], "ph": "Gemini-Schlüssel hier einfügen (AIza…)", "save": "Speichern", "get": "Gratis-Schlüssel erstellen", "local_only": "Der Schlüssel bleibt nur auf diesem Handy.", "auto": "Automatische Analyse (ohne KI)", "keylab": "Gemini-Schlüssel", "del": "Schlüssel entfernen", "close": "Schließen", "paste": "Füge zuerst den Schlüssel ein", "disc": "Von Gemini erstellt: kann Fehler machen, vergleiche mit der automatischen Analyse unten.", "fail": "Gemini hat nicht geantwortet", "badkey": "Der Schlüssel scheint ungültig zu sein: prüfe ihn unten unter «Gemini-Schlüssel».", "retry": "Nochmal versuchen", "f": {"noplan": "Du hast noch keinen Plan gestartet: Öffne <b>Plan</b> und wähle Start, Ziel und Monate.", "week": "Du bist in <b>Woche {w} von {W}</b> des Plans {a} → {b}, Phase {ph}.", "ahead": "Du bist <b>{g} Einheiten voraus</b> ({i} fertig, {s} geplant): Du kannst mehr Zeit für Wiederholung und Hören verwenden.", "ontrack": "Du bist <b>im Plan</b> ({i} Einheiten fertig, {s} bis heute geplant).", "behind": "Du bist <b>{g} Einheiten im Rückstand</b> ({i} fertig, {s} bis heute geplant). Zum Aufholen brauchst du etwa {w} Wochen mit <b>2 Einheiten mehr pro Woche</b>.", "days": "In den letzten 7 Tagen hast du an <b>{d} Tagen</b> gelernt und das Ziel von {x} XP an <b>{z}</b> Tagen erreicht.", "const": "Am wichtigsten ist Regelmäßigkeit: lieber jeden Tag 15 Minuten als ab und zu eine Stunde.", "todo": "Was du jetzt tun sollst", "t_rev": "Mach die <b>Wiederholung</b>: {n} Einträge sind fällig (≈{m} Min.).", "t_next": "Mach weiter mit <b>{u}</b> (≈15 Min. pro Lektion).", "t_err": "Übe die zuletzt falschen Einträge, zum Beispiel: {e}.", "t_more": "Mach diese Woche <b>{n} Einheiten</b> statt 2.", "t_xp": "Erreiche heute {x} XP (du hast {h})."}, "prompt": "Du bist die Italienisch-Coachin von Nikolina, einer Kroatin, die in Wien geboren und aufgewachsen ist und mit der App «Ciao Italiano» Italienisch lernt (Erklärungen auf Deutsch). Bewerte ihren Fortschritt und sag ihr GENAU, was sie tun soll, um ihren Lernplan fortzusetzen.\nDaten der App (JSON): {json}\nFunktionen der App, die du nennen kannst: Lernen (Lektionen des Wegs), Wiederholung, 2 Minuten, Training (gewählte Themen + Anzahl der Übungen), Grammatik (Regeln mit Übungen), Plan, Sätze, Verben.\nAntworte auf Deutsch (Du-Form), höchstens 220 Wörter, mit dieser Struktur:\n**Bewertung** (2-3 Sätze: voraus, im Plan oder im Rückstand, mit Zahlen)\n**Heute** (3-4 nummerierte Schritte mit Minuten und Funktion der App)\n**Diese Woche** (2-3 messbare Ziele)\n**Verbessern** (1-2 konkrete Punkte aus den letzten Fehlern, mit kurzer Grammatikerklärung; italienische Beispiele)\nErfinde keine Daten. Wenn kein Plan existiert, sag ihr, sie soll einen festlegen."}, GKEY=CO.key+"-gemini-key";
+const fullDone=u=>[0,1,2].every(i=>S.done[u.id+":"+i]);
+function coStats(){const o=sched(),out={heute:today(),tagesziel_xp:S.goal,xp_heute:xpToday(),serie_tage:streakNow(),xp_gesamt:S.total||0};
+ const days=[];for(let i=13;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);days.push(S.xp[dkey(x)]||0);}
+ out.xp_letzte_14_tage=days;out.aktive_tage_letzte_7=days.slice(7).filter(x=>x>0).length;out.ziel_erreicht_letzte_7=days.slice(7).filter(x=>x>=S.goal).length;
+ const Lr=learned();out.eintraege_im_lernplan=Lr.length;out.gefestigt=Lr.filter(k=>S.srs[k].b>=5).length;out.jetzt_faellig=dueKeys().length;
+ out.letzte_fehler=(S.mist||[]).slice(0,12).map(k=>{const it=ITEMS[k];return it?it.en+" = "+it.it:null;}).filter(Boolean);
+ const nx=pathNext();out.naechste_einheit=nx?nx.lv+" · "+nx.title+(nx.tip?" ("+nx.tip.title+")":""):"—";
+ out.niveaus={};LVS.forEach(lv=>{const us=(LV[lv]||[]).filter(u=>!u.review);if(us.length)out.niveaus[lv]={einheiten:us.length,fertig:us.filter(fullDone).length};});
+ if(o.plan){const P=o.P,C=o.C,wk=o.wk,seg=C.segs.find(g=>wk>=g.w0&&wk<=g.w1)||C.segs[C.segs.length-1];let exp=0,done=0;
+  C.segs.forEach(g=>{const us=(LV[g.lv]||[]).filter(u=>!u.review),n=us.length,f=Math.max(0,Math.min(1,(wk-g.w0+1)/(g.w1-g.w0+1)));exp+=Math.round(f*n);done+=us.filter(fullDone).length;});
+  out.plan={von:PL_LV[P.s],bis:PL_LV[P.t],monate:P.m,start:P.start,woche:Math.min(wk,C.W),wochen_gesamt:C.W,stunden_pro_woche:+C.hw.toFixed(1),phase:seg.lv+" ("+seg.w0+"–"+seg.w1+")",einheiten_soll:exp,einheiten_ist:done,differenz:done-exp};}
+ else out.plan=null;return out;}
+function coLocal(st){const R=[],T=[],p=st.plan,f=CO.f;
+ if(!p)R.push(f.noplan);else{R.push(f.week.replace("{w}",p.woche).replace("{W}",p.wochen_gesamt).replace("{a}",esc(p.von)).replace("{b}",esc(p.bis)).replace("{ph}",esc(p.phase)));
+  const g=p.differenz;R.push(g>0?f.ahead.replace("{g}",g).replace("{i}",p.einheiten_ist).replace("{s}",p.einheiten_soll):g===0?f.ontrack.replace("{i}",p.einheiten_ist).replace("{s}",p.einheiten_soll):f.behind.replace("{g}",-g).replace("{i}",p.einheiten_ist).replace("{s}",p.einheiten_soll).replace("{w}",Math.ceil(-g/2)));}
+ R.push(f.days.replace("{d}",st.aktive_tage_letzte_7).replace("{x}",st.tagesziel_xp).replace("{z}",st.ziel_erreicht_letzte_7)+(st.aktive_tage_letzte_7<5?" "+f.const:""));
+ if(st.jetzt_faellig)T.push(f.t_rev.replace("{n}",st.jetzt_faellig).replace("{m}",Math.max(3,Math.round(st.jetzt_faellig*0.25))));
+ if(st.naechste_einheit!=="—")T.push(f.t_next.replace("{u}",esc(st.naechste_einheit)));
+ if(st.letzte_fehler.length)T.push(f.t_err.replace("{e}",st.letzte_fehler.slice(0,3).map(esc).join("; ")));
+ if(p&&p.differenz<0)T.push(f.t_more.replace("{n}",Math.min(4,-p.differenz+2)));
+ T.push(f.t_xp.replace("{x}",st.tagesziel_xp).replace("{h}",st.xp_heute));
+ return `<p>${R.join("</p><p>")}</p><h3 style="margin:12px 0 6px">${f.todo}</h3><ol style="margin:0;padding-left:20px">${T.map(t=>`<li style="margin:4px 0">${t}</li>`).join("")}</ol>`;}
+function coMd(s){const lines=String(s).replace(/\r/g,"").split("\n");let h="",list=null;
+ const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(])\*(\S[^*]*?)\*(?=[\s.,:;!?)]|$)/g,"$1<i>$2</i>");const close=()=>{if(list){h+=`</${list}>`;list=null;}};
+ lines.forEach(l=>{const t=l.trim();if(!t){close();return;}let m;
+  if((m=t.match(/^#{1,4}\s*(.+)$/))||(m=t.match(/^\*\*([^*]+)\*\*:?$/))){close();h+=`<h3 style="margin:12px 0 6px">${inl(m[1].replace(/\*\*/g,""))}</h3>`;return;}
+  if((m=t.match(/^\d+[.)]\s+(.+)$/))){if(list!=="ol"){close();h+='<ol style="margin:4px 0;padding-left:22px">';list="ol";}h+=`<li style="margin:3px 0">${inl(m[1])}</li>`;return;}
+  if((m=t.match(/^[-*•]\s+(.+)$/))){if(list!=="ul"){close();h+='<ul style="margin:4px 0;padding-left:22px">';list="ul";}h+=`<li style="margin:3px 0">${inl(m[1])}</li>`;return;}
+  close();h+=`<p style="margin:6px 0">${inl(t)}</p>`;});close();return h;}
+async function coModel(key){let m=localStorage.getItem(GKEY+"-model");if(m)return m;
+ try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key));const j=await r.json();
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
+  m=ok.find(x=>/flash/.test(x)&&!/lite|image|tts|live|exp|preview/.test(x))||ok.find(x=>/flash/.test(x))||ok[0];}catch(e){}
+ m=m||"gemini-2.5-flash";localStorage.setItem(GKEY+"-model",m);return m;}
+async function coAsk(key,text){const m=await coModel(key);
+ const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4,maxOutputTokens:900}})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("");if(!s)throw new Error("empty");return s;}
+async function openCoach(){const st=coStats();let key="";try{key=(localStorage.getItem(GKEY)||"").trim();}catch(e){}
+ const kb=`<input id="coKey" type="password" placeholder="${CO.ph}" value="${esc(key)}" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit"><div class="grid2" style="margin-top:8px"><button class="btn sec" id="coSave">${CO.save}</button><button class="btn ghost" id="coGet">${CO.get}</button></div>`;
+ modal(`<h2 style="margin:0 0 4px">🤖 ${CO.title}</h2><div class="mute small" style="margin-bottom:10px">${CO.intro}</div>
+  ${key?`<div class="card" id="coAi" style="margin:0 0 12px"><div class="mute">⏳ ${CO.wait}</div></div>`:`<div class="card" style="margin:0 0 12px"><b>${CO.setup}</b><ol class="small" style="margin:6px 0 10px;padding-left:20px">${CO.steps.map(x=>`<li>${x}</li>`).join("")}</ol>${kb}<div class="mute small" style="margin-top:8px">${CO.local_only}</div></div>`}
+  <details class="card" style="margin:0 0 12px" ${key?"":"open"}><summary style="font-weight:700;cursor:pointer">📊 ${CO.auto}</summary><div style="margin-top:8px">${coLocal(st)}</div></details>
+  ${key?`<details style="margin:0 0 10px"><summary class="mute small" style="cursor:pointer">${CO.keylab}</summary><div style="margin-top:8px">${kb}<button class="btn ghost" id="coDel" style="margin-top:8px">${CO.del}</button></div></details>`:""}
+  <button class="btn" id="coX">${CO.close}</button>`);
+ $("#coX").onclick=closeModal;$("#coGet").onclick=()=>{window.open("https://aistudio.google.com/apikey","_blank");};
+ $("#coSave").onclick=()=>{const v=$("#coKey").value.trim();if(!v){toast(CO.paste);return;}localStorage.setItem(GKEY,v);localStorage.removeItem(GKEY+"-model");openCoach();};
+ const del=$("#coDel");if(del)del.onclick=()=>{localStorage.removeItem(GKEY);localStorage.removeItem(GKEY+"-model");openCoach();};
+ if(!key)return;const box=$("#coAi");
+ try{const ans=await coAsk(key,CO.prompt.replace("{json}",JSON.stringify(st)));if(document.getElementById("coAi")===box)box.innerHTML=coMd(ans.trim())+`<div class="mute small" style="margin-top:10px">${CO.disc}</div>`;}
+ catch(e){const msg=String(e.message||e),bad=/API key|API_KEY|permission|invalid/i.test(msg);if(document.getElementById("coAi")===box){box.innerHTML=`<div style="color:var(--bad);font-weight:600;margin-bottom:6px">${CO.fail}</div><div class="mute small">${bad?CO.badkey:esc(msg.slice(0,140))}</div><button class="btn sec" id="coRe" style="margin-top:10px">${CO.retry}</button>`;const re=$("#coRe");if(re)re.onclick=openCoach;}}}
 window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
 }
 
