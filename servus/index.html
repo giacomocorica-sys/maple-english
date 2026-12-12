@@ -16426,17 +16426,30 @@ Rispondi in italiano, massimo 220 parole, con questa struttura:
 **Da correggere** (1-2 punti concreti dagli errori recenti, con una spiegazione grammaticale breve)
 Non inventare dati che non ci sono. Se manca il piano, digli di impostarlo.`;
 }
-async function gemModel(key){
-  let m=localStorage.getItem("servus-gemini-model"); if(m) return m;
+const GEM_X=/image|tts|audio|live|embedding|robotics|computer-use|native/;
+function gemPick(list,skip){ list=list.filter(n=>!skip.includes(n)&&!GEM_X.test(n)); const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+  const a=list.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)), b=list.filter(n=>/flash/.test(n)), pool=a.length?a:b.length?b:list;
+  return pool.sort((x,y)=>v(y)-v(x)||x.length-y.length)[0]||""; }
+async function gemModel(key,skip){
+  skip=skip||[]; let m=localStorage.getItem("servus-gemini-model"); if(m&&!skip.includes(m)) return m;
   try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
-    const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
-    m=ok.find(x=>/flash/.test(x)&&!/lite|image|tts|live|exp|preview/.test(x))||ok.find(x=>/flash/.test(x))||ok[0]; }catch(e){}
-  m=m||"gemini-2.5-flash"; localStorage.setItem("servus-gemini-model",m); return m;
+    if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+    const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(n=>n.startsWith("gemini"));
+    m=gemPick(ok,skip); }catch(e){ if(!skip.length) throw e; m=""; }
+  if(m) localStorage.setItem("servus-gemini-model",m); else localStorage.removeItem("servus-gemini-model"); return m;
 }
 async function askGemini(key,text){
-  const m=await gemModel(key);
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4,maxOutputTokens:900}})});
-  const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  // se il modello salvato è stato ritirato o non ha quota, aggiorna l'elenco e riprova con un altro
+  const tried=[]; let r,j;
+  for(let n=0;n<4;n++){
+    const m=await gemModel(key,tried); if(!m) break;
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4}})});
+    j=await r.json().catch(()=>({}));
+    if(r.ok||![404,400,429,500,503].includes(r.status)||(r.status===400&&!/model|not found|not supported/i.test((j.error&&j.error.message)||""))) break;
+    tried.push(m);
+  }
+  if(!r) throw new Error("nessun modello Gemini disponibile per questa chiave");
+  if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
   const t=(((j.candidates||[])[0]||{}).content||{}).parts; const s=(t||[]).map(x=>x.text||"").join(""); if(!s) throw new Error("risposta vuota"); return s;
 }
 window.openCoach=async function(){

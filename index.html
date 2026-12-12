@@ -1093,14 +1093,22 @@ function coMd(s){const lines=String(s).replace(/\r/g,"").split("\n");let h="",li
   if((m=t.match(/^\d+[.)]\s+(.+)$/))){if(list!=="ol"){close();h+='<ol style="margin:4px 0;padding-left:22px">';list="ol";}h+=`<li style="margin:3px 0">${inl(m[1])}</li>`;return;}
   if((m=t.match(/^[-*•]\s+(.+)$/))){if(list!=="ul"){close();h+='<ul style="margin:4px 0;padding-left:22px">';list="ul";}h+=`<li style="margin:3px 0">${inl(m[1])}</li>`;return;}
   close();h+=`<p style="margin:6px 0">${inl(t)}</p>`;});close();return h;}
-async function coModel(key){let m=localStorage.getItem(GKEY+"-model");if(m)return m;
+function coPick(list,skip){list=list.filter(n=>!skip.includes(n)&&!/image|tts|audio|live|embedding|robotics|computer-use|native/.test(n));const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+ const a=list.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)),b=list.filter(n=>/flash/.test(n)),pool=a.length?a:b.length?b:list;return pool.sort((x,y)=>v(y)-v(x)||x.length-y.length)[0]||"";}
+async function coModel(key,skip){skip=skip||[];let m=localStorage.getItem(GKEY+"-model");if(m&&!skip.includes(m))return m;
  try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key));const j=await r.json();
-  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
-  m=ok.find(x=>/flash/.test(x)&&!/lite|image|tts|live|exp|preview/.test(x))||ok.find(x=>/flash/.test(x))||ok[0];}catch(e){}
- m=m||"gemini-2.5-flash";localStorage.setItem(GKEY+"-model",m);return m;}
-async function coAsk(key,text){const m=await coModel(key);
- const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4,maxOutputTokens:900}})});
- const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(n=>n.startsWith("gemini"));
+  m=coPick(ok,skip);}catch(e){if(!skip.length)throw e;m="";}
+ if(m)localStorage.setItem(GKEY+"-model",m);else localStorage.removeItem(GKEY+"-model");return m;}
+async function coAsk(key,text){const tried=[];let r,j;
+ for(let n=0;n<4;n++){const m=await coModel(key,tried);if(!m)break;
+  r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4}})});
+  j=await r.json().catch(()=>({}));
+  if(r.ok||![404,400,429,500,503].includes(r.status)||(r.status===400&&!/model|not found|not supported/i.test((j.error&&j.error.message)||"")))break;
+  tried.push(m);}
+ if(!r)throw new Error("no Gemini model available for this key");
+ if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
  const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("");if(!s)throw new Error("empty");return s;}
 async function openCoach(){const st=coStats();let key="";try{key=(localStorage.getItem(GKEY)||"").trim();}catch(e){}
  const kb=`<input id="coKey" type="password" placeholder="${CO.ph}" value="${esc(key)}" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit"><div class="grid2" style="margin-top:8px"><button class="btn sec" id="coSave">${CO.save}</button><button class="btn ghost" id="coGet">${CO.get}</button></div>`;
