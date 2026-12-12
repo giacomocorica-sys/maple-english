@@ -16426,7 +16426,11 @@ window.openCoach=async function(){
    ${key?`<details style="margin:0 0 10px"><summary class="mute small" style="cursor:pointer">Chiave Gemini</summary><div style="margin-top:8px">${keyBox}<button class="btn ghost" id="coDel" style="margin-top:8px">Rimuovi chiave</button></div></details>`:""}
    <button class="btn" id="coX">Chiudi</button>`);
   $("#coX").onclick=closeModal;
-  $("#coGet").onclick=()=>{ const u="https://aistudio.google.com/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
+  $("#coGet").onclick=async()=>{ const u="https://aistudio.google.com/apikey";
+    if(!window.AndroidTTS){ window.open(u,"_blank"); return; }
+    let ok=false; try{ await navigator.clipboard.writeText(u); ok=true; }catch(e){ try{ const ta=document.createElement("textarea"); ta.value=u; document.body.appendChild(ta); ta.select(); ok=document.execCommand("copy"); ta.remove(); }catch(_){} }
+    const g=$("#coGet"); g.insertAdjacentHTML("afterend",`<div class="card small" style="margin:8px 0 0;grid-column:1/-1">${ok?"✅ Link copiato.":"Copia questo link:"} Apri <b>Chrome</b>, incollalo nella barra degli indirizzi e vai: <div style="user-select:all;-webkit-user-select:all;font-weight:700;margin-top:6px;word-break:break-all">${u}</div></div>`); g.disabled=true;
+  };
   $("#coSave").onclick=()=>{ const v=$("#coKey").value.trim(); if(!v){ toast("Incolla prima la chiave"); return; } localStorage.setItem(KEY,v); localStorage.removeItem("servus-gemini-model"); openCoach(); };
   const del=$("#coDel"); if(del) del.onclick=()=>{ localStorage.removeItem(KEY); localStorage.removeItem("servus-gemini-model"); openCoach(); };
   if(!key) return;
