@@ -16335,5 +16335,120 @@ answer=function(){ const was=!!(SES&&SES.answered); const r=_a.apply(this,argume
 /* La pagina nuova è stata scaricata dall'app Android: se non stai facendo esercizi la applica subito */
 window.__pageUpdated=function(){ try{ const busy=(typeof SES!=="undefined"&&SES)||document.querySelector("#modal.on,#lpeek.on"); if(busy){ window.__reloadLater=true; return; } toast("Aggiornamento scaricato: riavvio la pagina…"); setTimeout(()=>location.reload(),900); }catch(e){} };
 </script>
+<script>
+/* ===== Coach AI: valuta l'andamento e dice cosa fare per continuare il piano ===== */
+(function(){
+const KEY="servus-gemini-key", LVL=["A1","A2","B1","B2","C1","C2"];
+function unitsOf(lv){ return (lv==="A1"?(typeof UNITS!=="undefined"?UNITS:[]):((window.LV_DATA||{})[lv]||[])).filter(u=>u&&u.id); }
+const fullDone=u=>[0,1,2].every(i=>S.done[u.id+":"+i]);
+const dkey2=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+function stats(){
+  const P=plState(), out={oggi:today(), obiettivo_xp_giornaliero:S.goal, xp_oggi:xpToday(), serie_giorni:streakNow(), xp_totali:S.total||0};
+  const days=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(S.xp[dkey2(d)]||0); }
+  out.xp_ultimi_14_giorni=days; out.giorni_attivi_ultimi_7=days.slice(7).filter(x=>x>0).length; out.giorni_obiettivo_raggiunto_ultimi_7=days.slice(7).filter(x=>x>=S.goal).length;
+  const L=learned(); out.voci_in_studio=L.length; out.voci_consolidate=L.filter(k=>S.srs[k].b>=5).length; out.voci_da_ripassare_ora=dueKeys().length;
+  out.errori_recenti=(S.mist||[]).slice(0,12).map(k=>{ const it=ITEMS[k]; return it?(it.de||disp(it))+" = "+it.it:null; }).filter(Boolean);
+  const nx=window.__pathNext&&window.__pathNext(); out.prossima_unita=nx?(nx.lv||"")+" · "+nx.title+(nx.tip?" (grammatica: "+nx.tip.title+")":""):"tutto completato";
+  out.livelli={}; LVL.forEach(lv=>{ const us=unitsOf(lv).filter(u=>!u.review); if(us.length) out.livelli[lv]={unita:us.length, completate:us.filter(fullDone).length, iniziate:us.filter(u=>!fullDone(u)&&[0,1,2].some(i=>S.done[u.id+":"+i])).length}; });
+  if(P.start&&P.t>P.s){
+    const C=plCalc(P), wk=plWeek(P,C), seg=C.segs.find(g=>wk>=g.w0&&wk<=g.w1)||C.segs[C.segs.length-1];
+    const pl={da:PL_LV[P.s]==="0"?"zero":PL_LV[P.s], a:PL_LV[P.t], mesi:P.m, inizio:P.start, settimana:Math.min(wk,C.W), settimane_totali:C.W, ore_settimanali_previste:+C.hw.toFixed(1), fase_attuale:seg.lv+" (settimane "+seg.w0+"–"+seg.w1+")"};
+    let exp=0, done=0; C.segs.forEach(g=>{ const us=unitsOf(g.lv).filter(u=>!u.review), n=us.length; const f=Math.max(0,Math.min(1,(wk-g.w0+1)/(g.w1-g.w0+1))); exp+=Math.round(f*n); done+=us.filter(fullDone).length; });
+    pl.unita_previste_ad_oggi=exp; pl.unita_completate_nel_piano=done; pl.scarto_unita=done-exp;
+    const tk=P.ticks||{}; pl.attivita_spuntate_settimana=Object.keys(tk).filter(k=>k.indexOf("w"+wk+":")===0&&tk[k]).length;
+    out.piano=pl;
+  } else out.piano=null;
+  try{ if(typeof todayCard==="function"){ const d=document.createElement("div"); d.innerHTML=todayCard(); d.querySelectorAll("button,svg,details").forEach(x=>x.remove()); out.scheda_oggi_del_piano=d.innerText.replace(/\s*\n\s*/g," | ").slice(0,900); } }catch(e){}
+  return out;
+}
+/* analisi locale, precisa e sempre disponibile (anche senza internet) */
+function localAdvice(st){
+  const R=[], T=[];
+  const p=st.piano;
+  if(!p){ R.push("Non hai ancora avviato un piano: senza piano non posso dirti se sei in linea. Apri <b>Piano</b> e scegli livello di partenza, arrivo e mesi."); }
+  else{
+    const g=p.scarto_unita;
+    R.push(`Sei alla <b>settimana ${p.settimana} di ${p.settimane_totali}</b> del piano ${esc(p.da)} → ${esc(p.a)}, fase ${esc(p.fase_attuale)}.`);
+    if(g>=1) R.push(`Sei <b>avanti di ${g} unità</b> rispetto al previsto (${p.unita_completate_nel_piano} fatte, ${p.unita_previste_ad_oggi} previste): puoi dedicare più tempo a ripasso e ascolto.`);
+    else if(g===0) R.push(`Sei <b>in linea</b> con il piano (${p.unita_completate_nel_piano} unità completate su ${p.unita_previste_ad_oggi} previste ad oggi).`);
+    else R.push(`Sei <b>indietro di ${-g} unità</b> (${p.unita_completate_nel_piano} fatte, ${p.unita_previste_ad_oggi} previste ad oggi). Per recuperare ti servono circa ${Math.ceil(-g/2)} settimane con <b>2 unità in più a settimana</b>.`);
+  }
+  R.push(`Negli ultimi 7 giorni hai studiato <b>${st.giorni_attivi_ultimi_7} giorni</b> e raggiunto l'obiettivo di ${st.obiettivo_xp_giornaliero} XP in <b>${st.giorni_obiettivo_raggiunto_ultimi_7}</b>.${st.giorni_attivi_ultimi_7<5?" Il punto più importante è la costanza: meglio 15 minuti ogni giorno che un'ora ogni tanto.":""}`);
+  if(st.voci_da_ripassare_ora) T.push(`Fai il <b>ripasso</b>: ${st.voci_da_ripassare_ora} voci sono in scadenza (≈${Math.max(3,Math.round(st.voci_da_ripassare_ora*0.25))} min).`);
+  if(st.prossima_unita!=="tutto completato") T.push(`Continua con <b>${esc(st.prossima_unita)}</b> (≈15 min per lezione).`);
+  if(st.errori_recenti.length) T.push(`Rifai le voci sbagliate di recente, per esempio: ${st.errori_recenti.slice(0,3).map(esc).join("; ")}.`);
+  if(p&&p.scarto_unita<0) T.push(`Questa settimana completa <b>${Math.min(4,-p.scarto_unita+2)} unità</b> invece di 2.`);
+  T.push(`Raggiungi ${st.obiettivo_xp_giornaliero} XP oggi (ne hai ${st.xp_oggi}).`);
+  return `<p>${R.join("</p><p>")}</p><h3 style="margin:12px 0 6px">Cosa fare adesso</h3><ol style="margin:0;padding-left:20px">${T.map(t=>`<li style="margin:4px 0">${t}</li>`).join("")}</ol>`;
+}
+function md(s){ const lines=String(s).replace(/\r/g,"").split("\n"); let h="", list=null;
+  const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[\s(])\*(\S[^*]*?)\*(?=[\s.,:;!?)]|$)/g,"$1<i>$2</i>");
+  const close=()=>{ if(list){ h+=`</${list}>`; list=null; } };
+  lines.forEach(l=>{ const t=l.trim(); if(!t){ close(); return; }
+    let m;
+    if((m=t.match(/^#{1,4}\s*(.+)$/))||(m=t.match(/^\*\*([^*]+)\*\*:?$/))){ close(); h+=`<h3 style="margin:12px 0 6px">${inl(m[1].replace(/\*\*/g,""))}</h3>`; return; }
+    if((m=t.match(/^\d+[.)]\s+(.+)$/))){ if(list!=="ol"){ close(); h+='<ol style="margin:4px 0;padding-left:22px">'; list="ol"; } h+=`<li style="margin:3px 0">${inl(m[1])}</li>`; return; }
+    if((m=t.match(/^[-*•]\s+(.+)$/))){ if(list!=="ul"){ close(); h+='<ul style="margin:4px 0;padding-left:22px">'; list="ul"; } h+=`<li style="margin:3px 0">${inl(m[1])}</li>`; return; }
+    close(); h+=`<p style="margin:6px 0">${inl(t)}</p>`; });
+  close(); return h; }
+function prompt(st){
+  return `Sei il coach di tedesco di Giacomo, medico italiano che vive a Vienna e usa l'app «Servus Deutsch». Valuta il suo andamento e digli in modo PRECISO cosa fare per continuare il suo piano di studio.
+Dati dell'app (JSON): ${JSON.stringify(st)}
+Funzioni dell'app che puoi citare: Impara (lezioni del percorso), Ripassa (ripetizione dilazionata), 2 minuti, Allenamento (argomenti scelti + numero di esercizi), Grammatica (regole con esercizi), Piano (obiettivi settimanali), Frasi, Verbi, Parla.
+Rispondi in italiano, massimo 220 parole, con questa struttura:
+**Valutazione** (2-3 frasi: sei avanti, in linea o indietro rispetto al piano e perché, con i numeri)
+**Oggi** (3-4 azioni numerate con minuti e nome della funzione dell'app)
+**Questa settimana** (2-3 obiettivi misurabili)
+**Da correggere** (1-2 punti concreti dagli errori recenti, con una spiegazione grammaticale breve)
+Non inventare dati che non ci sono. Se manca il piano, digli di impostarlo.`;
+}
+async function gemModel(key){
+  let m=localStorage.getItem("servus-gemini-model"); if(m) return m;
+  try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
+    const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
+    m=ok.find(x=>/flash/.test(x)&&!/lite|image|tts|live|exp|preview/.test(x))||ok.find(x=>/flash/.test(x))||ok[0]; }catch(e){}
+  m=m||"gemini-2.5-flash"; localStorage.setItem("servus-gemini-model",m); return m;
+}
+async function askGemini(key,text){
+  const m=await gemModel(key);
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4,maxOutputTokens:900}})});
+  const j=await r.json(); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  const t=(((j.candidates||[])[0]||{}).content||{}).parts; const s=(t||[]).map(x=>x.text||"").join(""); if(!s) throw new Error("risposta vuota"); return s;
+}
+async function askFree(text){
+  const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),45000);
+  try{ const r=await fetch("https://text.pollinations.ai/"+encodeURIComponent(text)+"?model=openai",{signal:ctl.signal}); const s=await r.text(); if(!r.ok||s.length<40||/^\s*[{<]/.test(s)) throw new Error("servizio gratuito non disponibile"); return s; }
+  finally{ clearTimeout(tm); }
+}
+window.openCoach=async function(){
+  const st=stats(), key=(localStorage.getItem(KEY)||"").trim();
+  modal(`<h2 style="margin:0 0 4px">🤖 Il tuo andamento</h2><div class="mute small" style="margin-bottom:10px">Analisi dei tuoi dati e dei tuoi errori, con cosa fare per restare nel piano.</div>
+   <div class="card" id="coAi" style="margin:0 0 12px"><div class="mute">⏳ L'AI sta analizzando i tuoi progressi…</div></div>
+   <details class="card" style="margin:0 0 12px"><summary style="font-weight:700;cursor:pointer">📊 Analisi automatica (senza AI)</summary><div style="margin-top:8px">${localAdvice(st)}</div></details>
+   <details style="margin:0 0 10px"><summary class="mute small" style="cursor:pointer">Chiave AI (facoltativa)</summary>
+    <p class="mute small">Senza chiave uso un servizio AI gratuito, che a volte è lento o non risponde. Con una chiave gratuita di Google Gemini (la stessa che usi in Folio) le risposte sono più affidabili. La chiave resta solo su questo telefono.</p>
+    <input id="coKey" type="password" placeholder="Incolla la chiave Gemini" value="${esc(key)}" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit">
+    <div class="grid2" style="margin-top:8px"><button class="btn sec" id="coSave">Salva e rifai</button><button class="btn ghost" id="coGet">Crea chiave gratis</button></div></details>
+   <button class="btn" id="coX">Chiudi</button>`);
+  $("#coX").onclick=closeModal;
+  $("#coGet").onclick=()=>{ const u="https://aistudio.google.com/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
+  $("#coSave").onclick=()=>{ const v=$("#coKey").value.trim(); if(v) localStorage.setItem(KEY,v); else localStorage.removeItem(KEY); localStorage.removeItem("servus-gemini-model"); openCoach(); };
+  const box=$("#coAi"), text=prompt(st);
+  try{
+    let ans; if(key){ try{ ans=await askGemini(key,text); }catch(e){ ans=await askFree(text).catch(()=>{ throw e; }); } } else ans=await askFree(text);
+    if(document.getElementById("coAi")===box) box.innerHTML=md(ans.trim())+`<div class="mute small" style="margin-top:10px">Generato dall'AI: può sbagliare, controlla con i numeri qui sotto.</div>`;
+  }catch(e){
+    if(document.getElementById("coAi")===box) box.innerHTML=`<div class="mute small" style="margin-bottom:8px">L'AI non ha risposto (${esc(String(e.message||e).slice(0,90))}). Ecco l'analisi automatica:</div>`+localAdvice(st);
+  }
+};
+const css=document.createElement("style"); css.textContent=`.co-cta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.co-cta>span:nth-child(2){flex:1}`; document.head.appendChild(css);
+const _r=render;
+render=function(){ _r.apply(this,arguments);
+  try{ if((TAB==="learn"||TAB==="plan")&&!document.getElementById("coCta")){ const V=document.getElementById("view"); if(V){ const html=`<button class="card co-cta" id="coCta"><span style="font-size:26px">🤖</span><span><b>Valuta il mio andamento</b><span class="mute small" style="display:block">L'AI ti dice cosa fare per restare nel piano</span></span><span class="gr-chev">›</span></button>`;
+    const g=document.getElementById("grCta"); if(g&&TAB==="learn") g.insertAdjacentHTML("afterend",html); else V.insertAdjacentHTML("afterbegin",html); document.getElementById("coCta").onclick=openCoach; } } }catch(e){}
+};
+try{ if(!(typeof SES!=="undefined"&&SES)) render(); }catch(e){}
+})();
+</script>
 </body>
 </html>
