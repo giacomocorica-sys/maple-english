@@ -12546,6 +12546,7 @@ function applyTheme(){ document.documentElement.dataset.theme=S.set.theme||"auto
 function weekNow(){ const w=Math.floor((Date.now()-START.getTime())/(7*864e5))+1; return Math.max(1,Math.min(13,w)); }
 
 function render(){
+  try{ ogGoalSync(); }catch(e){}
   applyTheme();
   const app=$("#app");
   const st=streakNow();
@@ -13036,6 +13037,29 @@ function ogTasks(d){
 function ogBehind(wn){
   let n=0; UNITS.forEach(u=>{ if(u.week<wn) [0,1,2].forEach(i=>{ if(!S.done[u.id+":"+i]) n++; }); }); return n;
 }
+/* ---------- obiettivo XP = tutto il lavoro previsto per la giornata ---------- */
+const OG_XPM=20; /* XP per minuto di studio: circa un esercizio giusto ogni 30 secondi */
+function ogPlan(d){
+  const {T}=ogTasks(d); let min=0, off=0; const per={};
+  T.forEach(([id,lab,txt])=>{
+    let m=0; const mm=lab.match(/(\d+)\s*min/), hh=lab.match(/(\d+)\s*h\b/);
+    if(hh) m=+hh[1]*60; else if(mm) m=+mm[1]; else if(/lezione privata/i.test(lab+txt)) m=60;
+    /* parte che si fa fuori dall'app (libro, audio, lezione, serie): vale XP solo se la spunti */
+    let o=m;
+    if(id==="m") o=Math.round(m/2);                       /* metà ripasso in app, metà audio */
+    else if(/Consolidamento/i.test(txt)) o=Math.round(m/2);  /* esercizi di grammatica anche in app */
+    else if(/^Sabato/.test(lab)&&!/Lezione privata/.test(txt)) o=Math.round(m/2);
+    else if(/^Domenica/.test(lab)) o=Math.round(m*2/3);
+    min+=m; off+=o; per[id]=o;
+  });
+  return {min, off, app:min-off, per};
+}
+function ogGoal(d){ const P=ogPlan(d); return Math.max(30, Math.round(P.min*OG_XPM/10)*10); }
+function ogTaskXP(id,on){
+  const t=today(), P=ogPlan(new Date()), x=(P.per[id]||0)*OG_XPM||2;
+  if(on) addXP(x); else { S.xp[t]=Math.max(0,(S.xp[t]||0)-x); S.total=Math.max(0,(S.total||0)-x); }
+}
+function ogGoalSync(){ if(S.goalAuto!==false){ const g=ogGoal(new Date()); if(S.goal!==g){ S.goal=g; try{ save(); }catch(e){} } } }
 function todayCard(){
   const d=new Date(), k=dkey(d), wn=weekNow(), W=OG_WEEKS[wn-1]||OG_WEEKS[12];
   const {T}=ogTasks(d), tk=(S.og&&S.og[k])||{}, done=T.filter(t=>tk[t[0]]).length;
@@ -13103,7 +13127,7 @@ function bindToday(){
   const k=today();
   document.querySelectorAll("[data-og]").forEach(b=>b.onchange=()=>{ S.og=S.og||{}; const o=S.og[k]||(S.og[k]={}); o[b.dataset.og]=b.checked?1:0;
     const cut=new Date(); cut.setDate(cut.getDate()-30); const ck=dkey(cut); Object.keys(S.og).forEach(x=>{ if(x<ck) delete S.og[x]; });
-    if(b.checked) addXP(2); save(); viewLearn(); });
+    ogTaskXP(b.dataset.og,b.checked); save(); viewLearn(); });
   document.querySelectorAll("[data-ld]").forEach(b=>b.onclick=()=>{ const x=+b.dataset.ld, a=S.lessonDays||(S.lessonDays=[]), i=a.indexOf(x);
     if(i>=0) a.splice(i,1); else { a.push(x); if(a.length>2) a.shift(); } save(); viewLearn(); const c=$("#ogCard details"); if(c) c.open=true; });
 }
@@ -13113,7 +13137,7 @@ function viewLearn(){
   const due=dueKeys().length, wn=weekNow(), x=xpToday();
   const nextU=UNITS.find(u=>u.week===wn);
   let h=todayCard()+`<div class="card hero">${ring(x/S.goal, Math.min(x,999))}<div style="flex:1"><h3>${x>=S.goal?"Obiettivo di oggi raggiunto!":"Obiettivo di oggi: "+S.goal+" XP"}</h3>
-    <div class="mute small">${x>=S.goal?"Ottimo lavoro. Un ripasso in più non fa mai male.":"Ti mancano "+(S.goal-x)+" XP: circa "+Math.max(1,Math.ceil((S.goal-x)/10))+" esercizi."}</div></div></div>
+    <div class="mute small">${x>=S.goal?"Ottimo lavoro. Un ripasso in più non fa mai male.":"Ti mancano "+(S.goal-x)+" XP: circa "+Math.max(1,Math.ceil((S.goal-x)/OG_XPM))+" min di lavoro (esercizi qui o attività del piano da spuntare)."}</div></div></div>
   <div class="grid2" style="grid-template-columns:repeat(3,1fr)">
     <button class="btn" id="goQuick" style="padding-left:6px;padding-right:6px">2 minuti</button>
     <button class="btn sec" id="goRev" style="padding-left:6px;padding-right:6px">Ripasso${due?" · "+due:""}</button>
@@ -13593,8 +13617,8 @@ function viewProfile(){
   <div class="card"><h3>Ultimi 7 giorni</h3><div class="bars">${vals.map((v,i)=>`<div class="bar ${v>=S.goal?"goal":""}"><span>${v||""}</span><i style="height:${Math.round(v/mx*80)}%"></i><span>${wd[days[i].getDay()]}</span></div>`).join("")}</div></div>
   <h2>Impostazioni</h2>
   <div class="card">
-    <div class="toggle"><div><b>Obiettivo giornaliero</b><div class="mute small">10 XP = un esercizio giusto</div></div>
-      <select id="goal" style="width:auto">${[10,20,30,50,80].map(g=>`<option value="${g}" ${S.goal===g?"selected":""}>${g} XP</option>`).join("")}</select></div>
+    <div class="toggle"><div><b>Obiettivo giornaliero</b><div class="mute small">${S.goalAuto!==false?"Oggi "+ogGoal(new Date())+" XP: tutto il lavoro previsto dal piano ("+ogPlan(new Date()).min+" min). 10 XP = un esercizio giusto; le attività fuori dall'app valgono "+OG_XPM+" XP al minuto quando le spunti.":"10 XP = un esercizio giusto"}</div></div>
+      <select id="goal" style="width:auto"><option value="auto" ${S.goalAuto!==false?"selected":""}>Dal piano</option>${[30,50,80,150,300,600,1000].map(g=>`<option value="${g}" ${S.goalAuto===false&&S.goal===g?"selected":""}>${g} XP</option>`).join("")}</select></div>
     <div class="toggle"><div><b>Modalità silenziosa</b><div class="mute small">Niente esercizi di ascolto: per l'ospedale o i mezzi</div></div>
       <label class="switch"><input type="checkbox" id="silent" ${S.set.silent?"checked":""}><span></span></label></div>
     <div class="toggle"><div><b>Pronuncia automatica</b><div class="mute small">Legge ad alta voce le parole nuove</div></div>
@@ -13619,7 +13643,7 @@ function viewProfile(){
     <button class="btn ghost" id="rst" style="margin-top:10px;color:var(--bad)">Azzera tutto</button>
   </div>`;
   $("#view").innerHTML=h; try{syncCardFill();}catch(e){}
-  $("#goal").onchange=e=>{S.goal=+e.target.value;save();};
+  $("#goal").onchange=e=>{ if(e.target.value==="auto"){ S.goalAuto=true; S.goal=ogGoal(new Date()); } else { S.goalAuto=false; S.goal=+e.target.value; } save(); render(); };
   $("#silent").onchange=e=>{S.set.silent=e.target.checked;save();};
   $("#auto").onchange=e=>{S.set.auto=e.target.checked;save();};
   $("#voice").onchange=e=>{S.set.voice=e.target.value;save();speak("Grüß Gott! Willkommen in Wien.");};
