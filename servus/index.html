@@ -16428,6 +16428,7 @@ window.openCoach=async function(){
   $("#coX").onclick=closeModal;
   $("#coGet").onclick=async()=>{ const u="https://aistudio.google.com/apikey";
     if(!window.AndroidTTS){ window.open(u,"_blank"); return; }
+    try{ AndroidTTS.openUrl(u); }catch(e){}
     let ok=false; try{ await navigator.clipboard.writeText(u); ok=true; }catch(e){ try{ const ta=document.createElement("textarea"); ta.value=u; document.body.appendChild(ta); ta.select(); ok=document.execCommand("copy"); ta.remove(); }catch(_){} }
     const g=$("#coGet"); g.insertAdjacentHTML("afterend",`<div class="card small" style="margin:8px 0 0;grid-column:1/-1">${ok?"✅ Link copiato.":"Copia questo link:"} Apri <b>Chrome</b>, incollalo nella barra degli indirizzi e vai: <div style="user-select:all;-webkit-user-select:all;font-weight:700;margin-top:6px;word-break:break-all">${u}</div></div>`); g.disabled=true;
   };
