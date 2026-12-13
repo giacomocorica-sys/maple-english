@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lernkontrolle</title>
+<meta name="theme-color" content="#be185d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lernkontrolle">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#fdf6f8;--card:#fff;--ink:#2a1d24;--mute:#86707c;--line:#efdde5;--pri:#be185d;--pri2:#9d174d;--soft:#fce7f0;--ok:#15803d;--okSoft:#dcfce7;--bad:#dc2626;--badSoft:#fee2e2;--warn:#b45309;--warnSoft:#fef3c7;--blue:#1d4ed8;--blueSoft:#dbeafe}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1216;--card:#261b21;--ink:#f6e9ef;--mute:#b29aa6;--line:#3a2a32;--pri:#f472b6;--pri2:#f9a8d4;--soft:#3b1d2c;--ok:#4ade80;--okSoft:#14301f;--bad:#f87171;--badSoft:#3a1919;--warn:#fbbf24;--warnSoft:#3a2d12;--blue:#93c5fd;--blueSoft:#172a4a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;flex:1}
+header .dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+header .dot.on{background:var(--ok)}
+main{padding:14px 16px calc(env(safe-area-inset-bottom) + 90px);max-width:640px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:600 12px system-ui;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px}
+nav button.on{color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.mute{color:var(--mute)}.small{font-size:13px}
+h2{font-size:17px;margin:4px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;background:var(--pri);color:#fff;font:600 15px system-ui;padding:11px 14px;cursor:pointer}
+.btn.sec{background:var(--soft);color:var(--pri2)}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,textarea{width:100%;font:16px system-ui;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--pri2)}
+.chip.ok{background:var(--okSoft);color:var(--ok)}.chip.bad{background:var(--badSoft);color:var(--bad)}.chip.warn{background:var(--warnSoft);color:var(--warn)}.chip.blue{background:var(--blueSoft);color:var(--blue)}
+.stat{font-size:28px;font-weight:800}
+.bars{display:flex;align-items:flex-end;gap:6px;height:110px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mute)}
+.bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--pri);min-height:2px}
+.bars b{font-size:10px;color:var(--ink);font-weight:600}
+.pk{display:flex;gap:10px;align-items:center;cursor:pointer}
+.pk .t{flex:1;min-width:0}.pk .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.it .ty{font-size:12px;font-weight:700;color:var(--pri2)}
+.ans{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.ans:first-child{border-top:0}
+.ans .m{font-size:18px;width:22px;text-align:center}
+.ans .x{flex:1}
+.x .y{font-weight:600}.x .exp{color:var(--mute);font-size:13px}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.code{font:600 13px ui-monospace,Menlo,monospace;word-break:break-all;background:var(--soft);padding:10px;border-radius:10px;user-select:all;-webkit-user-select:all}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font:600 13px system-ui;color:var(--pri2)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.del{border:0;background:none;color:var(--bad);font-size:20px;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;transition:.25s;z-index:20;pointer-events:none;max-width:90%}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.back{border:0;background:none;color:var(--pri);font:600 16px system-ui;padding:0;margin-bottom:10px}
+.days{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.days span{font-size:11px;padding:3px 6px;border-radius:6px;background:var(--line);color:var(--mute)}
+.days span.ok{background:var(--okSoft);color:var(--ok)}.days span.miss{background:var(--badSoft);color:var(--bad)}.days span.today{outline:2px solid var(--pri)}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Lernkontrolle</h1><span class="dot" id="dot" title="Verbindung"></span></header>
+<main id="view"></main>
+<nav id="nav">
+  <button data-t="home"><span>🏠</span>Übersicht</button>
+  <button data-t="list"><span>📚</span>Aufgaben</button>
+  <button data-t="new"><span>➕</span>Neu</button>
+  <button data-t="set"><span>⚙️</span>Kopplung</button>
+</nav>
+<div id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let toastT; function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2300);}
+const dk=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");};
+const today=()=>dk(Date.now());
+const addDays=(s,n)=>{const d=new Date(s+"T12:00:00");d.setDate(d.getDate()+n);return dk(d);};
+const fmtD=s=>{if(!s)return"";const d=new Date(s+"T12:00:00");return d.toLocaleDateString("de-AT",{weekday:"short",day:"numeric",month:"short"});};
+const fmtT=sec=>{sec=Math.round(sec||0);const h=Math.floor(sec/3600),m=Math.round((sec%3600)/60);return h?`${h} h ${m} min`:`${m} min`;};
+const TY={w:"Wort",v:"Verb",s:"Satz",q:"Thema / freie Aufgabe"};
+const EVERY={1:"jeden Tag",2:"jeden 2. Tag",3:"jeden 3. Tag",7:"einmal pro Woche"};
+
+/* ---------- Kopplung ---------- */
+const CFG="nk-coach-cfg";
+let C=null; try{C=JSON.parse(localStorage.getItem(CFG)||"null");}catch(e){}
+function rnd(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join("");}
+function mkCode(c){return "NK1."+btoa(JSON.stringify({u:c.u,k:c.k})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function readCode(s){s=String(s||"").trim();const m=s.match(/NK1\.([A-Za-z0-9_\-]+)/);if(!m)return null;try{let b=m[1].replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const o=JSON.parse(atob(b));if(o.u&&o.k&&o.k.length>=24)return{u:o.u,k:o.k};}catch(e){}return null;}
+function normUrl(u){u=String(u||"").trim().replace(/\/+$/,"");if(!/^https:\/\/[a-z0-9\-]+(\.[a-z0-9\-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(u))return null;return u;}
+
+/* ---------- Firebase Realtime Database (REST) ---------- */
+async function fb(path,method,body){
+  const r=await fetch(`${C.u}/c/${C.k}/${path}.json`,{method:method||"GET",headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  if(!r.ok){let t="";try{t=(await r.json()).error||"";}catch(e){}throw new Error(r.status+" "+t);}
+  return r.json();
+}
+let D={pk:{},usage:{},meta:{}}, online=false, lastLoad=0;
+async function load(){
+  if(!C)return;
+  try{const d=await fb("");D=Object.assign({pk:{},usage:{},meta:{}},d||{});online=true;lastLoad=Date.now();}
+  catch(e){online=false;}
+  $("#dot").classList.toggle("on",online);
+}
+
+/* ---------- logica pacchetti ---------- */
+function items(p){return (Array.isArray(p.items)?p.items:Object.values(p.items||{})).filter(Boolean);}
+function tests(p){return Object.entries(p.tests||{}).map(([id,t])=>Object.assign({id},t)).sort((a,b)=>a.ts-b.ts);}
+function planDays(p){const out=[];if(!p.start||!p.due)return out;let d=p.start;const ev=+p.every||1;let g=0;while(d<=p.due&&g++<400){out.push(d);d=addDays(d,ev);}return out;}
+function state(p){
+  const T=today(), ts=tests(p), last=ts[ts.length-1];
+  if(p.verdict&&p.verdict.ok)return{k:"ok",l:"✅ Bestanden"};
+  if(p.status==="submitted"&&last&&!(p.verdict&&p.verdict.ts>last.ts))return{k:"blue",l:"📝 Test abgegeben – prüfen!"};
+  if(p.due<T)return{k:"bad",l:"⏰ Überfällig"};
+  if(p.status==="retry")return{k:"warn",l:"🔁 Wiederholung"};
+  return{k:"",l:"📖 Lernt gerade"};
+}
+function reviewStats(p){const pd=planDays(p),T=today(),rv=p.reviews||{};const past=pd.filter(d=>d<=T);const done=past.filter(d=>rv[d]).length;return{pd,past,done,total:pd.length};}
+
+/* ---------- UI ---------- */
+let TAB="home", OPEN=null;
+function nav(t){TAB=t;OPEN=null;render();window.scrollTo(0,0);}
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>nav(b.dataset.t));
+
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===TAB));
+  const V=$("#view");
+  if(!C){$("#nav").style.display="none";V.innerHTML=setupHTML();bindSetup();return;}
+  $("#nav").style.display="";
+  if(OPEN&&D.pk[OPEN]){V.innerHTML=detailHTML(OPEN);bindDetail(OPEN);return;}
+  if(TAB==="home"){V.innerHTML=homeHTML();bindList();}
+  else if(TAB==="list"){V.innerHTML=listHTML();bindList();}
+  else if(TAB==="new"){V.innerHTML=formHTML(EDIT?D.pk[EDIT]:null);bindForm();}
+  else if(TAB==="set"){V.innerHTML=setHTML();bindSet();}
+}
+
+function setupHTML(){return `
+<div class="card"><h2>Willkommen 💗</h2><p class="mute">Mit dieser App gibst du Giacomo Lernaufgaben auf Deutsch: Wörter, Verben, Sätze und Themen, mit Wiederholungstagen und einem Prüfungstermin. Du siehst seine Testergebnisse und wie viel Zeit er in ServusDeutsch verbringt.</p></div>
+<div class="card"><h2>Ich habe einen Kopplungscode</h2><p class="mute small">Giacomo hat ihn dir geschickt (beginnt mit <b>NK1.</b>).</p>
+<input id="cIn" placeholder="NK1.…" autocapitalize="off" autocorrect="off"><div style="height:10px"></div><button class="btn full" id="cGo">Verbinden</button></div>
+<div class="card"><h2>Neu einrichten</h2><p class="mute small">Adresse der Firebase-Datenbank (endet auf <b>firebasedatabase.app</b> oder <b>firebaseio.com</b>).</p>
+<input id="uIn" placeholder="https://…firebasedatabase.app" autocapitalize="off" autocorrect="off" inputmode="url"><div style="height:10px"></div><button class="btn sec full" id="uGo">Einrichten</button></div>`;}
+function bindSetup(){
+  $("#cGo").onclick=async()=>{const c=readCode($("#cIn").value);if(!c){toast("Code ungültig");return;}await connect(c);};
+  $("#uGo").onclick=async()=>{const u=normUrl($("#uIn").value);if(!u){toast("Adresse ungültig");return;}await connect({u,k:rnd(32)},true);};
+}
+async function connect(c,fresh){
+  const old=C;C=c;
+  try{ if(fresh) await fb("meta","PATCH",{created:Date.now()}); else await fb("meta"); }
+  catch(e){C=old;toast(/401|403|Permission/i.test(e.message)?"Kein Zugriff: Regeln der Datenbank prüfen":"Keine Verbindung: "+e.message);return;}
+  localStorage.setItem(CFG,JSON.stringify(C));await load();TAB=fresh?"set":"home";render();toast("Verbunden ✓");
+}
+
+function usageDays(n){const out=[];for(let i=n-1;i>=0;i--){const d=addDays(today(),-i);out.push({d,s:((D.usage||{})[d]||{}).s||0});}return out;}
+function homeHTML(){
+  const u7=usageDays(7), tot=u7.reduce((a,b)=>a+b.s,0), td=u7[6].s, mx=Math.max(600,...u7.map(x=>x.s));
+  const pks=Object.entries(D.pk||{}).map(([id,p])=>({id,p,st:state(p)}));
+  const toCheck=pks.filter(x=>x.st.k==="blue"), over=pks.filter(x=>x.st.k==="bad"), act=pks.filter(x=>!x.st.k||x.st.k==="warn");
+  const last=(D.meta||{}).seen;
+  const todayRv=pks.filter(x=>x.st.k!=="ok"&&planDays(x.p).includes(today()));
+  const rvDone=todayRv.filter(x=>(x.p.reviews||{})[today()]).length;
+  return `
+${toCheck.length?`<div class="card" style="border-color:var(--blue)"><h2>📝 ${toCheck.length} Test${toCheck.length>1?"s":""} zum Prüfen</h2>${toCheck.map(pkRow).join("")}</div>`:""}
+<div class="card"><div class="row"><div style="flex:1"><div class="mute small">Heute in ServusDeutsch</div><div class="stat">${fmtT(td)}</div></div><div style="text-align:right"><div class="mute small">Letzte 7 Tage</div><div class="stat" style="font-size:20px">${fmtT(tot)}</div></div></div>
+<div class="bars">${u7.map(x=>`<div><b>${x.s>=60?Math.round(x.s/60):""}</b><i style="height:${Math.max(2,x.s/mx*90)}%"></i>${new Date(x.d+"T12:00").toLocaleDateString("de-AT",{weekday:"short"}).slice(0,2)}</div>`).join("")}</div>
+<div class="mute small" style="margin-top:8px">${last?"Zuletzt aktiv: "+new Date(last).toLocaleString("de-AT",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"Noch keine Aktivität empfangen"}</div></div>
+<div class="card"><h2>Heute</h2>${todayRv.length?`<p style="margin:0">Wiederholung heute: <b>${rvDone} von ${todayRv.length}</b> Aufgaben erledigt</p>`:`<p class="mute" style="margin:0">Heute ist keine Wiederholung geplant.</p>`}
+${over.length?`<p style="margin:8px 0 0;color:var(--bad);font-weight:600">${over.length} Aufgabe${over.length>1?"n":""} überfällig</p>`:""}</div>
+<div class="card"><h2>Laufende Aufgaben</h2>${act.length||over.length?[...over,...act].map(pkRow).join(""):pks.length?`<p class="mute" style="margin:0">Keine weiteren offenen Aufgaben.</p>`:`<div class="empty">Noch keine Aufgaben.<br><br><button class="btn" onclick="nav('new')">➕ Erste Aufgabe erstellen</button></div>`}</div>`;
+}
+function pkRow(x){const p=x.p,n=items(p).length,rs=reviewStats(p);return `<div class="it pk" data-open="${x.id}"><div class="t"><b>${esc(p.title||"Ohne Titel")}</b><span class="mute small">${n} Element${n!==1?"e":""} · Prüfung ${fmtD(p.due)} · Wiederholt ${rs.done}/${rs.past.length}</span></div><span class="chip ${x.st.k}">${x.st.l}</span></div>`;}
+function listHTML(){
+  const pks=Object.entries(D.pk||{}).map(([id,p])=>({id,p,st:state(p)})).sort((a,b)=>(a.st.k==="ok")-(b.st.k==="ok")||String(a.p.due).localeCompare(String(b.p.due)));
+  return `<div class="row" style="margin-bottom:12px"><h2 style="flex:1;margin:0">Alle Aufgaben</h2><button class="btn" onclick="nav('new')">➕ Neu</button></div>${pks.length?pks.map(pkRow).join(""):`<div class="empty">Noch keine Aufgaben.</div>`}`;
+}
+function bindList(){document.querySelectorAll("[data-open]").forEach(e=>e.onclick=()=>{OPEN=e.dataset.open;render();window.scrollTo(0,0);});}
+
+/* ---------- dettaglio ---------- */
+function itemLine(it){
+  if(it.t==="w")return `<b>${esc(it.de)}</b> <span class="mute">= ${esc(it.it)}</span>`;
+  if(it.t==="v")return `<b>${esc(it.de)}</b>${it.praes?` · ${esc(it.praes)}`:""}${it.praet?` · ${esc(it.praet)}`:""}${it.perf?` · ${esc(it.perf)}`:""} <span class="mute">= ${esc(it.it)}</span>`;
+  if(it.t==="s")return `<b>${esc(it.de)}</b><div class="mute small">${esc(it.it)}</div>`;
+  return `<b>${esc(it.de)}</b>${it.it?`<div class="mute small">${esc(it.it)}</div>`:""}`;
+}
+function detailHTML(id){
+  const p=D.pk[id], st=state(p), rs=reviewStats(p), ts=tests(p), T=today();
+  const rv=p.reviews||{};
+  return `<button class="back" id="bk">‹ Zurück</button>
+<div class="card"><div class="row"><h2 style="flex:1;margin:0">${esc(p.title)}</h2><span class="chip ${st.k}">${st.l}</span></div>
+${p.note?`<p class="mute small">${esc(p.note)}</p>`:""}
+<p class="small" style="margin:8px 0 0">Wiederholen: <b>${EVERY[p.every]||"jeden Tag"}</b> · Prüfung bis <b>${fmtD(p.due)}</b></p>
+<div class="days">${rs.pd.map(d=>`<span class="${rv[d]?"ok":d<T?"miss":""} ${d===T?"today":""}">${new Date(d+"T12:00").toLocaleDateString("de-AT",{day:"numeric",month:"numeric"})}</span>`).join("")}</div>
+<p class="mute small" style="margin:6px 0 0">Wiederholt an ${rs.done} von ${rs.past.length} bisher geplanten Tagen${Object.keys(rv).length>rs.done?` (+${Object.keys(rv).length-rs.done} freiwillig)`:""}.</p></div>
+<div class="card"><h2>Inhalt (${items(p).length})</h2>${items(p).map(it=>`<div class="it"><div class="ty">${TY[it.t]}</div>${itemLine(it)}</div>`).join("")}</div>
+${ts.length?ts.slice().reverse().map((t,i)=>testHTML(p,t,i===0)).join(""):`<div class="card mute">Noch kein Test abgegeben. Er kann den Test machen, sobald er mindestens einmal wiederholt hat.</div>`}
+${!(p.verdict&&p.verdict.ok)&&ts.length?`<div class="card"><h2>Deine Entscheidung</h2><label>Kommentar für Giacomo (optional)</label><textarea id="vNote" placeholder="z.B. Super! Aber achte auf die Artikel."></textarea>
+<div class="grid2" style="margin-top:10px"><button class="btn ok" id="vOk">✅ Bestanden</button><button class="btn bad" id="vNo">🔁 Wiederholen</button></div>
+<label>Neuer Prüfungstermin bei Wiederholung</label><input type="date" id="vDue" value="${addDays(T,3)}"></div>`:""}
+${p.verdict&&p.verdict.ok?`<div class="card"><button class="btn sec full" id="vUndo">Doch nicht bestanden – wieder öffnen</button></div>`:""}
+<div class="grid2"><button class="btn sec" id="ed">✏️ Bearbeiten</button><button class="btn sec" id="dl" style="color:var(--bad)">🗑️ Löschen</button></div>`;
+}
+function testHTML(p,t,latest){
+  const a=t.answers||[], au=t.auto||[], its=t.items||items(p);
+  const graded=au.filter(x=>x===1||x===0).length, ok=au.filter(x=>x===1).length;
+  return `<div class="card"${latest?' style="border-color:var(--pri)"':""}><div class="row"><h2 style="flex:1;margin:0">Test vom ${new Date(t.ts).toLocaleString("de-AT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</h2>${graded?`<span class="chip ${ok/graded>=.8?"ok":ok/graded>=.5?"warn":"bad"}">${ok}/${graded} richtig</span>`:""}</div>
+<div style="margin-top:8px">${a.map((x,i)=>{const q=(t.q||[])[i]||{};const m=au[i]===1?"✅":au[i]===0?"❌":"✍️";return `<div class="ans"><span class="m">${m}</span><div class="x"><div class="mute small">${esc(q.p||"")}</div><div class="y">${esc(x)||'<span class="mute">(leer)</span>'}</div>${au[i]===0||au[i]==null&&q.e?`<div class="exp">${q.e?"Erwartet: "+esc(q.e):""}</div>`:""}${au[i]===1&&q.typo?`<div class="exp">Kleiner Tippfehler, erwartet: ${esc(q.e)}</div>`:""}</div></div>`;}).join("")}</div>
+${t.min?`<p class="mute small" style="margin:8px 0 0">Dauer: ${t.min} min</p>`:""}
+${p.verdict&&p.verdict.ts>t.ts&&p.verdict.tid===t.id?`<p class="small" style="margin:8px 0 0"><b>${p.verdict.ok?"✅ Bestanden":"🔁 Wiederholen"}</b>${p.verdict.note?" – "+esc(p.verdict.note):""}</p>`:""}</div>`;
+}
+function bindDetail(id){
+  const p=D.pk[id];
+  $("#bk").onclick=()=>{OPEN=null;render();};
+  $("#ed").onclick=()=>{EDIT=id;OPEN=null;TAB="new";render();window.scrollTo(0,0);};
+  $("#dl").onclick=async()=>{if(!confirm("Diese Aufgabe wirklich löschen?"))return;try{await fb("pk/"+id,"DELETE");delete D.pk[id];OPEN=null;render();toast("Gelöscht");}catch(e){toast("Fehler: "+e.message);}};
+  const ts=tests(p), last=ts[ts.length-1];
+  const verdict=async ok=>{const note=($("#vNote")||{}).value||"";const v={ok,note:note.trim(),ts:Date.now(),tid:last&&last.id};const patch={verdict:v,status:ok?"passed":"retry"};if(!ok){patch.due=$("#vDue").value||addDays(today(),3);patch.start=today();}
+    try{await fb("pk/"+id,"PATCH",patch);Object.assign(p,patch);render();toast(ok?"Bestanden ✓":"Wiederholung geplant");}catch(e){toast("Fehler: "+e.message);}};
+  if($("#vOk"))$("#vOk").onclick=()=>verdict(true);
+  if($("#vNo"))$("#vNo").onclick=()=>verdict(false);
+  if($("#vUndo"))$("#vUndo").onclick=async()=>{try{await fb("pk/"+id,"PATCH",{verdict:null,status:"open"});p.verdict=null;p.status="open";render();}catch(e){toast("Fehler: "+e.message);}};
+}
+
+/* ---------- form ---------- */
+let EDIT=null, FI=null;
+function blank(t){return {t:t||"w",de:"",it:"",praes:"",praet:"",perf:""};}
+function formHTML(p){
+  if(!FI){FI=p?items(p).map(x=>Object.assign(blank(),x)):[blank("w")];}
+  const T=today();
+  return `<div class="card"><h2>${p?"Aufgabe bearbeiten":"Neue Aufgabe für Giacomo"}</h2>
+<label>Titel / Thema</label><input id="fT" placeholder="z.B. Im Supermarkt" value="${esc(p?p.title:"")}">
+<label>Hinweis für ihn (optional)</label><input id="fN" placeholder="z.B. Lern auch die Artikel!" value="${esc(p?p.note||"":"")}">
+<div class="grid2"><div><label>Wiederholen</label><select id="fE">${[1,2,3,7].map(n=>`<option value="${n}" ${(p?+p.every:1)===n?"selected":""}>${EVERY[n]}</option>`).join("")}</select></div>
+<div><label>Prüfung bis</label><input type="date" id="fD" min="${T}" value="${p?p.due:addDays(T,7)}"></div></div></div>
+<div class="card"><h2>Inhalt</h2><div id="fI">${FI.map(itemForm).join("")}</div>
+<div class="seg" style="margin-top:6px"><button data-add="w">+ Wort</button><button data-add="v">+ Verb</button><button data-add="s">+ Satz</button><button data-add="q">+ Thema</button></div>
+<details style="margin-top:12px"><summary class="small" style="font-weight:600;color:var(--pri2)">Viele Wörter auf einmal einfügen</summary>
+<p class="mute small">Eine Zeile pro Wort: <b>Deutsch = Italienisch</b>, z.B. <i>der Apfel = la mela</i>. Sätze funktionieren genauso.</p><textarea id="fB" placeholder="der Apfel = la mela&#10;die Kassa = la cassa"></textarea><button class="btn sec" id="fBg" style="margin-top:8px">Übernehmen</button></details></div>
+<button class="btn full" id="fS">${p?"Speichern":"An Giacomo schicken 💌"}</button>
+${p?`<div style="height:8px"></div><button class="btn sec full" id="fC">Abbrechen</button>`:""}`;
+}
+function itemForm(it,i){
+  const h=`<div class="it" data-i="${i}"><div class="row"><div class="ty" style="flex:1">${TY[it.t]}</div><button class="del" data-del="${i}" aria-label="Entfernen">×</button></div>`;
+  const f=(k,ph,v)=>`<input data-k="${k}" placeholder="${ph}" value="${esc(v)}" style="margin-top:6px" autocapitalize="off">`;
+  if(it.t==="w")return h+f("de","Deutsch mit Artikel, z.B. der Apfel",it.de)+f("it","Italienisch, z.B. la mela",it.it)+"</div>";
+  if(it.t==="v")return h+f("de","Infinitiv, z.B. gehen",it.de)+f("it","Italienisch, z.B. andare",it.it)+`<div class="grid2">${f("praes","er/sie … (optional): geht",it.praes)}${f("praet","Präteritum (optional): ging",it.praet)}</div>`+f("perf","Perfekt (optional): ist gegangen",it.perf)+"</div>";
+  if(it.t==="s")return h+f("de","Deutscher Satz",it.de)+f("it","Bedeutung auf Italienisch",it.it)+"</div>";
+  return h+f("de","Thema, z.B. Der Dativ",it.de)+`<textarea data-k="it" placeholder="Aufgabe: z.B. Erkläre, wann man den Dativ benutzt, und schreibe 3 Beispielsätze." style="margin-top:6px;min-height:70px">${esc(it.it)}</textarea></div>`;
+}
+function syncForm(){document.querySelectorAll("#fI [data-i]").forEach(el=>{const it=FI[+el.dataset.i];el.querySelectorAll("[data-k]").forEach(inp=>it[inp.dataset.k]=inp.value);});}
+function bindForm(){
+  const rer=()=>{syncForm();const keep={t:$("#fT").value,n:$("#fN").value,e:$("#fE").value,d:$("#fD").value};render();$("#fT").value=keep.t;$("#fN").value=keep.n;$("#fE").value=keep.e;$("#fD").value=keep.d;};
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{syncForm();FI.push(blank(b.dataset.add));rer();const all=document.querySelectorAll("#fI [data-i]");const l=all[all.length-1];if(l){l.scrollIntoView({block:"center"});l.querySelector("input").focus();}});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{syncForm();FI.splice(+b.dataset.del,1);rer();});
+  $("#fBg").onclick=()=>{syncForm();const lines=$("#fB").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);let n=0;
+    lines.forEach(l=>{const m=l.split(/\s*(?:=|–|—| - |\t)\s*/);if(m.length>=2&&m[0]&&m[1]){const de=m[0],itv=m.slice(1).join(" ");FI.push(Object.assign(blank(de.split(/\s+/).length>3?"s":"w"),{de,it:itv}));n++;}});
+    FI=FI.filter(x=>x.de.trim()||x.it.trim()||FI.length===1);rer();toast(n+" übernommen");};
+  if($("#fC"))$("#fC").onclick=()=>{const id=EDIT;EDIT=null;FI=null;OPEN=id;TAB="list";render();};
+  $("#fS").onclick=async()=>{
+    syncForm();
+    const its=FI.map(x=>{const o={t:x.t,de:x.de.trim(),it:x.it.trim()};if(x.t==="v"){["praes","praet","perf"].forEach(k=>{if(x[k]&&x[k].trim())o[k]=x[k].trim();});}return o;}).filter(x=>x.de&&(x.it||x.t==="q"));
+    const title=$("#fT").value.trim();
+    if(!title){toast("Bitte einen Titel eingeben");return;}
+    if(!its.length){toast("Mindestens ein vollständiges Element");return;}
+    const due=$("#fD").value||addDays(today(),7);
+    const btn=$("#fS");btn.disabled=true;
+    try{
+      if(EDIT){const p=D.pk[EDIT];const patch={title,note:$("#fN").value.trim(),every:+$("#fE").value,due,items:its,start:p.start&&p.start<=due?p.start:today()};await fb("pk/"+EDIT,"PATCH",patch);Object.assign(p,patch);const id=EDIT;EDIT=null;FI=null;OPEN=id;TAB="list";toast("Gespeichert ✓");}
+      else{const p={title,note:$("#fN").value.trim(),every:+$("#fE").value,due,start:today(),created:Date.now(),status:"open",items:its};const r=await fb("pk","POST",p);D.pk[r.name]=p;FI=null;OPEN=r.name;TAB="list";toast("An Giacomo geschickt 💌");}
+      render();window.scrollTo(0,0);
+    }catch(e){btn.disabled=false;toast("Fehler: "+e.message);}
+  };
+}
+
+/* ---------- impostazioni ---------- */
+function setHTML(){const code=mkCode(C);return `<div class="card"><h2>Kopplungscode</h2><p class="mute small">Giacomo fügt diesen Code in ServusDeutsch ein (Lernen › «Compiti di Nikolina»). Wer den Code hat, kann die Aufgaben sehen – nur mit ihm teilen.</p><div class="code" id="code">${code}</div><div class="grid2" style="margin-top:10px"><button class="btn" id="cp">Kopieren</button><button class="btn sec" id="sh">Teilen</button></div></div>
+<div class="card"><h2>App auf dem iPhone installieren</h2><p class="mute small" style="margin:0">In Safari: Teilen-Symbol ⬆︎ › «Zum Home-Bildschirm». Dann öffnet sie sich wie eine normale App.</p></div>
+<div class="card"><h2>Verbindung</h2><p class="small mute" style="word-break:break-all;margin:0 0 10px">${esc(C.u)}</p><button class="btn sec full" id="rl">Neu laden</button><div style="height:8px"></div><button class="btn sec full" id="lo" style="color:var(--bad)">Trennen (Daten bleiben online)</button></div>`;}
+function bindSet(){
+  const code=mkCode(C);
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(code);toast("Kopiert ✓");}catch(e){toast("Bitte den Code markieren und kopieren");}};
+  $("#sh").onclick=async()=>{if(navigator.share){try{await navigator.share({text:"Code für die Lernkontrolle in ServusDeutsch:\n"+code});}catch(e){}}else $("#cp").onclick();};
+  $("#rl").onclick=async()=>{await load();render();toast(online?"Aktualisiert ✓":"Keine Verbindung");};
+  $("#lo").onclick=()=>{if(!confirm("Verbindung auf diesem Gerät trennen?"))return;localStorage.removeItem(CFG);C=null;render();};
+}
+
+/* ---------- avvio ---------- */
+(async()=>{render();if(C){await load();render();}})();
+setInterval(async()=>{if(C&&document.visibilityState==="visible"&&TAB!=="new"){await load();if(TAB!=="new"&&!document.activeElement.matches("textarea,input"))render();}},30000);
+document.addEventListener("visibilitychange",async()=>{if(C&&document.visibilityState==="visible"&&Date.now()-lastLoad>5000&&TAB!=="new"){await load();render();}});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
