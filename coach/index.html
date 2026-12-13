@@ -60,6 +60,8 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px 4px;font:600 13px system-ui;color:var(--pri2)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tch{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 10px;font:600 13px system-ui;margin:6px 6px 0 0}.tch.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.vr{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.vr .t{flex:1;min-width:0}.vr .t b{display:block}.vr button{border:0;background:var(--pri);color:#fff;border-radius:10px;width:38px;height:38px;font-size:22px;flex:none}
 .del{border:0;background:none;color:var(--bad);font-size:20px;padding:0 4px}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;transition:.25s;z-index:20;pointer-events:none;max-width:90%}
 #toast.on{opacity:1;transform:translateX(-50%)}
@@ -79,6 +81,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:10px
   <button data-t="set"><span>⚙️</span>Kopplung</button>
 </nav>
 <div id="toast"></div>
+<script src="vocab.js" defer></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -188,9 +191,10 @@ function bindList(){document.querySelectorAll("[data-open]").forEach(e=>e.onclic
 
 /* ---------- dettaglio ---------- */
 function itemLine(it){
-  if(it.t==="w")return `<b>${esc(it.de)}</b> <span class="mute">= ${esc(it.it)}</span>`;
-  if(it.t==="v")return `<b>${esc(it.de)}</b>${it.praes?` · ${esc(it.praes)}`:""}${it.praet?` · ${esc(it.praet)}`:""}${it.perf?` · ${esc(it.perf)}`:""} <span class="mute">= ${esc(it.it)}</span>`;
-  if(it.t==="s")return `<b>${esc(it.de)}</b><div class="mute small">${esc(it.it)}</div>`;
+  const au=it.auto?' <span class="mute small" title="automatisch übersetzt">🤖</span>':"";
+  if(it.t==="w")return `<b>${esc(it.de)}</b> <span class="mute">= ${esc(it.it)}</span>${au}`;
+  if(it.t==="v")return `<b>${esc(it.de)}</b>${it.praes?` · ${esc(it.praes)}`:""}${it.praet?` · ${esc(it.praet)}`:""}${it.perf?` · ${esc(it.perf)}`:""} <span class="mute">= ${esc(it.it)}</span>${au}${it.tenses?`<div class="mute small">Zeiten: ${it.tenses.map(esc).join(", ")}</div>`:""}`;
+  if(it.t==="s")return `<b>${esc(it.de)}</b><div class="mute small">${esc(it.it)}${au}</div>`;
   return `<b>${esc(it.de)}</b>${it.it?`<div class="mute small">${esc(it.it)}</div>`:""}`;
 }
 function detailHTML(id){
@@ -231,6 +235,32 @@ function bindDetail(id){
   if($("#vUndo"))$("#vUndo").onclick=async()=>{try{await fb("pk/"+id,"PATCH",{verdict:null,status:"open"});p.verdict=null;p.status="open";render();}catch(e){toast("Fehler: "+e.message);}};
 }
 
+/* ---------- Wortschatz von ServusDeutsch + automatische Übersetzung ---------- */
+const ART={m:"der",f:"die",n:"das",p:"die"};
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/\s+/g," ").trim();
+const stripArt=s=>String(s||"").trim().replace(/^(der|die|das)\s+/i,"");
+const TOPT=["Präsens","Präteritum","Perfekt","Plusquamperfekt","Futur I","Konjunktiv II","Imperativ"];
+let VW=null,VBY=null;
+function voc(){ if(VW)return true; if(!window.VOC_W)return false; VBY={}; (window.VOC_V||[]).forEach(v=>VBY[v.inf]=v);
+  VW=window.VOC_W.map(r=>{const [de,it,g,pl,k,fr]=r.split("|");return {de,it,g,pl,k,fr:+fr,n:fold(de),ni:fold(it)};}); return true; }
+const vocDe=e=>e.g&&ART[e.g]?ART[e.g]+" "+e.de:e.de;
+const verbOf=de=>(voc()&&VBY[String(de||"").trim()])||null;
+function vocSearch(q){ if(!voc())return null; q=fold(stripArt(q)); if(q.length<2)return [];
+  const a=[],b=[],c=[];
+  for(const e of VW){ if(e.n===q||e.ni===q)a.push(e); else if(e.n.startsWith(q))b.push(e); else if(e.k!=="s"&&(e.ni.split(/[ ,;\/()]+/).includes(q)||e.ni.startsWith(q)))c.push(e); else if(q.length>=4&&e.n.includes(q))c.push(e); }
+  const so=x=>x.sort((p,r)=>(p.k==="s")-(r.k==="s")||p.fr-r.fr||p.n.length-r.n.length);
+  return [...so(a),...so(b),...so(c)].slice(0,25);}
+function vocFind(de,t){ if(!voc())return null; const n=fold(t==="s"?de:stripArt(de)); return VW.find(e=>e.n===n&&(t==="s"?e.k==="s":t==="v"?/[vV]/.test(e.k):e.k!=="s"))||null; }
+async function autoIt(de,t){
+  const f=vocFind(de,t); if(f&&f.it) return f.it;
+  try{ const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=it&dt=t&q="+encodeURIComponent(de)); if(r.ok){ const j=await r.json(); const x=((j&&j[0])||[]).map(y=>y&&y[0]||"").join("").trim(); if(x) return x; } }catch(e){}
+  try{ const r=await fetch("https://api.mymemory.translated.net/get?langpair=de|it&q="+encodeURIComponent(de)); if(r.ok){ const j=await r.json(); const x=j&&j.responseData&&j.responseData.translatedText; if(x&&!/MYMEMORY|QUERY LENGTH/i.test(x)) return String(x).trim(); } }catch(e){}
+  return "";
+}
+let VQ="";
+function vrHTML(){ const r=vocSearch(VQ); if(r===null)return `<p class="mute small">Wortschatz wird geladen…</p>`; if(!VQ||fold(VQ).length<2)return ""; if(!r.length)return `<p class="mute small">Nichts gefunden. Du kannst das Wort unten frei hinzufügen.</p>`;
+  return r.map((e,i)=>`<div class="vr"><div class="t"><b>${esc(e.k==="s"?e.de:vocDe(e))}</b><span class="mute small">${esc(e.it)} · ${e.k==="V"?"Verb mit Konjugation":e.k==="v"?"Verb":e.k==="s"?"Satz":"Wort"}${e.pl&&e.pl!=="="&&e.pl[0]!==">"?" · Pl. "+esc(e.pl):""}</span></div><button data-vadd="${i}" aria-label="Hinzufügen">+</button></div>`).join(""); }
+
 /* ---------- form ---------- */
 let EDIT=null, FI=null;
 function blank(t){return {t:t||"w",de:"",it:"",praes:"",praet:"",perf:""};}
@@ -242,41 +272,63 @@ function formHTML(p){
 <label>Hinweis für ihn (optional)</label><input id="fN" placeholder="z.B. Lern auch die Artikel!" value="${esc(p?p.note||"":"")}">
 <div class="grid2"><div><label>Wiederholen</label><select id="fE">${[1,2,3,7].map(n=>`<option value="${n}" ${(p?+p.every:1)===n?"selected":""}>${EVERY[n]}</option>`).join("")}</select></div>
 <div><label>Prüfung bis</label><input type="date" id="fD" min="${T}" value="${p?p.due:addDays(T,7)}"></div></div></div>
-<div class="card"><h2>Inhalt</h2><div id="fI">${FI.map(itemForm).join("")}</div>
+<div class="card"><h2>Inhalt</h2>
+<label style="margin-top:0">📖 Im Wortschatz von ServusDeutsch suchen</label><input id="vq" placeholder="z.B. Apfel, gehen, Bahnhof … (auch auf Italienisch)" autocapitalize="off" autocorrect="off" value="${esc(VQ)}"><div id="vres">${vrHTML()}</div>
+<p class="mute small" style="margin:10px 0 0">Oder frei hinzufügen – fehlt die italienische Übersetzung, wird sie automatisch ergänzt.</p><div id="fI">${FI.map(itemForm).join("")}</div>
 <div class="seg" style="margin-top:6px"><button data-add="w">+ Wort</button><button data-add="v">+ Verb</button><button data-add="s">+ Satz</button><button data-add="q">+ Thema</button></div>
 <details style="margin-top:12px"><summary class="small" style="font-weight:600;color:var(--pri2)">Viele Wörter auf einmal einfügen</summary>
-<p class="mute small">Eine Zeile pro Wort: <b>Deutsch = Italienisch</b>, z.B. <i>der Apfel = la mela</i>. Sätze funktionieren genauso.</p><textarea id="fB" placeholder="der Apfel = la mela&#10;die Kassa = la cassa"></textarea><button class="btn sec" id="fBg" style="margin-top:8px">Übernehmen</button></details></div>
+<p class="mute small">Eine Zeile pro Wort: <b>Deutsch = Italienisch</b>, z.B. <i>der Apfel = la mela</i>. Die Übersetzung kannst du auch weglassen, dann wird sie automatisch ergänzt.</p><textarea id="fB" placeholder="der Apfel = la mela&#10;die Kassa = la cassa"></textarea><button class="btn sec" id="fBg" style="margin-top:8px">Übernehmen</button></details></div>
 <button class="btn full" id="fS">${p?"Speichern":"An Giacomo schicken 💌"}</button>
 ${p?`<div style="height:8px"></div><button class="btn sec full" id="fC">Abbrechen</button>`:""}`;
 }
 function itemForm(it,i){
   const h=`<div class="it" data-i="${i}"><div class="row"><div class="ty" style="flex:1">${TY[it.t]}</div><button class="del" data-del="${i}" aria-label="Entfernen">×</button></div>`;
   const f=(k,ph,v)=>`<input data-k="${k}" placeholder="${ph}" value="${esc(v)}" style="margin-top:6px" autocapitalize="off">`;
-  if(it.t==="w")return h+f("de","Deutsch mit Artikel, z.B. der Apfel",it.de)+f("it","Italienisch, z.B. la mela",it.it)+"</div>";
-  if(it.t==="v")return h+f("de","Infinitiv, z.B. gehen",it.de)+f("it","Italienisch, z.B. andare",it.it)+`<div class="grid2">${f("praes","er/sie … (optional): geht",it.praes)}${f("praet","Präteritum (optional): ging",it.praet)}</div>`+f("perf","Perfekt (optional): ist gegangen",it.perf)+"</div>";
-  if(it.t==="s")return h+f("de","Deutscher Satz",it.de)+f("it","Bedeutung auf Italienisch",it.it)+"</div>";
+  const fi=(ph)=>`<input data-k="it" placeholder="${ph}" value="${esc(it.it)}" style="margin-top:6px" autocapitalize="off">`;
+  if(it.t==="w")return h+f("de","Deutsch mit Artikel, z.B. der Apfel",it.de)+fi("Italienisch (leer lassen = automatisch)")+"</div>";
+  if(it.t==="v"){ const v=verbOf(it.de); if(v){ if(!Array.isArray(it.tenses))it.tenses=["Präsens","Perfekt"];
+      return h+f("de","Infinitiv, z.B. gehen",it.de)+fi("Italienisch (leer lassen = automatisch)")+`<div class="mute small" style="margin-top:8px">Welche Zeiten soll er lernen?</div><div>${TOPT.map(t=>`<button type="button" class="tch ${it.tenses.includes(t)?"on":""}" data-tn="${i}|${t}">${t}</button>`).join("")}</div></div>`; }
+    return h+f("de","Infinitiv, z.B. gehen",it.de)+fi("Italienisch (leer lassen = automatisch)")+`<div class="mute small" style="margin-top:6px">Verben aus dem Wortschatz bekommen automatisch die Zeiten zur Auswahl.</div><div class="grid2">${f("praes","er/sie … (optional): geht",it.praes)}${f("praet","Präteritum (optional): ging",it.praet)}</div>`+f("perf","Perfekt (optional): ist gegangen",it.perf)+"</div>"; }
+  if(it.t==="s")return h+f("de","Deutscher Satz",it.de)+fi("Bedeutung auf Italienisch (leer = automatisch)")+"</div>";
   return h+f("de","Thema, z.B. Der Dativ",it.de)+`<textarea data-k="it" placeholder="Aufgabe: z.B. Erkläre, wann man den Dativ benutzt, und schreibe 3 Beispielsätze." style="margin-top:6px;min-height:70px">${esc(it.it)}</textarea></div>`;
 }
 function syncForm(){document.querySelectorAll("#fI [data-i]").forEach(el=>{const it=FI[+el.dataset.i];el.querySelectorAll("[data-k]").forEach(inp=>it[inp.dataset.k]=inp.value);});}
 function bindForm(){
-  const rer=()=>{syncForm();const keep={t:$("#fT").value,n:$("#fN").value,e:$("#fE").value,d:$("#fD").value};render();$("#fT").value=keep.t;$("#fN").value=keep.n;$("#fE").value=keep.e;$("#fD").value=keep.d;};
-  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{syncForm();FI.push(blank(b.dataset.add));rer();const all=document.querySelectorAll("#fI [data-i]");const l=all[all.length-1];if(l){l.scrollIntoView({block:"center"});l.querySelector("input").focus();}});
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{syncForm();FI.splice(+b.dataset.del,1);rer();});
+  const rer=(ns)=>{if(!ns)syncForm();const keep={t:$("#fT").value,n:$("#fN").value,e:$("#fE").value,d:$("#fD").value};render();$("#fT").value=keep.t;$("#fN").value=keep.n;$("#fE").value=keep.e;$("#fD").value=keep.d;};
+  document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{syncForm();FI.push(blank(b.dataset.add));rer(true);const all=document.querySelectorAll("#fI [data-i]");const l=all[all.length-1];if(l){l.scrollIntoView({block:"center"});l.querySelector("input").focus();}});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{syncForm();FI.splice(+b.dataset.del,1);rer(true);});
+  const bindVr=()=>{ document.querySelectorAll("[data-vadd]").forEach(b=>b.onclick=()=>{ const e=vocSearch(VQ)[+b.dataset.vadd]; if(!e)return; syncForm();
+      const it=e.k==="V"?Object.assign(blank("v"),{de:e.de,it:e.it,tenses:["Präsens","Perfekt"]}):e.k==="v"?Object.assign(blank("v"),{de:e.de,it:e.it}):e.k==="s"?Object.assign(blank("s"),{de:e.de,it:e.it}):Object.assign(blank("w"),{de:vocDe(e),it:e.it});
+      FI=FI.filter(x=>x.de.trim()||x.it.trim()); FI.push(it); rer(true); toast("„"+it.de+"“ hinzugefügt"); const q=$("#vq"); if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);} }); };
+  bindVr();
+  let vqT; $("#vq").oninput=e=>{ VQ=e.target.value; clearTimeout(vqT); vqT=setTimeout(()=>{ $("#vres").innerHTML=vrHTML(); bindVr(); },150); };
+  if(!VW){ const w=setInterval(()=>{ if(window.VOC_W){ clearInterval(w); if($("#vres")){ $("#vres").innerHTML=vrHTML(); bindVr(); } } },300); }
+  document.querySelectorAll("[data-tn]").forEach(b=>b.onclick=()=>{ syncForm(); const [i,t]=b.dataset.tn.split("|"); const it=FI[+i]; it.tenses=it.tenses||[]; it.tenses=it.tenses.includes(t)?it.tenses.filter(x=>x!==t):TOPT.filter(x=>x===t||it.tenses.includes(x)); b.classList.toggle("on"); });
+  document.querySelectorAll('#fI [data-k="de"]').forEach(inp=>inp.addEventListener("change",async()=>{ syncForm(); const el=inp.closest("[data-i]"); const it=FI[+el.dataset.i];
+    if(it.t==="v"&&verbOf(it.de)&&!el.querySelector("[data-tn]")){ rer(); return; }
+    const itIn=el.querySelector('[data-k="it"]'); if(it.t==="q"||!it.de.trim()||(itIn&&itIn.value.trim()))return;
+    itIn.placeholder="🤖 übersetze…"; const x=await autoIt(it.de.trim(),it.t); if(x&&!itIn.value.trim()){ itIn.value=x; it.it=x; it.auto=true; } itIn.placeholder="Italienisch (leer lassen = automatisch)"; }));
   $("#fBg").onclick=()=>{syncForm();const lines=$("#fB").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);let n=0;
-    lines.forEach(l=>{const m=l.split(/\s*(?:=|–|—| - |\t)\s*/);if(m.length>=2&&m[0]&&m[1]){const de=m[0],itv=m.slice(1).join(" ");FI.push(Object.assign(blank(de.split(/\s+/).length>3?"s":"w"),{de,it:itv}));n++;}});
-    FI=FI.filter(x=>x.de.trim()||x.it.trim()||FI.length===1);rer();toast(n+" übernommen");};
+    lines.forEach(l=>{const m=l.split(/\s*(?:=|–|—| - |\t)\s*/);const de=m[0],itv=m.slice(1).join(" ");if(de){FI.push(Object.assign(blank(de.split(/\s+/).length>3?"s":(verbOf(de)?"v":"w")),{de,it:itv}));n++;}});
+    FI=FI.filter(x=>x.de.trim()||x.it.trim()||FI.length===1);rer(true);toast(n+" übernommen");};
   if($("#fC"))$("#fC").onclick=()=>{const id=EDIT;EDIT=null;FI=null;OPEN=id;TAB="list";render();};
   $("#fS").onclick=async()=>{
     syncForm();
-    const its=FI.map(x=>{const o={t:x.t,de:x.de.trim(),it:x.it.trim()};if(x.t==="v"){["praes","praet","perf"].forEach(k=>{if(x[k]&&x[k].trim())o[k]=x[k].trim();});}return o;}).filter(x=>x.de&&(x.it||x.t==="q"));
     const title=$("#fT").value.trim();
     if(!title){toast("Bitte einen Titel eingeben");return;}
+    const its=[];
+    for(const x of FI){ const o={t:x.t,de:x.de.trim(),it:x.it.trim()}; if(!o.de)continue;
+      if(x.auto&&o.it)o.auto=true;
+      if(x.t==="v"){ const v=verbOf(o.de); if(v&&x.tenses&&x.tenses.length){ o.tenses=x.tenses.slice(); o.conj={}; o.tenses.forEach(t=>o.conj[t]=window.VOC_CONJ(v,t)); }
+        else ["praes","praet","perf"].forEach(k=>{if(x[k]&&x[k].trim())o[k]=x[k].trim();}); }
+      if(!o.it&&o.t!=="q"){ toast("Übersetze „"+o.de+"“…"); o.it=await autoIt(o.de,o.t); if(!o.it){ toast("Keine Übersetzung für „"+o.de+"“ gefunden – bitte selbst eintragen"); return; } o.auto=true; }
+      its.push(o); }
     if(!its.length){toast("Mindestens ein vollständiges Element");return;}
     const due=$("#fD").value||addDays(today(),7);
     const btn=$("#fS");btn.disabled=true;
     try{
-      if(EDIT){const p=D.pk[EDIT];const patch={title,note:$("#fN").value.trim(),every:+$("#fE").value,due,items:its,start:p.start&&p.start<=due?p.start:today()};await fb("pk/"+EDIT,"PATCH",patch);Object.assign(p,patch);const id=EDIT;EDIT=null;FI=null;OPEN=id;TAB="list";toast("Gespeichert ✓");}
-      else{const p={title,note:$("#fN").value.trim(),every:+$("#fE").value,due,start:today(),created:Date.now(),status:"open",items:its};const r=await fb("pk","POST",p);D.pk[r.name]=p;FI=null;OPEN=r.name;TAB="list";toast("An Giacomo geschickt 💌");}
+      if(EDIT){const p=D.pk[EDIT];const patch={sent:Date.now(),title,note:$("#fN").value.trim(),every:+$("#fE").value,due,items:its,start:p.start&&p.start<=due?p.start:today()};await fb("pk/"+EDIT,"PATCH",patch);Object.assign(p,patch);const id=EDIT;EDIT=null;FI=null;OPEN=id;TAB="list";toast("Gespeichert ✓");}
+      else{const p={sent:Date.now(),title,note:$("#fN").value.trim(),every:+$("#fE").value,due,start:today(),created:Date.now(),status:"open",items:its};const r=await fb("pk","POST",p);D.pk[r.name]=p;FI=null;OPEN=r.name;TAB="list";toast("An Giacomo geschickt 💌");}
       render();window.scrollTo(0,0);
     }catch(e){btn.disabled=false;toast("Fehler: "+e.message);}
   };

@@ -16556,9 +16556,9 @@ function nrm(s){ return String(s||"").toLowerCase().replace(/[„“"«»‚‘�
 function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pr=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const cu=[i]; for(let j=1;j<=n;j++) cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1)); pr=cu; } return pr[n]; }
 function check(ans,exp,stripPron){
   const alts=String(exp).split(/\s*\/\s*|\s*;\s*/).filter(Boolean); alts.push(exp);
-  let a=nrm(ans); if(stripPron) a=a.replace(/^(er|sie|es|man) /,"");
+  let a=nrm(ans); const PR=/^(ich|du|er|sie|es|man|wir|ihr) /; if(stripPron) a=a.replace(PR,"");
   let best={ok:0};
-  for(const x of alts){ let e=nrm(x); if(stripPron) e=e.replace(/^(er|sie|es|man) /,""); if(!e) continue;
+  for(const x of alts){ let e=nrm(x); if(stripPron) e=e.replace(PR,""); if(!e) continue;
     if(a===e) return {ok:1};
     const tol=e.length>=10?2:e.length>=5?1:0; const d=lev(a,e);
     if(d<=tol){ const art=/^(der|die|das|den|dem|des) /; const aa=(a.match(art)||[])[1], ea=(e.match(art)||[])[1]; if(aa===ea) best={ok:1,typo:true}; }
@@ -16570,6 +16570,9 @@ function buildQ(p){
   items(p).forEach(it=>{
     if(it.t==="w") q.push({p:`Come si dice in tedesco «${it.it}»? (con l'articolo)`,e:it.de});
     else if(it.t==="v"){ q.push({p:`Verbo: «${it.it}» all'infinito`,e:it.de});
+      if(it.conj&&it.tenses) it.tenses.forEach(t=>{ const fs=it.conj[t]||[]; const P=t==="Imperativ"?["du","ihr","Sie"]:["ich","du","er/sie/es","wir","ihr","sie/Sie"];
+        const idx=fs.map((_,i)=>i).filter(i=>fs[i]).sort(()=>Math.random()-.5).slice(0,t==="Imperativ"?2:2);
+        idx.forEach(i=>q.push({p:`${it.de} — ${t}, ${P[i]} …`,e:fs[i],pr:1})); });
       if(it.praes) q.push({p:`${it.de} — presente, er/sie/es …`,e:it.praes,pr:1});
       if(it.praet) q.push({p:`${it.de} — Präteritum, er/sie/es …`,e:it.praet,pr:1});
       if(it.perf) q.push({p:`${it.de} — Perfekt, er/sie/es …`,e:it.perf,pr:1}); }
@@ -16610,7 +16613,7 @@ function draw(){
   M.querySelectorAll("[data-rv]").forEach(b=>b.onclick=()=>startReview(b.dataset.rv));
   M.querySelectorAll("[data-ts]").forEach(b=>b.onclick=()=>startTest(b.dataset.ts));
   M.querySelector("#nkCp").onclick=async()=>{ try{ await navigator.clipboard.writeText(mkCode(C)); toast("Copiato ✓"); }catch(e){ toast("Seleziona il codice e copialo"); } };
-  M.querySelector("#nkOff").onclick=()=>{ if(!confirm("Scollegare questo telefono dall'app di Nikolina?")) return; localStorage.removeItem(CFG); C=null; D=null; localStorage.removeItem(CACHE); draw(); };
+  M.querySelector("#nkOff").onclick=()=>{ if(!confirm("Scollegare questo telefono dall'app di Nikolina?")) return; localStorage.removeItem(CFG); C=null; D=null; localStorage.removeItem(CACHE); nkNative(); draw(); };
   const seen=+localStorage.getItem(SEEN)||0; let mx=seen;
   pks.forEach(x=>{ const v=x.p.verdict; if(v&&v.ts>mx) mx=v.ts; }); if(mx>seen) localStorage.setItem(SEEN,String(mx));
 }
@@ -16633,7 +16636,7 @@ async function pair(c,fresh){
   const old=C; C=c;
   try{ if(fresh) await fb("meta","PATCH",{created:Date.now()}); else await fb("meta"); }
   catch(e){ C=old; toast(/401|403/.test(e.message)?"Accesso negato: controlla le regole del database":"Nessuna connessione"); return; }
-  localStorage.setItem(CFG,JSON.stringify(C)); await load(); flush(); toast("Collegato ✓"); draw();
+  localStorage.setItem(CFG,JSON.stringify(C)); nkNative(); await load(); flush(); toast("Collegato ✓"); draw();
 }
 let refT=0;
 async function refresh(force){
@@ -16648,7 +16651,7 @@ function startReview(id){
   let deck=items(p).map(it=>({it,miss:0})); deck.sort(()=>Math.random()-.5);
   let k=0, shown=false, seen=0; const total=deck.length;
   const front=it=>it.t==="q"?`<div class="mute small">Tema</div><div style="font-size:20px;font-weight:700">${E(it.de)}</div>${it.it?`<div style="margin-top:8px">${E(it.it)}</div>`:""}`:`<div class="mute small">${it.t==="v"?"Verbo":it.t==="s"?"Frase":"Parola"}</div><div style="font-size:22px;font-weight:700">${E(it.it)}</div>`;
-  const back=it=>it.t==="q"?`<div class="mute small" style="margin-top:12px">Ripensaci: sapresti spiegarlo e fare 2–3 esempi?</div>`:`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:22px;font-weight:700;color:var(--pri)">${E(it.de)} <button class="lp-say" data-say>🔊</button></div>${it.t==="v"?`<div class="small" style="margin-top:4px">${[it.praes&&"er "+it.praes.replace(/^(er|sie|es) /i,""),it.praet&&"Prät. "+it.praet,it.perf&&"Perf. "+it.perf].filter(Boolean).map(E).join(" · ")}</div>`:""}`;
+  const back=it=>it.t==="q"?`<div class="mute small" style="margin-top:12px">Ripensaci: sapresti spiegarlo e fare 2–3 esempi?</div>`:`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:22px;font-weight:700;color:var(--pri)">${E(it.de)} <button class="lp-say" data-say>🔊</button></div>${it.t==="v"?`<div class="small" style="margin-top:4px">${[it.praes&&"er "+it.praes.replace(/^(er|sie|es) /i,""),it.praet&&"Prät. "+it.praet,it.perf&&"Perf. "+it.perf].filter(Boolean).map(E).join(" · ")}</div>${it.conj&&it.tenses?`<div style="text-align:left;margin-top:10px;font-size:14px">${it.tenses.map(t=>{const P=t==="Imperativ"?["(du)","(ihr)","(Sie)"]:["ich","du","er/sie/es","wir","ihr","sie/Sie"];return `<div style="margin-top:6px"><b>${E(t)}</b><div class="mute">${(it.conj[t]||[]).map((x,i)=>E(P[i]+" "+x)).join(" · ")}</div></div>`;}).join("")}</div>`:""}`:""}`;
   const step=()=>{
     if(k>=deck.length){ finish(); return; }
     const c=deck[k], it=c.it;
@@ -16734,6 +16737,9 @@ render=function(){ _r.apply(this,arguments);
   try{ if(TAB==="learn"&&!document.getElementById("nkCta")){ const V=document.getElementById("view"); if(V){ V.insertAdjacentHTML("afterbegin",ctaHTML()); document.getElementById("nkCta").onclick=open; } } }catch(e){}
 };
 window.nkOpen=open;
+function nkNative(){ try{ if(window.AndroidTTS&&AndroidTTS.nkConfig) AndroidTTS.nkConfig(C?C.u:"",C?C.k:""); }catch(e){} }
+if(C) nkNative();
+const _wa=window.__widgetAction; window.__widgetAction=function(a){ if(String(a)==="nk"){ setTimeout(open,250); return; } return _wa&&_wa.apply(this,arguments); };
 try{ if(!(typeof SES!=="undefined"&&SES)) render(); }catch(e){}
 refresh(true); setTimeout(flush,15000);
 setInterval(()=>{ if(document.visibilityState==="visible") refresh(); },120000);
