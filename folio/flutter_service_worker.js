@@ -3,7 +3,7 @@ const MANIFEST = 'flutter-app-manifest';
 const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
-const RESOURCES = {"version.json": "c82713d12bfab0307fc36d3604c0d3fb",
+const RESOURCES = {"version.json": "9ff6431960ec9cdb56b3b6a7863de3f4",
 "assets/shaders/ink_sparkle.frag": "ecc85a2e95f5e9f53123dcaf8cb9b6ce",
 "assets/assets/fonts/AtkinsonHyperlegible-Regular.ttf": "43b63ccfb94f25a68c23a34e556753d1",
 "assets/assets/fonts/Fraunces.ttf": "df89c7ab0af2020b3949cf8a4bece47a",
@@ -56,7 +56,7 @@ const RESOURCES = {"version.json": "c82713d12bfab0307fc36d3604c0d3fb",
 "icons/Icon-maskable-512.png": "7dacd390afacecdb5d2a3db1af6f2296",
 "icons/Icon-512.png": "7dacd390afacecdb5d2a3db1af6f2296",
 "favicon.png": "348e69128f4f1e6b1ec907a3fe560d3d",
-"flutter_bootstrap.js": "c766194dd9b952e1572c0bb229922067",
+"flutter_bootstrap.js": "fba157d6eea62f26184b42104223a84f",
 "pdfjs/pdf.min.mjs": "7540e6f54b861bea87ad5dc328a6a33f",
 "pdfjs/cmaps/90msp-RKSJ-H.bcmap": "155fc53b29911db7197dd92832157fbe",
 "pdfjs/cmaps/KSC-Johab-H.bcmap": "45d61007e3761bb08e3479971b7cea94",
