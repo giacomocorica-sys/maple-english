@@ -16527,9 +16527,20 @@ function info(p){
   const testDue=canTest&&p.due<=addDays(T,1);
   return {passed,waiting,rvToday,canTest,testDue,overdue:!passed&&!waiting&&p.due<T,revSince,last};
 }
+const RVQ="servus-nk-rvq";
+function rvQueue(){ try{ return JSON.parse(localStorage.getItem(RVQ)||"[]"); }catch(e){ return []; } }
+async function rvFlush(){ if(!C) return true; let q=rvQueue(); if(!q.length) return true; const left=[];
+  for(const x of q){ try{ await fb(`pk/${x.id}/reviews/${x.d}`,"PUT",x.ts); }catch(e){ left.push(x); } }
+  localStorage.setItem(RVQ,JSON.stringify(left)); return !left.length; }
+function rvMark(id,p){ const d=today(), ts=Date.now(); p.reviews=p.reviews||{}; p.reviews[d]=ts;
+  try{ const P=D&&D.pk&&D.pk[id]; if(P&&P!==p){ P.reviews=P.reviews||{}; P.reviews[d]=ts; } localStorage.setItem(CACHE,JSON.stringify(D)); }catch(e){}
+  const q=rvQueue().filter(x=>!(x.id===id&&x.d===d)); q.push({id,d,ts}); localStorage.setItem(RVQ,JSON.stringify(q)); return rvFlush(); }
 async function load(){
   if(!C) return false;
-  try{ const d=await fb(""); D=Object.assign({pk:{}},d||{}); localStorage.setItem(CACHE,JSON.stringify(D)); return true; }catch(e){ return false; }
+  await rvFlush();
+  try{ const d=await fb(""); D=Object.assign({pk:{}},d||{});
+    rvQueue().forEach(x=>{ const P=D.pk[x.id]; if(P){ P.reviews=P.reviews||{}; if(!P.reviews[x.d]) P.reviews[x.d]=x.ts; } });
+    localStorage.setItem(CACHE,JSON.stringify(D)); return true; }catch(e){ return false; }
 }
 
 /* ---------- tempo nell'app ---------- */
@@ -16624,7 +16635,7 @@ function card(x){
   return `<div class="card"><div style="display:flex;gap:8px;align-items:flex-start"><b style="flex:1;font-size:17px">${E(p.title)}</b>${chip}</div>
 ${p.note?`<div class="small" style="margin-top:4px">💬 ${E(p.note)}</div>`:""}
 <div class="mute small" style="margin-top:6px">${n} element${n===1?"o":"i"} · ripasso ${({1:"ogni giorno",2:"ogni 2 giorni",3:"ogni 3 giorni",7:"una volta a settimana"})[p.every]||"ogni giorno"} · verifica entro <b>${fmtD(p.due)}</b></div>
-<div class="mute small">Ripassi fatti: ${Object.keys(p.reviews||{}).filter(d=>rvDays.includes(d)&&d<=today()).length}/${rvDays.filter(d=>d<=today()).length} giorni previsti</div>
+${(p.reviews||{})[today()]?`<div class="small" style="color:var(--ok);font-weight:700;margin-top:4px">✅ Ripasso di oggi fatto</div>`:""}<div class="mute small">Ripassi fatti: ${Object.keys(p.reviews||{}).filter(d=>d>=(p.start||"")).length} · previsti finora: ${rvDays.filter(d=>d<=today()).length}</div>
 ${v&&!v.ok&&p.status==="retry"?`<div class="small" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--accSoft)">${v.ts>seen?"🆕 ":""}Nikolina: da ripetere${v.note?` — «${E(v.note)}»`:""}</div>`:""}
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
 <button class="btn ${i.rvToday?"":"sec"}" data-rv="${x.id}">📖 Ripassa${i.rvToday?" (oggi)":""}</button>
@@ -16649,7 +16660,8 @@ async function refresh(force){
 function startReview(id){
   const p=D.pk[id]; if(!p) return; VIEW="rv";
   let deck=items(p).map(it=>({it,miss:0})); deck.sort(()=>Math.random()-.5);
-  let k=0, shown=false, seen=0; const total=deck.length;
+  let k=0, shown=false, seen=0, saved=false; const total=deck.length;
+  const markSeen=()=>{ if(saved||seen<total) return; saved=true; rvMark(id,p).then(ok=>{ toast(ok?"Ripasso registrato ✓ Nikolina lo vede":"Ripasso salvato: lo invio appena c'è connessione"); }); try{ addXP(Math.min(20,total*2)); }catch(e){} };
   const front=it=>it.t==="q"?`<div class="mute small">Tema</div><div style="font-size:20px;font-weight:700">${E(it.de)}</div>${it.it?`<div style="margin-top:8px">${E(it.it)}</div>`:""}`:`<div class="mute small">${it.t==="v"?"Verbo":it.t==="s"?"Frase":"Parola"}</div><div style="font-size:22px;font-weight:700">${E(it.it)}</div>`;
   const back=it=>it.t==="q"?`<div class="mute small" style="margin-top:12px">Ripensaci: sapresti spiegarlo e fare 2–3 esempi?</div>`:`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:22px;font-weight:700;color:var(--pri)">${E(it.de)} <button class="lp-say" data-say>🔊</button></div>${it.t==="v"?`<div class="small" style="margin-top:4px">${[it.praes&&"er "+it.praes.replace(/^(er|sie|es) /i,""),it.praet&&"Prät. "+it.praet,it.perf&&"Perf. "+it.perf].filter(Boolean).map(E).join(" · ")}</div>${it.conj&&it.tenses?`<div style="text-align:left;margin-top:10px;font-size:14px">${it.tenses.map(t=>{const P=t==="Imperativ"?["(du)","(ihr)","(Sie)"]:["ich","du","er/sie/es","wir","ihr","sie/Sie"];return `<div style="margin-top:6px"><b>${E(t)}</b><div class="mute">${(it.conj[t]||[]).map((x,i)=>E(P[i]+" "+x)).join(" · ")}</div></div>`;}).join("")}</div>`:""}`:""}`;
   const step=()=>{
@@ -16663,16 +16675,14 @@ ${shown?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button
     if(shown&&it.t!=="q"){ try{ speak(it.de); }catch(e){} }
     M.querySelector("#nkBk").onclick=()=>{ VIEW="list"; draw(); };
     if(!shown){ M.querySelector("#nkSh").onclick=()=>{ shown=true; step(); }; return; }
-    M.querySelector("#nkOk").onclick=()=>{ if(!c.miss) seen++; k++; shown=false; step(); };
-    M.querySelector("#nkNo").onclick=()=>{ if(!c.miss) seen++; c.miss++; if(c.miss<3) deck.push(c); k++; shown=false; step(); };
+    M.querySelector("#nkOk").onclick=()=>{ if(!c.miss&&!c.done) seen++; c.done=1; k++; shown=false; markSeen(); step(); };
+    M.querySelector("#nkNo").onclick=()=>{ if(!c.miss&&!c.done) seen++; c.done=1; c.miss++; if(c.miss<3) deck.push(c); k++; shown=false; markSeen(); step(); };
   };
   const finish=async()=>{
     body(`<div class="card" style="text-align:center;padding:26px 16px"><div style="font-size:40px">🎉</div><b>Ripasso completato</b><p class="mute small" id="nkSv">Salvataggio…</p></div><button class="btn" id="nkBk" style="width:100%">‹ Torna ai compiti</button>`,"Ripasso");
     M.querySelector("#nkBk").onclick=()=>{ VIEW="list"; draw(); };
-    p.reviews=p.reviews||{}; p.reviews[today()]=Date.now(); localStorage.setItem(CACHE,JSON.stringify(D));
-    try{ addXP(Math.min(20,total*2)); }catch(e){}
-    let ok=true; try{ await fb(`pk/${id}/reviews/${today()}`,"PUT",{".sv":"timestamp"}); }catch(e){ ok=false; }
-    const s=M.querySelector("#nkSv"); if(s) s.textContent=ok?"Nikolina vede che oggi hai ripassato ✓":"Non sono riuscito a salvarlo online: riprova con la connessione.";
+    let ok; if(!saved){ saved=true; try{ addXP(Math.min(20,total*2)); }catch(e){} } ok=await rvMark(id,p);
+    const s=M.querySelector("#nkSv"); if(s) s.textContent=ok?"Nikolina vede che oggi hai ripassato ✓":"Salvato sul telefono: lo invio a Nikolina appena c'è connessione.";
   };
   step();
 }
