@@ -16801,6 +16801,10 @@ answer=function(ok,sol,note,sayText){
     nx.insertAdjacentHTML("beforebegin",html);
     const row=nx.previousElementSibling;
     row.querySelectorAll("[data-rl]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.rl; say(k==="all"?text:words[+k].replace(/[.,!?;:]+$/,"")); });
+    /* parte da solo se la modalità silenziosa è spenta (senza ripetere quello che l'app ha già letto) */
+    let quiet=false; try{ quiet=!canListen(); }catch(e){}
+    const already=!!ok&&!!(S&&S.set&&S.set.auto);
+    if(!quiet&&!already) setTimeout(()=>say(text),250);
   }catch(e){}
   return r;
 };
