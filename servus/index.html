@@ -16781,5 +16781,38 @@ refresh(true); setTimeout(flush,15000);
 setInterval(()=>{ if(document.visibilityState==="visible") refresh(); },120000);
 })();
 </script>
+<script>
+/* ===== Riascolto dopo la risposta: frase intera e singole parole (giuste, sbagliate o «non lo so») ===== */
+(function(){
+const css=document.createElement("style"); css.textContent=`.rl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 10px}.rl-row .rl-all{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:99px;padding:7px 12px;font:600 14px system-ui;background:var(--priSoft,#e8eefc);color:var(--pri2,var(--pri));cursor:pointer}.rl-row .rl-w{border:1px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:5px 9px;font:500 15px system-ui;cursor:pointer}.rl-hint{font-size:12px;opacity:.7;width:100%}`; document.head.appendChild(css);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const say=t=>{ try{ speak(String(t).replace(/^[„"«]+|[“"»]+$/g,"")); }catch(e){} };
+const _ans=answer;
+answer=function(ok,sol,note,sayText){
+  const was=!!(SES&&SES.answered); const r=_ans.apply(this,arguments);
+  if(was) return r;
+  try{
+    const st=SES.steps[SES.i]||{}, it=st.item||{};
+    const text=sayText||((it.kind==="s"||st.t==="arrange"||st.t==="gap")&&it.de)||"";
+    const nx=document.getElementById("nx"); if(!text||!nx) return r;
+    const words=String(text).split(/\s+/).filter(Boolean);
+    const sentence=words.length>1;
+    const html=`<div class="rl-row">${document.getElementById("fbs")?"":`<button class="rl-all" data-rl="all">🔊 ${sentence?"Riascolta la frase":"Riascolta"}</button>`}${sentence?words.map((w,i)=>`<button class="rl-w" data-rl="${i}">${E(w)}</button>`).join("")+`<div class="rl-hint">Tocca una parola per sentirla da sola</div>`:""}</div>`;
+    nx.insertAdjacentHTML("beforebegin",html);
+    const row=nx.previousElementSibling;
+    row.querySelectorAll("[data-rl]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const k=b.dataset.rl; say(k==="all"?text:words[+k].replace(/[.,!?;:]+$/,"")); });
+  }catch(e){}
+  return r;
+};
+/* dopo la risposta anche le tessere della frase (giuste o sbagliate) si possono toccare per sentirle */
+document.addEventListener("click",e=>{
+  const t=e.target.closest&&e.target.closest("#sesBody .tile, #sesBody .opt");
+  if(!t||!(typeof SES!=="undefined"&&SES&&SES.answered)) return;
+  const st=SES.steps[SES.i]||{};
+  if(t.classList.contains("opt")&&!(st.t==="gap"||(st.t==="mc"&&st.dir!=="de")||st.t==="listen"||st.t==="gender"||st.t==="verb")) return;
+  say(t.textContent.trim().replace(/[.,!?;:]+$/,""));
+},true);
+})();
+</script>
 </body>
 </html>
