@@ -16543,24 +16543,50 @@ async function load(){
     localStorage.setItem(CACHE,JSON.stringify(D)); return true; }catch(e){ return false; }
 }
 
-/* ---------- tempo nell'app ---------- */
-let acc=0, lastTick=Date.now(), lastAct=Date.now();
-["pointerdown","keydown","touchstart","scroll"].forEach(ev=>document.addEventListener(ev,()=>{ lastAct=Date.now(); },{passive:true,capture:true}));
-setInterval(()=>{ const now=Date.now(); const dt=Math.min(now-lastTick,15000); lastTick=now; if(document.visibilityState==="visible"&&now-lastAct<180000) acc+=dt/1000; },5000);
-function stash(){ if(acc<1) return; let p={}; try{ p=JSON.parse(localStorage.getItem(PEND)||"{}"); }catch(e){} const d=today(); p[d]=(p[d]||0)+Math.round(acc); acc=0; localStorage.setItem(PEND,JSON.stringify(p)); }
+/* ---------- tempo di studio: conta solo i minuti di uso attivo, per attività ---------- */
+const CATN={learn:"Lezioni",review:"Ripasso",phrases:"Frasi",verbs:"Dizionario",vb:"Verbi",plan:"Piano",tr:"Traduttore",test:"Test",gram:"Grammatica"};
+let bg=false, lastAct=0, acc={}, curLive=0;
+function cat(){
+  if(M&&M.classList.contains("on")) return "Compiti di Nikolina";
+  try{ if(typeof SES!=="undefined"&&SES&&!SES.ended){ const t=String((SES.opts&&SES.opts.title)||"Esercizi"); return /^Verbi/.test(t)?"Verbi":/ripasso/i.test(t)?"Ripasso":/parole nuove/i.test(t)?"Parole nuove":/grammatica|gram/i.test(t)?"Grammatica":t.length>28?"Esercizi":t; } }catch(e){}
+  try{ return CATN[TAB]||null; }catch(e){ return null; }
+}
+function credit(sec){ const c=cat(); if(!c||sec<=0) return; const k=c.replace(/[.$#\[\]\/]/g," "); acc[k]=(acc[k]||0)+sec; }
+function activity(){
+  if(bg||document.visibilityState!=="visible") return;
+  const now=Date.now(), gap=(now-lastAct)/1000;
+  credit(lastAct&&gap<=90?gap:10);   /* fino a 90 s tra un tocco e l'altro; dopo una pausa riparte da 10 s */
+  lastAct=now;
+}
+["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,activity,{passive:true,capture:true}));
+let scT=0; document.addEventListener("scroll",()=>{ const n=Date.now(); if(n-scT>4000){ scT=n; activity(); } },{passive:true,capture:true});
+function stash(){ const ks=Object.keys(acc).filter(k=>acc[k]>=1); if(!ks.length) return; let p={}; try{ p=JSON.parse(localStorage.getItem(PEND)||"{}"); }catch(e){} const d=today();
+  if(typeof p[d]!=="object"||!p[d]) p[d]={}; ks.forEach(k=>{ p[d][k]=(p[d][k]||0)+Math.round(acc[k]); }); acc={}; localStorage.setItem(PEND,JSON.stringify(p)); }
 let flushing=false;
 async function flush(){
   stash(); if(!C||flushing) return; flushing=true;
   let p={}; try{ p=JSON.parse(localStorage.getItem(PEND)||"{}"); }catch(e){}
   try{
-    for(const d of Object.keys(p)){ if(p[d]>0){ await fb(`usage/${d}/s`,"PUT",{".sv":{"increment":p[d]}}); } delete p[d]; localStorage.setItem(PEND,JSON.stringify(p)); }
-    await fb("meta/seen","PUT",{".sv":"timestamp"});
+    let any=false;
+    for(const d of Object.keys(p)){
+      const o=typeof p[d]==="object"?p[d]:{"Altro":p[d]}; let tot=0;
+      for(const k of Object.keys(o)){ if(o[k]>0){ await fb(`usage/${d}/c/${encodeURIComponent(k)}`,"PUT",{".sv":{"increment":o[k]}}); tot+=o[k]; } }
+      if(tot>0){ await fb(`usage/${d}/s`,"PUT",{".sv":{"increment":tot}}); any=true; }
+      try{ if(S&&S.xp&&S.xp[d]!=null) await fb(`usage/${d}/xp`,"PUT",S.xp[d]); }catch(e){}
+      delete p[d]; localStorage.setItem(PEND,JSON.stringify(p));
+    }
+    if(any) await fb("meta/seen","PUT",lastAct||Date.now());
   }catch(e){}
   flushing=false;
 }
-setInterval(flush,60000);
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") flush(); else { lastAct=Date.now(); lastTick=Date.now(); refresh(); } });
+setInterval(()=>{ if(!bg) flush(); },60000);
+function goBg(){ if(bg) return; bg=true; lastAct=0; flush(); }
+function goFg(){ if(!bg) return; bg=false; lastAct=0; refresh(); }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") goBg(); else goFg(); });
 window.addEventListener("pagehide",stash);
+/* l'app Android avvisa quando va in background (onPause) e quando torna (onResume) */
+const _ws=window.__widgetSync; window.__widgetSync=function(n){ if(n===true) goBg(); return _ws&&_ws.apply(this,arguments); };
+const _ib=window.__inbox; window.__inbox=function(){ goFg(); return _ib&&_ib.apply(this,arguments); };
 
 /* ---------- correzione ---------- */
 function nrm(s){ return String(s||"").toLowerCase().replace(/[„“"«»‚‘’'.,!?;:¿¡()\[\]]/g," ").replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss").replace(/\s+/g," ").trim(); }

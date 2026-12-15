@@ -166,6 +166,11 @@ async function connect(c,fresh){
 }
 
 function usageDays(n){const out=[];for(let i=n-1;i>=0;i--){const d=addDays(today(),-i);out.push({d,s:((D.usage||{})[d]||{}).s||0});}return out;}
+const CATDE={"Lezioni":"Lektionen","Ripasso":"Wiederholung","Frasi":"Sätze","Dizionario":"Wörterbuch","Verbi":"Verben","Piano":"Lernplan","Traduttore":"Übersetzer","Test":"Tests","Grammatica":"Grammatik","Parole nuove":"Neue Wörter","Esercizi":"Übungen","Compiti di Nikolina":"Deine Aufgaben","Altro":"Sonstiges"};
+function catHTML(){ const u=(D.usage||{})[today()]||{}; const c=u.c||{}; const ks=Object.keys(c).filter(k=>c[k]>=30).sort((a,b)=>c[b]-c[a]);
+  const xp=u.xp?`<span class="chip blue">⭐ ${u.xp} XP heute</span> `:"";
+  if(!ks.length&&!xp) return "";
+  return `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px">${xp}${ks.map(k=>`<span class="chip">${esc(CATDE[k]||k)} · ${fmtT(c[k])}</span>`).join("")}</div>`; }
 function homeHTML(){
   const u7=usageDays(7), tot=u7.reduce((a,b)=>a+b.s,0), td=u7[6].s, mx=Math.max(600,...u7.map(x=>x.s));
   const pks=Object.entries(D.pk||{}).map(([id,p])=>({id,p,st:state(p)}));
@@ -177,7 +182,8 @@ function homeHTML(){
 ${toCheck.length?`<div class="card" style="border-color:var(--blue)"><h2>📝 ${toCheck.length} Test${toCheck.length>1?"s":""} zum Prüfen</h2>${toCheck.map(pkRow).join("")}</div>`:""}
 <div class="card"><div class="row"><div style="flex:1"><div class="mute small">Heute in ServusDeutsch</div><div class="stat">${fmtT(td)}</div></div><div style="text-align:right"><div class="mute small">Letzte 7 Tage</div><div class="stat" style="font-size:20px">${fmtT(tot)}</div></div></div>
 <div class="bars">${u7.map(x=>`<div><b>${x.s>=60?Math.round(x.s/60):""}</b><i style="height:${Math.max(2,x.s/mx*90)}%"></i>${new Date(x.d+"T12:00").toLocaleDateString("de-AT",{weekday:"short"}).slice(0,2)}</div>`).join("")}</div>
-<div class="mute small" style="margin-top:8px">${last?"Zuletzt aktiv: "+new Date(last).toLocaleString("de-AT",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"Noch keine Aktivität empfangen"}</div></div>
+${catHTML()}
+<div class="mute small" style="margin-top:8px">${last&&Date.now()-last<240000?'<b style="color:var(--ok)">🟢 Lernt gerade</b>':last?"Zuletzt gelernt: "+new Date(last).toLocaleString("de-AT",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"Noch keine Aktivität empfangen"}</div></div>
 <div class="card"><h2>Heute</h2>${todayRv.length?`<p style="margin:0">Wiederholung heute: <b>${rvDone} von ${todayRv.length}</b> Aufgaben erledigt</p>`:`<p class="mute" style="margin:0">Heute ist keine Wiederholung geplant.</p>`}
 ${over.length?`<p style="margin:8px 0 0;color:var(--bad);font-weight:600">${over.length} Aufgabe${over.length>1?"n":""} überfällig</p>`:""}</div>
 <div class="card"><h2>Laufende Aufgaben</h2>${act.length||over.length?[...over,...act].map(pkRow).join(""):pks.length?`<p class="mute" style="margin:0">Keine weiteren offenen Aufgaben.</p>`:`<div class="empty">Noch keine Aufgaben.<br><br><button class="btn" onclick="nav('new')">➕ Erste Aufgabe erstellen</button></div>`}</div>`;
