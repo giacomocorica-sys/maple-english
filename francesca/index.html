@@ -1154,10 +1154,10 @@ const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
 const toast=m=>{ const ov=document.getElementById("px"); if(ov&&ov.classList.contains("on")){ pxToast(m); return; } try{ A.toast(m); }catch(e){ pxToast(m); } };
 const say=t=>{ try{ A.speak(t); }catch(e){} };
-function sayWait(t){ return new Promise(res=>{ try{ A.speak(t); }catch(e){ res(); return; }
+function sayWait(t){ if(A.speakWait) return A.speakWait(t); return new Promise(res=>{ try{ A.speak(t); }catch(e){ res(); return; }
   const SS=window.speechSynthesis, t0=Date.now(), max=4000+String(t||"").length*110; let seen=false;
   const tick=()=>{ const sp=!!(SS&&SS.speaking); if(sp) seen=true; const el=Date.now()-t0;
-    if((seen&&!sp)||(!seen&&el>2500)||el>max){ setTimeout(res,350); return; } setTimeout(tick,150); };
+    if((seen&&!sp)||(!seen&&el>6000)||el>max){ setTimeout(res,350); return; } setTimeout(tick,150); };
   setTimeout(tick,200); }); }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
@@ -1203,12 +1203,13 @@ const cleanKeyP=s=>{s=String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\uF
 const gkey=()=>{ try{ return cleanKeyP(A.gemKey()); }catch(e){ return ""; } };
 async function gModel(key,skip){
   skip=skip||[]; let m=localStorage.getItem("plus-gem-model"); if(m&&!skip.includes(m)) return m;
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
+  const ac=window.AbortController?new AbortController():null; const to=setTimeout(()=>{ try{ ac&&ac.abort(); }catch(e){} },15000);
+  let r; try{ r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key),ac?{signal:ac.signal}:{}); }catch(e){ clearTimeout(to); throw new Error(L("Nessuna connessione a Gemini","Keine Verbindung zu Gemini")); } clearTimeout(to); const j=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
   const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(x=>x.startsWith("gemini")&&!skip.includes(x)&&!/image|tts|audio|live|embedding|robotics|computer-use|native/.test(x));
   const ver=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
   const a=ok.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)), b=ok.filter(n=>/flash/.test(n)), pool=a.length?a:b.length?b:ok;
-  m=pool.sort((x,y)=>ver(y)-ver(x)||x.length-y.length)[0];
+  m=(ok.includes("gemini-2.5-flash")&&!skip.includes("gemini-2.5-flash"))?"gemini-2.5-flash":pool.sort((x,y)=>ver(y)-ver(x)||x.length-y.length)[0];
   if(!m) throw new Error("nessun modello"); localStorage.setItem("plus-gem-model",m); return m;
 }
 async function gem(contents,opt){
@@ -1221,7 +1222,12 @@ async function gem(contents,opt){
     if(!noThink.includes(m)){ if(/gemini-2\.5/.test(m)) body.generationConfig.thinkingConfig={thinkingBudget:/pro/.test(m)?128:0}; else if(/gemini-[3-9]/.test(m)) body.generationConfig.thinkingConfig={thinkingLevel:"low"}; }
     if(opt.json) body.generationConfig.responseMimeType="application/json";
     if(opt.system) body.systemInstruction={parts:[{text:opt.system}]};
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const lgx=opt.log||(()=>{}); lgx("   modello "+m+" (tentativo "+(n+1)+")");
+    const ac=window.AbortController?new AbortController():null; const to=setTimeout(()=>{ try{ ac&&ac.abort(); }catch(e){} },opt.timeout||25000);
+    let r;
+    try{ r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,Object.assign({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},ac?{signal:ac.signal}:{})); }
+    catch(e){ clearTimeout(to); lgx("   "+(e&&e.name==="AbortError"?"nessuna risposta in "+Math.round((opt.timeout||25000)/1000)+" s":"rete: "+(e&&e.message))); tried.push(m); localStorage.removeItem("plus-gem-model"); if(n<4) continue; throw new Error(L("Gemini non risponde: controlla la connessione e riprova","Gemini antwortet nicht: Verbindung prüfen und nochmal versuchen")); }
+    clearTimeout(to); lgx("   HTTP "+r.status);
     const j=await r.json().catch(()=>({}));
     if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim();
       if(s){ if(!opt.json) return s; try{ return parseJ(s); }catch(e){ if(n<4) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
@@ -1358,8 +1364,10 @@ function talk(title,desc){
 <button class="pbtn w" id="cLive" style="font-size:17px;padding:14px">🎙️ ${L("Parla dal vivo","Live sprechen")}</button>
 <div id="cSt" class="mu" style="text-align:center;margin:6px 0;min-height:18px"></div>
 <div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`…oppure scrivi in ${T}`,`…oder auf ${T} schreiben`)}" autocapitalize="sentences"><button class="pbtn" id="cs" style="flex:none">➤</button></div>
-<div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
-  const box=$p("#cm");
+<div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div>
+<details style="margin-top:6px"><summary class="mu" style="font-size:12px;cursor:pointer">ℹ️ ${L("Dettagli tecnici","Technische Details")}</summary><pre id="cLog" style="font-size:11px;white-space:pre-wrap;max-height:160px;overflow:auto;margin:6px 0 0;opacity:.8"></pre></details></div>`);
+  const box=$p("#cm"); const t0=Date.now();
+  const lg=m=>{ const e=$p("#cLog"); if(!e) return; e.textContent+=((Date.now()-t0)/1000).toFixed(1)+"s "+m+"\n"; e.scrollTop=e.scrollHeight; };
   const alive=()=>document.body.contains(box)&&P.classList.contains("on");
   const st=(t,err)=>{ const e=$p("#cSt"); if(!e) return; e.textContent=t||""; e.style.color=err?"#d33":"";
     const me=live&&phase==="listen"&&!err; e.style.cssText+=";font-size:"+(me?"18px":"14px")+";font-weight:"+(me?"800":"400")+";padding:"+(me?"10px":"0")+";border-radius:12px;background:"+(me?"rgba(34,197,94,.18)":"transparent")+";animation:"+(me?"pxPulse 1.2s ease-in-out infinite":"none"); };
@@ -1368,17 +1376,18 @@ function talk(title,desc){
   const busy=v=>{ const a=$p("#cs"); if(a) a.disabled=v; };
   async function turn(userText){
     if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
-    busy(true); phase="think"; st("⏳ "+L("Aspetta, l'AI sta pensando…","Warte, die KI denkt nach…"));
+    lg("→ Gemini"+(userText?" («"+userText.slice(0,40)+"»)":"")); busy(true); phase="think"; st("⏳ "+L("Aspetta, l'AI sta pensando…","Warte, die KI denkt nach…"));
+    const tk=Date.now(), iv=setInterval(()=>{ if(phase!=="think"||!alive()){ clearInterval(iv); return; } const sec=Math.round((Date.now()-tk)/1000); if(sec>=4) st("⏳ "+L("Aspetta, l'AI sta pensando… ","Warte, die KI denkt nach… ")+sec+" s"); },1000);
     let ok=false;
     for(let attempt=0;attempt<2;attempt++){
     try{
       if(!hist.length) hist.push({role:"user",parts:[{text:"(Start the scene with your first line.)"}]});
-      const j=await gem(hist,{system:sys,json:true,temp:0.8,max:400});
+      const j=await gem(hist,{system:sys,json:true,temp:0.8,max:400,log:lg,timeout:25000});
       if(!alive()) return;
-      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); ok=true;
-      if(auto||live){ phase="speak"; st("🔊 "+L("Ascolta l'AI… (tocca qui per parlare subito)","Hör der KI zu… (hier tippen, um gleich zu sprechen)")); await sayWait(j.reply||""); }
+      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); ok=true; lg("← AI ok ("+(localStorage.getItem("plus-gem-model")||"?")+")");
+      if(auto||live){ phase="speak"; st("🔊 "+L("Ascolta l'AI… (tocca qui per parlare subito)","Hör der KI zu… (hier tippen, um gleich zu sprechen)")); lg("🔊 voce…"); await sayWait(j.reply||""); lg("🔊 fine voce"); }
       break;
-    }catch(e){ if(attempt===0&&live&&e&&e.message!=="NOKEY"&&!/API key not valid/i.test(e.message||"")){ st("⏳ "+L("Gemini non risponde, riprovo…","Gemini antwortet nicht, ich versuche es nochmal…")); await new Promise(r=>setTimeout(r,2500)); if(!alive()) return; continue; }
+    }catch(e){ lg("✖ Gemini: "+((e&&e.message)||e)); if(attempt===0&&live&&e&&e.message!=="NOKEY"&&!/API key not valid/i.test(e.message||"")){ st("⏳ "+L("Gemini non risponde, riprovo…","Gemini antwortet nicht, ich versuche es nochmal…")); await new Promise(r=>setTimeout(r,2500)); if(!alive()) return; continue; }
       if(userText&&hist.length&&hist[hist.length-1].role==="user"){ hist.pop(); $p("#ci").value=userText; const ms=box.querySelectorAll(".msg.me"); if(ms.length) ms[ms.length-1].remove(); } live=false; liveBtn(); st(gemHint((e&&e.message)||e),1); gemErr(e,()=>talk(title,desc)); }
     }
     busy(false); phase=""; if(ok&&live&&alive()) hear(0); else if(!live) st("");
@@ -1386,9 +1395,10 @@ function talk(title,desc){
   async function hear(miss){
     if(!live||!alive()) return;
     phase="listen"; if(!miss) await new Promise(r=>setTimeout(r,250)); if(!live||!alive()) return; st("🟢 "+L("Tocca a te: parla adesso","Du bist dran: sprich jetzt"));
-    let h="", err=null;
+    let h="", err=null; lg("🎧 ascolto #"+(miss+1)+(A.listen?" (Android)":" (browser)"));
     try{ h=String(await Promise.race([listen(),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),16000))])||"").split(" | ")[0].trim(); }catch(e){ err=e; }
     if(!live||!alive()) return;
+    lg(h?"🎧 sentito: «"+h.slice(0,50)+"»":"🎧 niente"+(err?" – "+(err.message||err):""));
     if(h){ turn(h); return; }
     const m=(err&&err.message)||"";
     if(/not-allowed|denied|permesso|NOSR|non disponibile|nicht verf/i.test(m)){ live=false; liveBtn(); st(m==="NOSR"?L("Il riconoscimento vocale non è disponibile qui","Spracherkennung hier nicht verfügbar"):m,1); return; }
