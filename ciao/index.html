@@ -1409,6 +1409,11 @@ const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
 const toast=m=>{ const ov=document.getElementById("px"); if(ov&&ov.classList.contains("on")){ pxToast(m); return; } try{ A.toast(m); }catch(e){ pxToast(m); } };
 const say=t=>{ try{ A.speak(t); }catch(e){} };
+function sayWait(t){ return new Promise(res=>{ try{ A.speak(t); }catch(e){ res(); return; }
+  const SS=window.speechSynthesis, t0=Date.now(), max=4000+String(t||"").length*110; let seen=false;
+  const tick=()=>{ const sp=!!(SS&&SS.speaking); if(sp) seen=true; const el=Date.now()-t0;
+    if((seen&&!sp)||(!seen&&el>2500)||el>max){ setTimeout(res,350); return; } setTimeout(tick,150); };
+  setTimeout(tick,200); }); }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
 
@@ -1603,27 +1608,53 @@ function talk(title,desc){
   const lv=(A.level&&A.level())||"A2";
   const me=A.me||"";
   const sys=`You are a conversation partner for a language learner who studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}.${me?` The learner is ${me}.`:""} IMPORTANT: the learner always speaks as themselves, with their real name, life and opinions. Never ask them to play a character, a profession or a role, never invent facts about them, and if you need to know something about them, ask. Situation: ${desc}. You may be the other person in the situation (waiter, clerk, friend…); stay natural, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
-  const hist=[]; let auto=true;
-  const c=show(title,`<div id="cm"></div><div class="pc" style="position:sticky;bottom:0"><div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`Scrivi in ${T}…`,`Auf ${T} schreiben…`)}" autocapitalize="sentences"><button class="pbtn" id="cmic" aria-label="mic" style="flex:none">🎤</button><button class="pbtn" id="cs" style="flex:none">➤</button></div>
+  const hist=[]; let auto=true, live=false, phase="";
+  const c=show(title,`<div id="cm"></div><div class="pc" style="position:sticky;bottom:0">
+<button class="pbtn w" id="cLive" style="font-size:17px;padding:14px">🎙️ ${L("Parla dal vivo","Live sprechen")}</button>
+<div id="cSt" class="mu" style="text-align:center;margin:6px 0;min-height:18px"></div>
+<div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`…oppure scrivi in ${T}`,`…oder auf ${T} schreiben`)}" autocapitalize="sentences"><button class="pbtn" id="cs" style="flex:none">➤</button></div>
 <div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
   const box=$p("#cm");
+  const alive=()=>document.body.contains(box)&&P.classList.contains("on");
+  const st=(t,err)=>{ const e=$p("#cSt"); if(e){ e.textContent=t||""; e.style.color=err?"#d33":""; } };
+  const liveBtn=()=>{ const b=$p("#cLive"); if(!b) return; b.textContent=live?"⏹ "+L("Ferma la conversazione dal vivo","Live-Gespräch stoppen"):"🎙️ "+L("Parla dal vivo","Live sprechen"); b.classList.toggle("s",live); };
   const add=(who,t,tr)=>{ const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=E(t)+(tr?`<div class="tr">${E(tr)}</div>`:""); if(who==="ai"){ d.title=L("Tocca per la traduzione","Tippen für die Übersetzung"); d.onclick=()=>{ d.classList.toggle("show"); say(t); }; } box.appendChild(d); d.scrollIntoView({block:"end"}); };
-  const busy=v=>{ const a=$p("#cs"), b=$p("#cmic"); if(a) a.disabled=v; if(b) b.disabled=v; };
+  const busy=v=>{ const a=$p("#cs"); if(a) a.disabled=v; };
   async function turn(userText){
     if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
-    busy(true);
+    busy(true); phase="think"; st("🤖 "+L("Sta rispondendo…","Antwortet…"));
+    let ok=false;
     try{
       if(!hist.length) hist.push({role:"user",parts:[{text:"(Start the scene with your first line.)"}]});
       const j=await gem(hist,{system:sys,json:true,temp:0.8,max:400});
-      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); if(auto) say(j.reply||"");
-    }catch(e){ if(userText&&hist.length&&hist[hist.length-1].role==="user"){ hist.pop(); $p("#ci").value=userText; const ms=box.querySelectorAll(".msg.me"); if(ms.length) ms[ms.length-1].remove(); } gemErr(e,()=>talk(title,desc)); }
-    busy(false);
+      if(!alive()) return;
+      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); ok=true;
+      if(auto||live){ phase="speak"; st("🔊 "+L("Parla l'AI…","Die KI spricht…")); await sayWait(j.reply||""); }
+    }catch(e){ if(userText&&hist.length&&hist[hist.length-1].role==="user"){ hist.pop(); $p("#ci").value=userText; const ms=box.querySelectorAll(".msg.me"); if(ms.length) ms[ms.length-1].remove(); } live=false; liveBtn(); st(gemHint((e&&e.message)||e),1); gemErr(e,()=>talk(title,desc)); }
+    busy(false); phase=""; if(ok&&live&&alive()) hear(0); else if(!live) st("");
   }
+  async function hear(miss){
+    if(!live||!alive()) return;
+    phase="listen"; st("🎧 "+L("Ti ascolto… parla pure","Ich höre zu… sprich einfach"));
+    let h="", err=null;
+    try{ h=String(await listen()||"").split(" | ")[0].trim(); }catch(e){ err=e; }
+    if(!live||!alive()) return;
+    if(h){ turn(h); return; }
+    const m=(err&&err.message)||"";
+    if(/not-allowed|denied|permesso|NOSR|non disponibile|nicht verf/i.test(m)){ live=false; liveBtn(); st(m==="NOSR"?L("Il riconoscimento vocale non è disponibile qui","Spracherkennung hier nicht verfügbar"):m,1); return; }
+    if(miss<2){ hear(miss+1); return; }
+    live=false; liveBtn(); st(L("Non ti ho sentito: tocca 🎙️ per riprendere","Nichts gehört: tippe auf 🎙️, um weiterzumachen"));
+  }
+  $p("#cLive").onclick=()=>{
+    if(live){ live=false; liveBtn(); stopListen(); try{ A.stopListen&&A.stopListen(); }catch(e){} try{ speechSynthesis.cancel(); }catch(e){} st(""); return; }
+    if(!canListen()){ st(L("Il riconoscimento vocale non è disponibile qui: scrivi","Spracherkennung hier nicht verfügbar: bitte schreiben"),1); return; }
+    live=true; liveBtn(); if(phase==="") hear(0);
+  };
   $p("#cs").onclick=()=>{ const v=$p("#ci").value.trim(); if(!v) return; $p("#ci").value=""; turn(v); };
   $p("#ci").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $p("#cs").click(); } };
-  $p("#cmic").onclick=async()=>{ if(!canListen()){ micErr(new Error("NOSR")); return; } $p("#cmic").textContent="🎙️"; try{ const h=(await listen()).split(" | ")[0]; if(h) $p("#ci").value=h; }catch(e){ micErr(e); } $p("#cmic").textContent="🎤"; };
   $p("#cA").onclick=()=>{ auto=!auto; $p("#cA").textContent="🔊 "+(auto?L("Lettura auto: sì","Vorlesen: an"):L("Lettura auto: no","Vorlesen: aus")); };
   $p("#cE").onclick=async()=>{
+    live=false; liveBtn(); stopListen(); st("");
     const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text).filter(t=>!/^\(Start/.test(t));
     if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
     $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
