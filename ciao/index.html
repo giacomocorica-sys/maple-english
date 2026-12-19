@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ciao Italiano">
+<meta name="theme-color" content="#008C45">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#008C45">
 <title>Ciao Italiano</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1219,6 +1219,139 @@ async function openCoach(){const st=coStats();let key="";try{key=(localStorage.g
  catch(e){const msg=String(e.message||e),bad=/API key|API_KEY|permission|invalid/i.test(msg);if(document.getElementById("coAi")===box){box.innerHTML=`<div style="color:var(--bad);font-weight:600;margin-bottom:6px">${CO.fail}</div><div class="mute small">${bad?CO.badkey:esc(msg.slice(0,140))}</div><button class="btn sec" id="coRe" style="margin-top:10px">${CO.retry}</button>`;const re=$("#coRe");if(re)re.onclick=openCoach;}}}
 window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
 
+/* Coniugatore italiano: tutti i modi e i tempi (usato da Ciao Italiano e dai compiti in ServusDeutsch) */
+(function(G){
+const P=["io","tu","lui/lei","noi","voi","loro"], PIMP=["—","tu","Lei","noi","voi","Loro"];
+const T=[
+ ["pres","Presente","Präsens","Indicativo","Jetzt, Gewohnheiten und nahe Zukunft: «Domani vado a Roma»."],
+ ["pp","Passato prossimo","Perfekt","Indicativo","Abgeschlossene Handlung in der Vergangenheit – die normale Vergangenheit beim Sprechen."],
+ ["imp","Imperfetto","Imperfekt","Indicativo","Beschreibungen, Gewohnheiten und Hintergrund in der Vergangenheit: «Da bambina giocavo…», «Mentre leggevo…»."],
+ ["trap","Trapassato prossimo","Plusquamperfekt","Indicativo","Etwas war schon vor einer anderen Vergangenheit passiert: «Quando sono arrivata, era già partito»."],
+ ["rem","Passato remoto","Passato remoto","Indicativo","Weit zurückliegende, abgeschlossene Ereignisse – vor allem in Büchern, Geschichte und in Süditalien."],
+ ["fut","Futuro semplice","Futur I","Indicativo","Zukunft und Vermutungen: «Sarà a casa» = Er ist wohl zu Hause."],
+ ["futa","Futuro anteriore","Futur II","Indicativo","In der Zukunft schon abgeschlossen: «Quando avrò finito, ti chiamo»."],
+ ["cond","Condizionale presente","Konditional (würde)","Condizionale","Wünsche, Höflichkeit, Ratschläge: «Vorrei un caffè», «Dovresti dormire»."],
+ ["conda","Condizionale passato","Konditional Vergangenheit","Condizionale","Hätte/wäre … : «Sarei venuta, ma…»; auch Zukunft aus Sicht der Vergangenheit: «Ha detto che sarebbe venuto»."],
+ ["cgp","Congiuntivo presente","Konjunktiv Präsens","Congiuntivo","Nach Meinung, Wunsch, Gefühl, Zweifel: «Penso che sia vero», «Voglio che tu venga»."],
+ ["cgpa","Congiuntivo passato","Konjunktiv Perfekt","Congiuntivo","Wie der Congiuntivo presente, aber für Vergangenes: «Penso che sia già partito»."],
+ ["cgi","Congiuntivo imperfetto","Konjunktiv Imperfekt","Congiuntivo","Nach «se» (irreale Bedingung) und nach Vergangenheit/Konditional: «Se avessi tempo…», «Vorrei che tu venissi»."],
+ ["cgt","Congiuntivo trapassato","Konjunktiv Plusquamperfekt","Congiuntivo","Irreale Vergangenheit: «Se avessi saputo, sarei venuta»."],
+ ["impv","Imperativo","Imperativ","Imperativo","Befehle und Bitten. Verneint bei «tu»: non + Infinitiv – «Non parlare!»."],
+ ["ger","Gerundio","Gerundium","Forme","«stare + gerundio» = gerade etwas tun: «Sto mangiando»."],
+ ["part","Participio passato","Partizip","Forme","Für alle zusammengesetzten Zeiten (mit avere oder essere)."]
+];
+const TBY={};T.forEach(t=>TBY[t[0]]={id:t[0],it:t[1],de:t[2],mood:t[3],why:t[4]});
+const ISC=new Set("capire finire preferire pulire spedire costruire colpire guarire sparire suggerire restituire unire fornire impedire ubbidire obbedire tradire stabilire definire gestire inserire riferire trasferire istruire".split(" "));
+const ESS=new Set("essere andare venire stare uscire rimanere nascere morire partire arrivare tornare piacere salire scendere succedere riuscire diventare cadere entrare restare sembrare costare durare piovere ritornare scappare crescere bastare mancare capitare dispiacere".split(" "));
+const S6=s=>s.split(",");
+const PRES={essere:S6("sono,sei,è,siamo,siete,sono"),avere:S6("ho,hai,ha,abbiamo,avete,hanno"),fare:S6("faccio,fai,fa,facciamo,fate,fanno"),andare:S6("vado,vai,va,andiamo,andate,vanno"),venire:S6("vengo,vieni,viene,veniamo,venite,vengono"),stare:S6("sto,stai,sta,stiamo,state,stanno"),dire:S6("dico,dici,dice,diciamo,dite,dicono"),dare:S6("do,dai,dà,diamo,date,danno"),potere:S6("posso,puoi,può,possiamo,potete,possono"),volere:S6("voglio,vuoi,vuole,vogliamo,volete,vogliono"),dovere:S6("devo,devi,deve,dobbiamo,dovete,devono"),sapere:S6("so,sai,sa,sappiamo,sapete,sanno"),bere:S6("bevo,bevi,beve,beviamo,bevete,bevono"),uscire:S6("esco,esci,esce,usciamo,uscite,escono"),riuscire:S6("riesco,riesci,riesce,riusciamo,riuscite,riescono"),rimanere:S6("rimango,rimani,rimane,rimaniamo,rimanete,rimangono"),morire:S6("muoio,muori,muore,moriamo,morite,muoiono"),piacere:S6("piaccio,piaci,piace,piacciamo,piacete,piacciono"),sedere:S6("siedo,siedi,siede,sediamo,sedete,siedono"),tenere:S6("tengo,tieni,tiene,teniamo,tenete,tengono"),salire:S6("salgo,sali,sale,saliamo,salite,salgono"),scegliere:S6("scelgo,scegli,sceglie,scegliamo,scegliete,scelgono"),togliere:S6("tolgo,togli,toglie,togliamo,togliete,tolgono"),durre:S6("duco,duci,duce,duciamo,ducete,ducono"),spegnere:S6("spengo,spegni,spegne,spegniamo,spegnete,spengono"),cuocere:S6("cuocio,cuoci,cuoce,cuociamo,cuocete,cuociono"),porre:S6("pongo,poni,pone,poniamo,ponete,pongono"),trarre:S6("traggo,trai,trae,traiamo,traete,traggono")};
+const WEAK={fare:"fac",dire:"dic",bere:"bev",durre:"duc",porre:"pon",trarre:"tra"};
+const FUT={essere:"sar",avere:"avr",fare:"far",andare:"andr",venire:"verr",stare:"star",dire:"dir",dare:"dar",potere:"potr",volere:"vorr",dovere:"dovr",sapere:"sapr",vedere:"vedr",bere:"berr",rimanere:"rimarr",vivere:"vivr",morire:"morr",tenere:"terr",durre:"durr",cadere:"cadr",porre:"porr",trarre:"trarr",parere:"parr"};
+const REMF={essere:S6("fui,fosti,fu,fummo,foste,furono"),stare:S6("stetti,stesti,stette,stemmo,steste,stettero"),dare:S6("diedi,desti,diede,demmo,deste,diedero"),dovere:S6("dovetti,dovesti,dovette,dovemmo,doveste,dovettero"),potere:S6("potei,potesti,poté,potemmo,poteste,poterono"),sedere:S6("sedetti,sedesti,sedette,sedemmo,sedeste,sedettero")};
+const REMS={avere:"ebb",fare:"fec",venire:"venn",dire:"diss",volere:"voll",sapere:"sepp",vedere:"vid",prendere:"pres",mettere:"mis",bere:"bevv",rimanere:"rimas",leggere:"less",scrivere:"scriss",chiudere:"chius",conoscere:"conobb",vivere:"viss",nascere:"nacqu",chiedere:"chies",rispondere:"rispos",scegliere:"scels",togliere:"tols",perdere:"pers",vincere:"vins",spendere:"spes",correre:"cors",piacere:"piacqu",tenere:"tenn",scendere:"sces",succedere:"success",durre:"duss",accendere:"acces",spegnere:"spens",piovere:"piovv",decidere:"decis",ridere:"ris",rompere:"rupp",cadere:"cadd",muovere:"moss",piangere:"pians",correggere:"corress",dipendere:"dipes",cuocere:"coss",porre:"pos",trarre:"trass",crescere:"crebb",nascondere:"nascos",ridurre:"riduss",offendere:"offes",difendere:"difes",uccidere:"uccis",dividere:"divis",discutere:"discuss",esprimere:"espress",apparire:"apparv",parere:"parv",tacere:"tacqu",giungere:"giuns",raggiungere:"raggiuns",spingere:"spins",dipingere:"dipins",stringere:"strins",scoprire:"scopers"};
+const PART={essere:"stato",avere:"avuto",fare:"fatto",dire:"detto",vedere:"visto",prendere:"preso",mettere:"messo",leggere:"letto",scrivere:"scritto",aprire:"aperto",coprire:"coperto",scoprire:"scoperto",offrire:"offerto",soffrire:"sofferto",chiudere:"chiuso",vivere:"vissuto",nascere:"nato",morire:"morto",chiedere:"chiesto",rispondere:"risposto",scegliere:"scelto",togliere:"tolto",perdere:"perso",vincere:"vinto",spendere:"speso",correre:"corso",piacere:"piaciuto",rimanere:"rimasto",bere:"bevuto",venire:"venuto",scendere:"sceso",succedere:"successo",durre:"dotto",accendere:"acceso",spegnere:"spento",decidere:"deciso",ridere:"riso",rompere:"rotto",muovere:"mosso",piangere:"pianto",correggere:"corretto",cuocere:"cotto",porre:"posto",trarre:"tratto",nascondere:"nascosto",offendere:"offeso",difendere:"difeso",uccidere:"ucciso",dividere:"diviso",discutere:"discusso",esprimere:"espresso",apparire:"apparso",parere:"parso",giungere:"giunto",raggiungere:"raggiunto",spingere:"spinto",dipingere:"dipinto",stringere:"stretto",dipendere:"dipeso",stare:"stato",conoscere:"conosciuto",tenere:"tenuto"};
+const CGP={essere:S6("sia,sia,sia,siamo,siate,siano"),avere:S6("abbia,abbia,abbia,abbiamo,abbiate,abbiano"),sapere:S6("sappia,sappia,sappia,sappiamo,sappiate,sappiano"),dare:S6("dia,dia,dia,diamo,diate,diano"),stare:S6("stia,stia,stia,stiamo,stiate,stiano"),dovere:S6("debba,debba,debba,dobbiamo,dobbiate,debbano")};
+const CGI={essere:S6("fossi,fossi,fosse,fossimo,foste,fossero"),dare:S6("dessi,dessi,desse,dessimo,deste,dessero"),stare:S6("stessi,stessi,stesse,stessimo,steste,stessero")};
+const IMPF={essere:S6("ero,eri,era,eravamo,eravate,erano")};
+const IMPT={essere:"sii",avere:"abbi",sapere:"sappi",andare:"va' / vai",fare:"fa' / fai",dare:"da' / dai",stare:"sta' / stai",dire:"di'"};
+const IMPV={essere:"siate",avere:"abbiate",sapere:"sappiate",volere:"vogliate"};
+const IMPERS={piovere:[2],succedere:[2,5],nevicare:[2],bastare:[2,5],capitare:[2,5]};
+const RP=["mi","ti","si","ci","vi","si"];
+const IRRKEYS=Object.keys(Object.assign({},PRES,FUT,REMF,REMS,PART,CGP)).filter(k=>k.length>=6);
+
+const STRI=new Set("invi sci avvi spi devi obli rinvi".split(" "));
+function j(stem,end,cls){ // ortografia dei verbi in -are
+  if(cls==="a"){
+    if(STRI.has(stem)) return /^ia/.test(end)?stem.slice(0,-1)+end:stem+end;
+    if(/[cg]$/.test(stem)&&/^[ie]/.test(end)) return stem+"h"+end;
+    if(/[cg]i$/.test(stem)&&/^[ie]/.test(end)) return stem.slice(0,-1)+end;
+    if(/i$/.test(stem)&&/^i/.test(end)) return stem.slice(0,-1)+end;
+  }
+  return stem+end;
+}
+function parsePP(pp){ // "sono andato/a" | "ho fatto" | "mi sono seduto/a" | "è successo"
+  if(!pp) return null; const w=pp.trim().split(/\s+/); if(w.length<2) return null;
+  const last=w[w.length-1].replace(/\/[ae]$/,""); const ess=w.some(x=>x==="sono"||x==="è"||x==="siamo"||x==="sei");
+  return {aux:ess?"essere":"avere",part:last};
+}
+const AUX={
+ avere:{pres:PRES.avere,imp:S6("avevo,avevi,aveva,avevamo,avevate,avevano"),fut:S6("avrò,avrai,avrà,avremo,avrete,avranno"),cond:S6("avrei,avresti,avrebbe,avremmo,avreste,avrebbero"),cgp:CGP.avere,cgi:S6("avessi,avessi,avesse,avessimo,aveste,avessero")},
+ essere:{pres:PRES.essere,imp:IMPF.essere,fut:S6("sarò,sarai,sarà,saremo,sarete,saranno"),cond:S6("sarei,saresti,sarebbe,saremmo,sareste,sarebbero"),cgp:CGP.essere,cgi:CGI.essere}
+};
+const COMP={pp:"pres",trap:"imp",futa:"fut",conda:"cond",cgpa:"cgp",cgt:"cgi"};
+
+function conj(inf0,pp){
+  let inf=String(inf0||"").trim().toLowerCase(), refl=false;
+  if(/[aei]rsi$/.test(inf)){ refl=true; inf=inf.slice(0,-2)+"e"; }
+  else if(/[uo]rsi$/.test(inf)){ refl=true; inf=inf.slice(0,-3)+"rre"; }
+  if(!/(are|ere|ire|rre)$/.test(inf)) return null;
+  let key=inf, pre="";
+  const known=k=>PRES[k]||FUT[k]||REMF[k]||REMS[k]||PART[k]||CGP[k]||WEAK[k];
+  if(!known(inf)){
+    if(/durre$/.test(inf)){ key="durre"; pre=inf.slice(0,-5); }
+    else if(/porre$/.test(inf)){ key="porre"; pre=inf.slice(0,-5); }
+    else if(/trarre$/.test(inf)&&inf!=="trarre"){ key="trarre"; pre=inf.slice(0,-6); }
+    else { const k=IRRKEYS.filter(k=>inf.endsWith(k)&&inf!==k).sort((a,b)=>b.length-a.length)[0]; if(k){ key=k; pre=inf.slice(0,-k.length); } }
+  }
+  const A=a=>a.map(x=>x==="—"?x:x.split(" / ").map(y=>pre+y).join(" / "));
+  let cls=inf.slice(-3,-2), stem=inf.slice(0,-3);
+  if(WEAK[key]){ cls="e"; stem=pre+WEAK[key]; }
+  if(cls==="r") return null;
+  const isc=ISC.has(inf)||ISC.has(key)&&!!pre;
+  const R={};
+  // presente
+  if(PRES[key]) R.pres=A(PRES[key]);
+  else if(cls==="a") R.pres=["o","i","a","iamo","ate","ano"].map(e=>j(stem,e,"a"));
+  else if(cls==="e") R.pres=["o","i","e","iamo","ete","ono"].map(e=>stem+e);
+  else R.pres=(isc?["isco","isci","isce","iamo","ite","iscono"]:["o","i","e","iamo","ite","ono"]).map(e=>stem+e);
+  // imperfetto
+  R.imp=IMPF[key]?A(IMPF[key]):["o","i","a","amo","ate","ano"].map(e=>stem+({a:"av",e:"ev",i:"iv"})[cls]+e);
+  // futuro / condizionale
+  const fs=FUT[key]?pre+FUT[key]:(cls==="a"?j(stem,"er","a"):stem+(cls==="e"?"er":"ir"));
+  R.fut=["ò","ai","à","emo","ete","anno"].map(e=>fs+e);
+  R.cond=["ei","esti","ebbe","emmo","este","ebbero"].map(e=>fs+e);
+  // passato remoto
+  if(REMF[key]) R.rem=A(REMF[key]);
+  else if(REMS[key]){ const s=pre+REMS[key], v=cls; R.rem=[s+"i",stem+v+"sti",s+"e",stem+v+"mmo",stem+v+"ste",s+"ero"]; }
+  else if(cls==="a") R.rem=["ai","asti","ò","ammo","aste","arono"].map(e=>j(stem,e,"a"));
+  else if(cls==="e") R.rem=["etti","esti","ette","emmo","este","ettero"].map(e=>stem+e);
+  else R.rem=["ii","isti","ì","immo","iste","irono"].map(e=>stem+e);
+  // congiuntivo presente
+  if(CGP[key]) R.cgp=A(CGP[key]);
+  else if(PRES[key]){ const s=R.pres[0].replace(/o$/,""); R.cgp=[s+"a",s+"a",s+"a",R.pres[3],R.pres[3].replace(/mo$/,"te"),s+"ano"]; }
+  else if(cls==="a") R.cgp=["i","i","i","iamo","iate","ino"].map(e=>j(stem,e,"a"));
+  else if(isc) R.cgp=["isca","isca","isca","iamo","iate","iscano"].map(e=>stem+e);
+  else R.cgp=["a","a","a","iamo","iate","ano"].map(e=>stem+e);
+  // congiuntivo imperfetto
+  if(CGI[key]) R.cgi=A(CGI[key]);
+  else { const b=R.imp[0].replace(/vo$/,""); R.cgi=["ssi","ssi","sse","ssimo","ste","ssero"].map(e=>b+e); }
+  // imperativo
+  let tu=IMPT[key]?A([IMPT[key]])[0]:(cls==="a"?j(stem,"a","a"):R.pres[1]);
+  R.impv=["—",tu,R.cgp[2],R.pres[3],IMPV[key]?A([IMPV[key]])[0]:R.pres[4],R.cgp[5]];
+  // gerundio, participio, ausiliare
+  const ger=(key==="essere"?"essendo":stem+(cls==="a"?"ando":"endo"));
+  const pq=parsePP(pp);
+  let part=pq?pq.part:(PART[key]?pre+PART[key]:stem+({a:"ato",e:"uto",i:"ito"})[cls]);
+  let aux=refl?"essere":pq?pq.aux:(ESS.has(inf)||ESS.has(key)?"essere":"avere");
+  const imps=IMPERS[inf];
+  const pSing=aux==="essere"&&/o$/.test(part)&&!imps?part+"/a":part, pPl=aux==="essere"&&/o$/.test(part)?part.replace(/o$/,imps?"i":"i/e"):part;
+  Object.keys(COMP).forEach(t=>{ R[t]=AUX[aux][COMP[t]].map((a,i)=>a+" "+(i<3?pSing:pPl)); });
+  // riflessivi
+  if(refl){
+    ["pres","imp","fut","cond","rem","cgp","cgi"].concat(Object.keys(COMP)).forEach(t=>{ R[t]=R[t].map((f,i)=>RP[i]+" "+f); });
+    const v=R.impv; R.impv=["—",v[1].split(" / ")[0]+"ti","si "+v[2],v[3]+"ci",v[4]+"vi","si "+v[5]];
+  }
+  if(imps) Object.keys(R).forEach(t=>{ R[t]=R[t].map((f,i)=>imps.includes(i)?f:"—"); });
+  if(imps) R.impv=R.impv.map(()=>"—");
+  return {inf:String(inf0).trim(),refl,aux,part:refl?part:part,partShow:pSing,ger:refl?ger+"si":ger,T:R,impers:!!imps};
+}
+function form(inf,pp,t,p){ const c=conj(inf,pp); if(!c) return ""; if(t==="ger") return c.ger; if(t==="part") return c.partShow; return (c.T[t]||[])[p]||""; }
+const say=s=>String(s||"").split(" / ")[0].replace(/o\/a\b/g,"o").replace(/i\/e\b/g,"i").replace(/'$/,"");
+G.ITCONJ={P,PIMP,T,TBY,conj,form,say,
+  label:(t,p)=>TBY[t].it+(t==="ger"||t==="part"?"":" · "+(t==="impv"?PIMP:P)[p]),
+  persons:t=>t==="ger"||t==="part"?[-1]:t==="impv"?[1,2,3,4,5]:[0,1,2,3,4,5]};
+})(typeof window!=="undefined"?window:globalThis);
+
 window.__PLUS_CFG={app:"ciao",member:"nikolina",ui:"de",lang:"it-IT",langEn:"Italian",uiEn:"German",tName:"Italienisch",
  url:"https://giacomocorica-sys.github.io/maple-english/ciao/",remTitle:"Ciao Italiano: 15 Minuten Italienisch",
  readHint:"Settings in Italy, especially Bergamo and Lombardy, food, family, travel.",
@@ -1230,6 +1363,7 @@ window.__PLUS_CFG={app:"ciao",member:"nikolina",ui:"de",lang:"it-IT",langEn:"Ita
   ["🛍️","Al mercato","At a market stall buying fruit and cheese; you are the stallholder."],
   ["⚽","Juve contro Hajduk","Friendly banter about football: you are an Italian Juventus fan, she supports Hajduk Split."],
   ["💊","In farmacia","At an Italian pharmacy with a headache; you are the pharmacist."]]};
+
 /* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
    classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
    Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
@@ -1298,16 +1432,21 @@ async function gModel(key,skip){
 async function gem(contents,opt){
   opt=opt||{}; const key=gkey(); if(!key) throw new Error("NOKEY");
   if(typeof contents==="string") contents=[{role:"user",parts:[{text:contents}]}];
-  const tried=[];
-  for(let n=0;n<3;n++){
+  const tried=[], noThink=[];
+  for(let n=0;n<5;n++){
     const m=await gModel(key,tried);
-    const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:opt.max||1500}};
+    const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:Math.max(4096,(opt.max||1500)*4)}};
+    if(!noThink.includes(m)){ if(/gemini-2\.5/.test(m)) body.generationConfig.thinkingConfig={thinkingBudget:/pro/.test(m)?128:0}; else if(/gemini-[3-9]/.test(m)) body.generationConfig.thinkingConfig={thinkingLevel:"low"}; }
     if(opt.json) body.generationConfig.responseMimeType="application/json";
     if(opt.system) body.systemInstruction={parts:[{text:opt.system}]};
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
-    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("").trim(); if(s) return opt.json?parseJ(s):s; throw new Error(L("Risposta vuota","Leere Antwort")); }
+    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim();
+      if(s){ if(!opt.json) return s; try{ return parseJ(s); }catch(e){ if(n<4) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
+      if(n<4) continue; throw new Error(L("Risposta vuota","Leere Antwort")); }
     const msg=(j.error&&j.error.message)||("HTTP "+r.status);
+    if(r.status===400&&/thinking/i.test(msg)&&!noThink.includes(m)){ noThink.push(m); continue; }
+    if(r.status===400&&/role|alternate|first content/i.test(msg)&&contents.length&&contents[0].role!=="user"){ contents=[{role:"user",parts:[{text:"(Start.)"}]}].concat(contents); continue; }
     if([404,429,500,503].includes(r.status)||/not found|quota|deprecated|no longer|not supported/i.test(msg)){ tried.push(m); localStorage.removeItem("plus-gem-model"); continue; }
     throw new Error(msg);
   }
@@ -1429,10 +1568,10 @@ function talk(title,desc){
     if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
     busy(true);
     try{
-      const contents=hist.length?hist:[{role:"user",parts:[{text:"(Start the scene with your first line.)"}]}];
-      const j=await gem(contents,{system:sys,json:true,temp:0.8,max:400});
+      if(!hist.length) hist.push({role:"user",parts:[{text:"(Start the scene with your first line.)"}]});
+      const j=await gem(hist,{system:sys,json:true,temp:0.8,max:400});
       hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); if(auto) say(j.reply||"");
-    }catch(e){ gemErr(e,()=>talk(title,desc)); }
+    }catch(e){ if(userText&&hist.length&&hist[hist.length-1].role==="user"){ hist.pop(); $p("#ci").value=userText; const ms=box.querySelectorAll(".msg.me"); if(ms.length) ms[ms.length-1].remove(); } gemErr(e,()=>talk(title,desc)); }
     busy(false);
   }
   $p("#cs").onclick=()=>{ const v=$p("#ci").value.trim(); if(!v) return; $p("#ci").value=""; turn(v); };
@@ -1440,7 +1579,7 @@ function talk(title,desc){
   $p("#cmic").onclick=async()=>{ if(!canListen()){ micErr(new Error("NOSR")); return; } $p("#cmic").textContent="🎙️"; try{ const h=(await listen()).split(" | ")[0]; if(h) $p("#ci").value=h; }catch(e){ micErr(e); } $p("#cmic").textContent="🎤"; };
   $p("#cA").onclick=()=>{ auto=!auto; $p("#cA").textContent="🔊 "+(auto?L("Lettura auto: sì","Vorlesen: an"):L("Lettura auto: no","Vorlesen: aus")); };
   $p("#cE").onclick=async()=>{
-    const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text);
+    const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text).filter(t=>!/^\(Start/.test(t));
     if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
     $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
     try{
@@ -1655,6 +1794,7 @@ const api={open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictati
 window.PLUS=api; return api;
 };
 
+
 /* ===== Extra (adattatore per le app PWA: Ciao, Maple, Francesca) ===== */
 (function(){
   try{ Object.values(S.custom||{}).forEach(it=>{ if(it&&it.key&&!ITEMS[it.key]) add(it); }); }catch(e){}
@@ -1687,6 +1827,7 @@ window.PLUS=api; return api;
   render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("plusCta")){ const v=document.getElementById("view"); v.insertAdjacentHTML("afterbegin",api.cta()); document.getElementById("plusCta").onclick=api.open; } }catch(e){} };
   try{ render(); }catch(e){}
 })();
+
 
 /* ===== Compiti d'italiano: Giacomo (ServusDeutsch, ruolo «teacher») assegna, Nikolina (Ciao Italiano, ruolo «student») ripassa e fa la verifica.
    Dati nel Firebase della Lernkontrolle, sotto /c/<chiave>/it/ ===== */
@@ -1903,6 +2044,7 @@ if(ROLE==="student"&&C) load().then(()=>{ try{ O.rerender&&O.rerender(); }catch(
 return {open:ROLE==="teacher"?teacherHome:studentHome,cta};
 };
 
+
 /* ===== Ciao: «Aufgaben von Giacomo» (compiti d'italiano assegnati da Giacomo) ===== */
 (function(){
   const IT=ITASKS_INIT({role:"student",cfgKey:"ciao-it-cfg",altCfgKey:"nk-coach-cfg",toast:m=>toast(m),speakIt:t=>speak(t),addXP:n=>{ addXP(n); save(); },rerender:()=>render()});
@@ -1911,6 +2053,7 @@ return {open:ROLE==="teacher"?teacherHome:studentHome,cta};
   render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("itCta")){ const v=document.getElementById("view"); v.insertAdjacentHTML("afterbegin",IT.cta()); document.getElementById("itCta").onclick=IT.open; } }catch(e){} };
   try{ render(); }catch(e){}
 })();
+
 
 }
 </script>

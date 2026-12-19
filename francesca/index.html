@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="English on Duty">
+<meta name="theme-color" content="#0b3d91">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#0b3d91">
 <title>English on Duty</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1135,6 +1135,7 @@ window.__PLUS_CFG={app:"fra",member:"francesca",ui:"it",lang:"en-GB",langEn:"Bri
   ["✈️","At the airport","At the airport check-in desk; you are the airline employee (luggage, seat, gate)."],
   ["🛍️","Returning a jumper","Returning a jumper that doesn't fit in a shop; you are the shop assistant."],
   ["👋","Meeting new friends","At a party with international students; you are a friendly English guy who asks about her life and job."]]};
+
 /* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
    classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
    Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
@@ -1203,16 +1204,21 @@ async function gModel(key,skip){
 async function gem(contents,opt){
   opt=opt||{}; const key=gkey(); if(!key) throw new Error("NOKEY");
   if(typeof contents==="string") contents=[{role:"user",parts:[{text:contents}]}];
-  const tried=[];
-  for(let n=0;n<3;n++){
+  const tried=[], noThink=[];
+  for(let n=0;n<5;n++){
     const m=await gModel(key,tried);
-    const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:opt.max||1500}};
+    const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:Math.max(4096,(opt.max||1500)*4)}};
+    if(!noThink.includes(m)){ if(/gemini-2\.5/.test(m)) body.generationConfig.thinkingConfig={thinkingBudget:/pro/.test(m)?128:0}; else if(/gemini-[3-9]/.test(m)) body.generationConfig.thinkingConfig={thinkingLevel:"low"}; }
     if(opt.json) body.generationConfig.responseMimeType="application/json";
     if(opt.system) body.systemInstruction={parts:[{text:opt.system}]};
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
-    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("").trim(); if(s) return opt.json?parseJ(s):s; throw new Error(L("Risposta vuota","Leere Antwort")); }
+    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim();
+      if(s){ if(!opt.json) return s; try{ return parseJ(s); }catch(e){ if(n<4) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
+      if(n<4) continue; throw new Error(L("Risposta vuota","Leere Antwort")); }
     const msg=(j.error&&j.error.message)||("HTTP "+r.status);
+    if(r.status===400&&/thinking/i.test(msg)&&!noThink.includes(m)){ noThink.push(m); continue; }
+    if(r.status===400&&/role|alternate|first content/i.test(msg)&&contents.length&&contents[0].role!=="user"){ contents=[{role:"user",parts:[{text:"(Start.)"}]}].concat(contents); continue; }
     if([404,429,500,503].includes(r.status)||/not found|quota|deprecated|no longer|not supported/i.test(msg)){ tried.push(m); localStorage.removeItem("plus-gem-model"); continue; }
     throw new Error(msg);
   }
@@ -1334,10 +1340,10 @@ function talk(title,desc){
     if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
     busy(true);
     try{
-      const contents=hist.length?hist:[{role:"user",parts:[{text:"(Start the scene with your first line.)"}]}];
-      const j=await gem(contents,{system:sys,json:true,temp:0.8,max:400});
+      if(!hist.length) hist.push({role:"user",parts:[{text:"(Start the scene with your first line.)"}]});
+      const j=await gem(hist,{system:sys,json:true,temp:0.8,max:400});
       hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); if(auto) say(j.reply||"");
-    }catch(e){ gemErr(e,()=>talk(title,desc)); }
+    }catch(e){ if(userText&&hist.length&&hist[hist.length-1].role==="user"){ hist.pop(); $p("#ci").value=userText; const ms=box.querySelectorAll(".msg.me"); if(ms.length) ms[ms.length-1].remove(); } gemErr(e,()=>talk(title,desc)); }
     busy(false);
   }
   $p("#cs").onclick=()=>{ const v=$p("#ci").value.trim(); if(!v) return; $p("#ci").value=""; turn(v); };
@@ -1345,7 +1351,7 @@ function talk(title,desc){
   $p("#cmic").onclick=async()=>{ if(!canListen()){ micErr(new Error("NOSR")); return; } $p("#cmic").textContent="🎙️"; try{ const h=(await listen()).split(" | ")[0]; if(h) $p("#ci").value=h; }catch(e){ micErr(e); } $p("#cmic").textContent="🎤"; };
   $p("#cA").onclick=()=>{ auto=!auto; $p("#cA").textContent="🔊 "+(auto?L("Lettura auto: sì","Vorlesen: an"):L("Lettura auto: no","Vorlesen: aus")); };
   $p("#cE").onclick=async()=>{
-    const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text);
+    const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text).filter(t=>!/^\(Start/.test(t));
     if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
     $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
     try{
@@ -1560,6 +1566,7 @@ const api={open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictati
 window.PLUS=api; return api;
 };
 
+
 /* ===== Extra (adattatore per le app PWA: Ciao, Maple, Francesca) ===== */
 (function(){
   try{ Object.values(S.custom||{}).forEach(it=>{ if(it&&it.key&&!ITEMS[it.key]) add(it); }); }catch(e){}
@@ -1592,6 +1599,7 @@ window.PLUS=api; return api;
   render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("plusCta")){ const v=document.getElementById("view"); v.insertAdjacentHTML("afterbegin",api.cta()); document.getElementById("plusCta").onclick=api.open; } }catch(e){} };
   try{ render(); }catch(e){}
 })();
+
 
 }
 </script>
