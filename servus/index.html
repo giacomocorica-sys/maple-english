@@ -17826,7 +17826,12 @@ window.AT_UNITS=[
   const A={
     app:"servus",member:"giacomo",ui:"it",lang:"de-AT",langEn:"German (Austrian standard, as spoken in Vienna)",uiEn:"Italian",tName:"tedesco",
     backup:false,reminders:false,
-    toast:m=>toast(m), speak:t=>speak(t), speakWait:t=>new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; res(); } }; try{ if(typeof speakThen==="function"&&!S.set.silent){ speakThen(t,fin); setTimeout(fin,8000+String(t||"").length*140); } else { speak(t); setTimeout(fin,1500); } }catch(e){ fin(); } }),
+    toast:m=>toast(m), speak:t=>speak(t), speakWait:t=>new Promise(res=>{ let done=false; const fin=()=>{ if(!done){ done=true; setTimeout(res,300); } };
+      try{ if(typeof speakThen==="function"&&!S.set.silent) speakThen(t,fin); else speak(t); }catch(e){ fin(); return; }
+      const SS=window.speechSynthesis, t0=Date.now(), max=8000+String(t||"").length*140; let seen=false, off=0;
+      const tick=()=>{ if(done) return; const sp=!!(SS&&(SS.speaking||SS.pending)); if(sp){ seen=true; off=0; } else if(seen) off+=200; const el=Date.now()-t0;
+        if((seen&&off>=800)||(!seen&&el>6000)||el>max){ fin(); return; } setTimeout(tick,200); };
+      setTimeout(tick,300); }),
     addXP:n=>{ addXP(n); try{ render(); }catch(e){} },
     xpDays:()=>S.xp||{}, level:lvNow,
     gemKey:()=>localStorage.getItem("servus-gemini-key")||"", setGemKey:v=>localStorage.setItem("servus-gemini-key",v),
