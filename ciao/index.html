@@ -1356,13 +1356,15 @@ window.__PLUS_CFG={app:"ciao",member:"nikolina",ui:"de",lang:"it-IT",langEn:"Ita
  url:"https://giacomocorica-sys.github.io/maple-english/ciao/",remTitle:"Ciao Italiano: 15 Minuten Italienisch",
  readHint:"Settings in Italy, especially Bergamo and Lombardy, food, family, travel.",
  topics:["Alltag","Essen und Restaurant","Reisen in Italien","Familie","Bergamo und Mailand","Fußball","Einkaufen","Einfache Nachrichten"],
- scenes:[["☕","Al bar","Ordering a cappuccino and a brioche at a bar in Bergamo; you are the barista."],
-  ["🍝","Cena dai genitori di Giacomo","Dinner at Giacomo's parents' house in Bergamo; you are his mother, warm and curious, asking about her life in Vienna."],
-  ["🍕","Al ristorante","At a trattoria in Milan; you are the waiter (menu, allergies, bill)."],
-  ["🚆","In stazione","Buying a train ticket from Milan to Bergamo; you are the ticket office clerk."],
-  ["🛍️","Al mercato","At a market stall buying fruit and cheese; you are the stallholder."],
-  ["⚽","Juve contro Hajduk","Friendly banter about football: you are an Italian Juventus fan, she supports Hajduk Split."],
-  ["💊","In farmacia","At an Italian pharmacy with a headache; you are the pharmacist."]]};
+ me:"Nikolina: Croatian, born and raised in Vienna, lives in Vienna with her Italian boyfriend Giacomo (from Bergamo, anaesthesia resident); she supports Hajduk Split, he supports Juventus", /*learnerMe*/
+ scenes:[["💬","Chiacchierata","A friendly Italian chats with Nikolina about her real life: her day, her work, Vienna, Croatia, her plans with Giacomo."],
+  ["🍝","Cena dai genitori di Giacomo","Nikolina is at dinner at Giacomo's parents' house in Bergamo; you are Giacomo's mother, warm and curious, asking about her life in Vienna."],
+  ["☕","Al bar","Nikolina is visiting Bergamo and orders breakfast at a bar; you are the barista."],
+  ["🍕","Al ristorante","Nikolina is at a trattoria in Milan with Giacomo; you are the waiter (menu, allergies, bill)."],
+  ["🚆","In stazione","Nikolina buys a train ticket from Milan to Bergamo; you are the ticket office clerk."],
+  ["🛍️","Al mercato","Nikolina buys fruit and cheese at a market stall in Bergamo; you are the stallholder."],
+  ["⚽","Juve contro Hajduk","Friendly banter about football with Nikolina: you are an Italian Juventus fan like Giacomo; she really supports Hajduk Split."],
+  ["💊","In farmacia","Nikolina is in an Italian pharmacy because she has a headache; you are the pharmacist."]]};
 
 /* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
    classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
@@ -1549,7 +1551,7 @@ function pron(){
 /* ================= 2. CONVERSAZIONE ================= */
 function chat(){
   const sc=A.scenes||[];
-  show(L("Conversazione","Gespräch"),`<p class="mu">${L(`Scegli una situazione: l'AI fa l'altra persona e ti risponde in ${T}. Alla fine ti corregge gli errori.`,`Wähle eine Situation: die KI spielt die andere Person und antwortet auf ${T}. Am Ende korrigiert sie deine Fehler.`)}</p>
+  show(L("Conversazione","Gespräch"),`<p class="mu">${L(`Scegli una situazione: tu sei sempre te stesso/a, l'AI fa l'altra persona e ti risponde in ${T}. Alla fine ti corregge gli errori.`,`Wähle eine Situation: du bist immer du selbst, die KI ist die andere Person und antwortet auf ${T}. Am Ende korrigiert sie deine Fehler.`)}</p>
 ${sc.map((s,i)=>`<button class="tile" style="width:100%;min-height:0;margin-bottom:8px" data-sc="${i}"><b>${E(s[0])} ${E(s[1])}</b><span>${E(s[2])}</span></button>`).join("")}
 <div class="pc"><b>${L("Oppure inventa tu la scena","Oder erfinde selbst eine Szene")}</b><input id="scF" placeholder="${L("es. chiedo informazioni in farmacia","z.B. ich frage in der Apotheke nach")}" style="margin-top:8px"><button class="pbtn w" id="scG" style="margin-top:8px">${L("Inizia","Starten")}</button></div>`);
   $$p("[data-sc]").forEach(b=>b.onclick=()=>talk(sc[+b.dataset.sc][1],sc[+b.dataset.sc][2]));
@@ -1557,7 +1559,8 @@ ${sc.map((s,i)=>`<button class="tile" style="width:100%;min-height:0;margin-bott
 }
 function talk(title,desc){
   const lv=(A.level&&A.level())||"A2";
-  const sys=`You are a role-play partner for a language learner. The learner studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}. Scene: ${desc}. You play the other person (not the learner), stay in role, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
+  const me=A.me||"";
+  const sys=`You are a conversation partner for a language learner who studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}.${me?` The learner is ${me}.`:""} IMPORTANT: the learner always speaks as themselves, with their real name, life and opinions. Never ask them to play a character, a profession or a role, never invent facts about them, and if you need to know something about them, ask. Situation: ${desc}. You may be the other person in the situation (waiter, clerk, friend…); stay natural, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
   const hist=[]; let auto=true;
   const c=show(title,`<div id="cm"></div><div class="pc" style="position:sticky;bottom:0"><div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`Scrivi in ${T}…`,`Auf ${T} schreiben…`)}" autocapitalize="sentences"><button class="pbtn" id="cmic" aria-label="mic" style="flex:none">🎤</button><button class="pbtn" id="cs" style="flex:none">➤</button></div>
 <div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
@@ -1583,7 +1586,7 @@ function talk(title,desc){
     if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
     $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
     try{
-      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a role-play ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
+      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a conversation ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
       try{ A.addXP(10+mine.length*2); }catch(e){}
       const ws=j.words||[];
       show(L("Correzioni","Korrekturen"),`<div class="pc">${E(j.summary||"")}</div>${(j.corrections||[]).length?`<div class="pc"><b>${L("Da correggere","Zu verbessern")}</b>${j.corrections.map(x=>`<div class="cor"><s>${E(x.wrong)}</s><br><b>${E(x.right)}</b> <button class="pbtn s" data-say="${E(x.right)}" style="padding:4px 8px">🔊</button><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore importante!","Keine wichtigen Fehler!")}</div>`}${wordsHTML(ws,"cW")}<button class="pbtn s w" id="cR">${L("Nuova conversazione","Neues Gespräch")}</button>`);

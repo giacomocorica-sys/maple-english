@@ -17139,7 +17139,7 @@ function pron(){
 /* ================= 2. CONVERSAZIONE ================= */
 function chat(){
   const sc=A.scenes||[];
-  show(L("Conversazione","Gespräch"),`<p class="mu">${L(`Scegli una situazione: l'AI fa l'altra persona e ti risponde in ${T}. Alla fine ti corregge gli errori.`,`Wähle eine Situation: die KI spielt die andere Person und antwortet auf ${T}. Am Ende korrigiert sie deine Fehler.`)}</p>
+  show(L("Conversazione","Gespräch"),`<p class="mu">${L(`Scegli una situazione: tu sei sempre te stesso/a, l'AI fa l'altra persona e ti risponde in ${T}. Alla fine ti corregge gli errori.`,`Wähle eine Situation: du bist immer du selbst, die KI ist die andere Person und antwortet auf ${T}. Am Ende korrigiert sie deine Fehler.`)}</p>
 ${sc.map((s,i)=>`<button class="tile" style="width:100%;min-height:0;margin-bottom:8px" data-sc="${i}"><b>${E(s[0])} ${E(s[1])}</b><span>${E(s[2])}</span></button>`).join("")}
 <div class="pc"><b>${L("Oppure inventa tu la scena","Oder erfinde selbst eine Szene")}</b><input id="scF" placeholder="${L("es. chiedo informazioni in farmacia","z.B. ich frage in der Apotheke nach")}" style="margin-top:8px"><button class="pbtn w" id="scG" style="margin-top:8px">${L("Inizia","Starten")}</button></div>`);
   $$p("[data-sc]").forEach(b=>b.onclick=()=>talk(sc[+b.dataset.sc][1],sc[+b.dataset.sc][2]));
@@ -17147,7 +17147,8 @@ ${sc.map((s,i)=>`<button class="tile" style="width:100%;min-height:0;margin-bott
 }
 function talk(title,desc){
   const lv=(A.level&&A.level())||"A2";
-  const sys=`You are a role-play partner for a language learner. The learner studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}. Scene: ${desc}. You play the other person (not the learner), stay in role, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
+  const me=A.me||"";
+  const sys=`You are a conversation partner for a language learner who studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}.${me?` The learner is ${me}.`:""} IMPORTANT: the learner always speaks as themselves, with their real name, life and opinions. Never ask them to play a character, a profession or a role, never invent facts about them, and if you need to know something about them, ask. Situation: ${desc}. You may be the other person in the situation (waiter, clerk, friend…); stay natural, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
   const hist=[]; let auto=true;
   const c=show(title,`<div id="cm"></div><div class="pc" style="position:sticky;bottom:0"><div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`Scrivi in ${T}…`,`Auf ${T} schreiben…`)}" autocapitalize="sentences"><button class="pbtn" id="cmic" aria-label="mic" style="flex:none">🎤</button><button class="pbtn" id="cs" style="flex:none">➤</button></div>
 <div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
@@ -17173,7 +17174,7 @@ function talk(title,desc){
     if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
     $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
     try{
-      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a role-play ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
+      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a conversation ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
       try{ A.addXP(10+mine.length*2); }catch(e){}
       const ws=j.words||[];
       show(L("Correzioni","Korrekturen"),`<div class="pc">${E(j.summary||"")}</div>${(j.corrections||[]).length?`<div class="pc"><b>${L("Da correggere","Zu verbessern")}</b>${j.corrections.map(x=>`<div class="cor"><s>${E(x.wrong)}</s><br><b>${E(x.right)}</b> <button class="pbtn s" data-say="${E(x.right)}" style="padding:4px 8px">🔊</button><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore importante!","Keine wichtigen Fehler!")}</div>`}${wordsHTML(ws,"cW")}<button class="pbtn s w" id="cR">${L("Nuova conversazione","Neues Gespräch")}</button>`);
@@ -17697,7 +17698,8 @@ window.AT_UNITS=[
     gemKey:()=>localStorage.getItem("servus-gemini-key")||"", setGemKey:v=>localStorage.setItem("servus-gemini-key",v),
     readHint:"Settings in Vienna and Austria; sometimes hospital life. Use Austrian vocabulary where natural (Jänner, Paradeiser…).",
     topics:["Vita a Vienna","In ospedale","Al supermercato","Uffici e burocrazia","Casa e vicini","Trasporti (Wiener Linien)","Tempo libero","Notizie semplici"],
-    scenes:[["☕","Im Kaffeehaus","At a traditional Viennese coffee house; you are the waiter (Herr Ober): Melange, Verlängerter, Kipferl, paying."],
+    me:"Giacomo: Italian from Bergamo, anaesthesia resident living in Vienna (3rd district) with his Croatian-Viennese girlfriend Nikolina", /*learnerMe*/
+ scenes:[["☕","Im Kaffeehaus","At a traditional Viennese coffee house; you are the waiter (Herr Ober): Melange, Verlängerter, Kipferl, paying."],
       ["🛒","Beim Billa","At a Billa supermarket checkout in Vienna; you are the cashier (Sackerl, jö-Bonus card, paying)."],
       ["🏛️","Am Magistrat","At the Vienna Magistrat registering residence (Meldezettel); you are the clerk."],
       ["🩺","Prämedikationsgespräch","Pre-anaesthesia consultation: the learner is the anaesthetist; you are a 60-year-old patient before knee surgery with hypertension and a penicillin allergy."],
