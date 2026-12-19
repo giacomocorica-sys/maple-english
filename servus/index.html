@@ -16957,6 +16957,8 @@ G.ITCONJ={P,PIMP,T,TBY,conj,form,say,
 /* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
    classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
    Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
+function pxToast(m){ let t=document.getElementById("pxToast"); if(!t){ t=document.createElement("div"); t.id="pxToast"; t.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui,sans-serif;z-index:100000;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.25)"; document.body.appendChild(t); } t.textContent=m; t.style.opacity="1"; clearTimeout(pxToast.h); pxToast.h=setTimeout(()=>{ t.style.opacity="0"; },2600); }
+window.pxToast=pxToast;
 window.PLUS_INIT=function(A){
 "use strict";
 const FB="https://app-studio-197e8-default-rtdb.europe-west1.firebasedatabase.app";
@@ -16966,7 +16968,7 @@ const de=A.ui==="de";
 const L=(it,d)=>de?d:it;
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
-const toast=m=>{ try{ A.toast(m); }catch(e){} };
+const toast=m=>{ const ov=document.getElementById("px"); if(ov&&ov.classList.contains("on")){ pxToast(m); return; } try{ A.toast(m); }catch(e){ pxToast(m); } };
 const say=t=>{ try{ A.speak(t); }catch(e){} };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
@@ -17008,7 +17010,8 @@ P.querySelector("#pxX").onclick=()=>{ P.classList.remove("on"); stopListen(); tr
 P.querySelector("#pxB").onclick=()=>hub();
 
 /* ---------- Gemini ---------- */
-const gkey=()=>{ try{ return String(A.gemKey()||"").trim(); }catch(e){ return ""; } };
+const cleanKeyP=s=>{s=String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\u00A0]/g,"");const m=s.match(/AIza[0-9A-Za-z_\-]{30,}/);return m?m[0]:s.replace(/\s+/g,"").replace(/^["'«»“”‘’]+|["'«»“”‘’.,;]+$/g,"");};
+const gkey=()=>{ try{ return cleanKeyP(A.gemKey()); }catch(e){ return ""; } };
 async function gModel(key,skip){
   skip=skip||[]; let m=localStorage.getItem("plus-gem-model"); if(m&&!skip.includes(m)) return m;
   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
@@ -17047,9 +17050,21 @@ function needKey(back){
   show("Gemini",`<div class="pc"><b>${L("Serve la chiave Gemini (gratis)","Du brauchst den Gemini-Schlüssel (gratis)")}</b><p class="mu">${L("È la stessa che usi per «Valuta il mio andamento». Incollala qui una volta sola.","Es ist derselbe Schlüssel wie bei «Meinen Fortschritt bewerten». Nur einmal einfügen.")}</p>
   <input id="gk" placeholder="AIza…" autocapitalize="off" autocorrect="off"><div class="row2"><button class="pbtn s" id="gkL">${L("Crea chiave gratis","Gratis-Schlüssel erstellen")}</button><button class="pbtn" id="gkS">${L("Salva","Speichern")}</button></div></div>`);
   $p("#gkL").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
-  $p("#gkS").onclick=()=>{ const v=$p("#gk").value.trim(); if(!/^AIza[\w-]{20,}$/.test(v)){ toast(L("Chiave non valida","Ungültiger Schlüssel")); return; } try{ A.setGemKey(v); }catch(e){} toast(L("Salvata ✓","Gespeichert ✓")); back&&back(); };
+  $p("#gkS").onclick=async()=>{ const v=cleanKeyP($p("#gk").value); const out=$p("#gkM")||(()=>{ const d=document.createElement("div"); d.id="gkM"; d.className="mu"; d.style.marginTop="8px"; $p("#gkS").parentNode.after(d); return d; })();
+    if(v.length<30||/\s/.test(v)){ out.style.color="#d33"; out.textContent=L("Chiave incompleta: copiala di nuovo per intero (inizia con AIza…).","Schlüssel unvollständig: kopiere ihn nochmal ganz (beginnt mit AIza…)."); return; }
+    out.style.color=""; out.textContent=L("Provo la chiave…","Teste den Schlüssel…");
+    try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=5&key="+encodeURIComponent(v)); const j=await r.json().catch(()=>({}));
+      if(!r.ok){ out.style.color="#d33"; out.textContent=gemHint((j.error&&j.error.message)||("HTTP "+r.status)); return; } }
+    catch(e){ out.style.color="#d33"; out.textContent=L("Nessuna connessione a Google: riprova.","Keine Verbindung zu Google: bitte nochmal versuchen."); return; }
+    try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); toast(L("Chiave funzionante ✓","Schlüssel funktioniert ✓")); back&&back(); };
 }
-function gemErr(e,back){ if(e&&e.message==="NOKEY"){ needKey(back); return; } toast((e&&e.message)||String(e)); }
+function gemHint(m){ m=String(m||"");
+  if(/API key not valid|API_KEY_INVALID|invalid api key/i.test(m)) return L("Google dice che la chiave non è valida: copiala di nuovo per intero da aistudio.google.com/apikey.","Google sagt, der Schlüssel ist ungültig: kopiere ihn nochmal ganz von aistudio.google.com/apikey.");
+  if(/referer|android|ios|blocked|restrict|PERMISSION_DENIED/i.test(m)) return L("La chiave è limitata a un'app o a un sito: in Google AI Studio togli le restrizioni o crea una chiave nuova.","Der Schlüssel ist auf eine App oder Website beschränkt: in Google AI Studio die Einschränkung entfernen oder einen neuen Schlüssel erstellen.");
+  if(/quota|RESOURCE_EXHAUSTED|rate/i.test(m)) return L("Limite gratuito raggiunto per ora: riprova più tardi.","Gratis-Limit im Moment erreicht: bitte später nochmal.");
+  if(/location|region|not supported/i.test(m)) return L("Gemini non è disponibile da qui con questa chiave.","Gemini ist von hier mit diesem Schlüssel nicht verfügbar.");
+  return "Gemini: "+m; }
+function gemErr(e,back){ if(e&&e.message==="NOKEY"){ needKey(back); return; } const m=(e&&e.message)||String(e); if(/API key not valid|API_KEY_INVALID/i.test(m)){ toast(gemHint(m)); needKey(back); return; } toast(gemHint(m)); }
 
 /* ---------- microfono ---------- */
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -17154,7 +17169,7 @@ function talk(title,desc){
 <div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
   const box=$p("#cm");
   const add=(who,t,tr)=>{ const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=E(t)+(tr?`<div class="tr">${E(tr)}</div>`:""); if(who==="ai"){ d.title=L("Tocca per la traduzione","Tippen für die Übersetzung"); d.onclick=()=>{ d.classList.toggle("show"); say(t); }; } box.appendChild(d); d.scrollIntoView({block:"end"}); };
-  const busy=v=>{ $p("#cs").disabled=v; $p("#cmic").disabled=v; };
+  const busy=v=>{ const a=$p("#cs"), b=$p("#cmic"); if(a) a.disabled=v; if(b) b.disabled=v; };
   async function turn(userText){
     if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
     busy(true);
@@ -17394,7 +17409,7 @@ const ROLE=O.role, de=ROLE==="student";
 const L=(it,d)=>de?d:it;
 const P=window.PLUS; if(!P) return;
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const toast=m=>{ try{ O.toast(m); }catch(e){} };
+const toast=m=>{ const ov=document.getElementById("px"); if(ov&&ov.classList.contains("on")&&window.pxToast){ window.pxToast(m); return; } try{ O.toast(m); }catch(e){} };
 const say=t=>{ try{ O.speakIt(t); }catch(e){} };
 const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
 const today=()=>dk(Date.now());
@@ -17409,7 +17424,7 @@ const PN=["io","tu","lui/lei","noi","voi","loro"];
 function vInit(x){ // compiti vecchi: «Presente (io)» ecc. → id dei tempi
   if(x.tid) return x; const X=window.ITCONJ; x.tid=[]; x.pers=[];
   Object.keys(x.forms||{}).forEach(k=>{ if(k===FORMS[0]){ x.tid.push("pres"); x.pers.push(0); return; } if(k===FORMS[1]){ x.tid.push("pp"); x.pers.push(0); return; }
-    const [tn,pr]=k.split(" · "); const t=X&&X.T.find(r=>r[1]===tn); if(t) x.tid.push(t[0]); const i=PN.indexOf(pr); if(i>=0) x.pers.push(i); else if(pr==="Lei") x.pers.push(2); else if(pr==="Loro") x.pers.push(5); });
+    const [tn,pr0]=k.split(" · "); const pr=String(pr0||"").replace(/∕/g,"/"); const t=X&&X.T.find(r=>r[1]===tn); if(t) x.tid.push(t[0]); const i=PN.indexOf(pr); if(i>=0) x.pers.push(i); else if(pr==="Lei") x.pers.push(2); else if(pr==="Loro") x.pers.push(5); });
   if(!x.tid.length) x.tid=["pres","pp"]; if(!x.pers.length) x.pers=[0];
   x.tid=[...new Set(x.tid)]; x.pers=[...new Set(x.pers)];
   if(!x.pp&&x.forms&&x.forms[FORMS[1]]) x.pp=x.forms[FORMS[1]];
@@ -17419,16 +17434,18 @@ function vForms(x){ const X=window.ITCONJ, o={}; if(!X) return x.forms||{}; cons
     if(t==="ger"){ o[X.TBY.ger.it]=c.ger; return; } if(t==="part"){ o[X.TBY.part.it]=c.partShow; return; }
     x.pers.slice().sort().forEach(i=>{ if(t==="impv"&&i===0) return; const f=c.T[t][i]; if(!f||f==="—") return;
       o[X.TBY[t].it+" · "+(t==="impv"?X.PIMP:X.P)[i]]=f; }); });
-  return o; }
+  return fbKeys(o); }
+function fbKeys(o){ const r={}; Object.keys(o||{}).forEach(k=>{ r[String(k).replace(/\//g,"∕").replace(/[.#$\[\]]/g," ")]=o[k]; }); return r; }
 
 /* ---------- collegamento (stesso codice NK1 della Lernkontrolle) ---------- */
 const CFGK=O.cfgKey;
 let C=null; try{ C=JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){}
 if(!C&&O.altCfgKey){ try{ C=JSON.parse(localStorage.getItem(O.altCfgKey)||"null"); if(C) localStorage.setItem(CFGK,JSON.stringify(C)); }catch(e){} }
 function readCode(s){ const m=String(s||"").match(/NK1\.([A-Za-z0-9_\-]+)/); if(!m) return null; try{ let b=m[1].replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; const o=JSON.parse(atob(b)); return o.u&&o.k&&o.k.length>=24?{u:o.u,k:o.k}:null; }catch(e){ return null; } }
+function tfetch(u,o,ms){ const c=window.AbortController?new AbortController():null; const t=setTimeout(()=>{ try{ c&&c.abort(); }catch(e){} },ms||15000); return fetch(u,Object.assign({},o||{},c?{signal:c.signal}:{})).finally(()=>clearTimeout(t)); }
 async function fb(path,method,body){
-  const r=await fetch(`${C.u}/c/${C.k}/it/${path}.json`,{method:method||"GET",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
-  if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+  const r=await tfetch(`${C.u}/c/${C.k}/it/${path}.json`,{method:method||"GET",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
+  if(!r.ok){ let m=""; try{ m=((await r.json())||{}).error||""; }catch(e){} throw new Error("HTTP "+r.status+(m?" – "+m:"")); } return r.json();
 }
 let D={pk:{},usage:{}};
 try{ D=JSON.parse(localStorage.getItem("itasks-cache-"+ROLE)||"null")||D; }catch(e){}
@@ -17446,6 +17463,8 @@ function chip(p){ const i=info(p);
   if(i.waiting) return `<span class="chip" style="background:rgba(59,130,246,.18)">📝 ${L("Verifica da valutare","Wartet auf Bewertung")}</span>`;
   if(i.overdue) return `<span class="chip" style="background:rgba(239,68,68,.18)">⏰ ${L("Scaduto","Überfällig")}</span>`;
   if(p.status==="retry") return `<span class="chip" style="background:rgba(245,158,11,.2)">🔁 ${L("Da ripetere","Wiederholen")}</span>`;
+  if(ROLE==="teacher"&&!p.seenAt&&!(p.reviews&&Object.keys(p.reviews).length)) return `<span class="chip">📨 Inviato · non ancora visto</span>`;
+  if(ROLE==="teacher"&&p.seenAt&&!(p.reviews&&Object.keys(p.reviews).length)) return `<span class="chip" style="background:rgba(59,130,246,.15)">📬 Visto ${new Date(p.seenAt).toLocaleString("it-IT",{weekday:"short",hour:"2-digit",minute:"2-digit"})}</span>`;
   return `<span class="chip">📖 ${L("In corso","Läuft")}</span>`; }
 const PXQ=s=>document.getElementById("px").querySelector(s), PXA=s=>document.getElementById("px").querySelectorAll(s);
 const css=document.createElement("style"); css.textContent=`#px .chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(127,127,127,.15);white-space:nowrap}#px .it2{border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:10px;margin-bottom:8px}#px .pk{display:flex;gap:8px;align-items:center;cursor:pointer}#px .pk .t{flex:1;min-width:0}`; document.head.appendChild(css);
@@ -17464,8 +17483,8 @@ function vsearch(q){ const v=voc(); if(!v) return null; q=fold(q).replace(/^(il|
   const a=[],b=[],c=[]; for(const e of v){ const n=e.n.replace(/^(il|lo|la|l'|i|gli|le) ?/,""); if(n===q||e.nt===q) a.push(e); else if(n.startsWith(q)) b.push(e); else if(e.k!=="s"&&(e.nt.split(/[ ,;\/()]+/).includes(q)||e.nt.startsWith(q))) c.push(e); else if(q.length>=4&&e.n.includes(q)) c.push(e); }
   return [...a,...b,...c].slice(0,25); }
 async function autoTr(x){ const f=(voc()||[]).find(e=>e.n===fold(x)); if(f) return f.tr;
-  try{ const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=it&tl=de&dt=t&q="+encodeURIComponent(x)); if(r.ok){ const j=await r.json(); const s=((j&&j[0])||[]).map(y=>y&&y[0]||"").join("").trim(); if(s) return s; } }catch(e){}
-  try{ const r=await fetch("https://api.mymemory.translated.net/get?langpair=it|de&q="+encodeURIComponent(x)); if(r.ok){ const j=await r.json(); const s=j&&j.responseData&&j.responseData.translatedText; if(s&&!/MYMEMORY/i.test(s)) return String(s).trim(); } }catch(e){}
+  try{ const r=await tfetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=it&tl=de&dt=t&q="+encodeURIComponent(x)); if(r.ok){ const j=await r.json(); const s=((j&&j[0])||[]).map(y=>y&&y[0]||"").join("").trim(); if(s) return s; } }catch(e){}
+  try{ const r=await tfetch("https://api.mymemory.translated.net/get?langpair=it|de&q="+encodeURIComponent(x)); if(r.ok){ const j=await r.json(); const s=j&&j.responseData&&j.responseData.translatedText; if(s&&!/MYMEMORY/i.test(s)) return String(s).trim(); } }catch(e){}
   return ""; }
 
 async function teacherHome(){
@@ -17514,14 +17533,21 @@ async function teacherForm(id){
   };
   const p0={};
   async function save(){
-    const g=s=>PXQ(s); const title=g("#fT").value.trim(); if(!title){ toast("Manca il titolo"); return; } if(!FI.length){ toast("Aggiungi almeno un elemento"); return; }
-    g("#fS").disabled=true;
-    for(const x of FI){ if(!x.tr&&x.t!=="q"){ toast("Traduco «"+x.x+"»…"); x.tr=await autoTr(x.x); x.auto=true; if(!x.tr){ toast("Nessuna traduzione per «"+x.x+"»: scrivila tu"); g("#fS").disabled=false; return; } } }
-    const due=g("#fD").value||addDays(today(),7);
-    const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"){ vInit(x); const f=vForms(x); if(Object.keys(f).length) o.forms=f; } return o; })};
-    try{ if(p){ data.start=p.start&&p.start<=due?p.start:today(); await fb("pk/"+id,"PATCH",data); }
+    const g=s=>PXQ(s), btn=g("#fS");
+    const msg=(t,err)=>{ let m=PXQ("#fMsg"); if(!m&&btn){ m=document.createElement("div"); m.id="fMsg"; btn.parentNode.insertBefore(m,btn); } if(m){ m.className="pc"; m.style.cssText=err?"border-color:#d33;color:#d33":""; m.textContent=t; } toast(t); };
+    const title=g("#fT").value.trim(); if(!title){ msg("Manca il titolo",1); return; } if(!FI.length){ msg("Aggiungi almeno un elemento",1); return; }
+    btn.disabled=true; const lab=btn.textContent; btn.textContent="Invio in corso…";
+    try{
+      for(const x of FI){ if(!x.tr&&x.t!=="q"){ msg("Traduco «"+x.x+"»…"); x.tr=await autoTr(x.x); x.auto=true; if(!x.tr) throw new Error("nessuna traduzione per «"+x.x+"»: scrivila tu nel campo della traduzione"); } }
+      const due=g("#fD").value||addDays(today(),7);
+      const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"){ vInit(x); const f=vForms(x); if(Object.keys(f).length) o.forms=f; } return o; })};
+      msg("Invio a Nikolina…");
+      if(p){ data.start=p.start&&p.start<=due?p.start:today(); await fb("pk/"+id,"PATCH",data); }
       else{ Object.assign(data,{start:today(),created:Date.now(),status:"open"}); await fb("pk","POST",data); }
-      toast(p?"Salvato ✓":"Mandato a Nikolina 💌"); teacherHome(); }catch(e){ g("#fS").disabled=false; toast("Errore: "+e.message); }
+      FI=[];
+      P.show(p?"Compito salvato":"Compito inviato",`<div class="pc" style="text-align:center"><div style="font-size:44px">💌</div><b style="font-size:18px">${p?"Modifiche salvate":"Mandato a Nikolina"}</b><p class="mu">«${E(title)}» · ${data.items.length} elementi · verifica entro ${fmtD(due)}.<br>Lo trova in Ciao Italiano, nella scheda «Aufgaben von Giacomo». Qui vedrai quando lo apre.</p></div><button class="pbtn w" id="okH">Torna ai compiti</button>`);
+      PXQ("#okH").onclick=teacherHome; toast(p?"Salvato ✓":"Mandato a Nikolina 💌");
+    }catch(e){ btn.disabled=false; btn.textContent=lab; const m=String(e&&e.name==="AbortError"?"la connessione non risponde, riprova":(e&&e.message)||e); msg("Non inviato: "+m,1); }
   }
   draw();
 }
@@ -17572,6 +17598,7 @@ if(ROLE==="student"){
 async function studentHome(){
   if(!C){ pairView(studentHome); return; }
   await load();
+  Object.entries(D.pk||{}).forEach(([id,p])=>{ if(!p.seenAt){ p.seenAt=Date.now(); fb("pk/"+id,"PATCH",{seenAt:p.seenAt}).catch(()=>{}); } });
   const pks=Object.entries(D.pk||{}).map(([id,p])=>({id,p,i:info(p)})).sort((a,b)=>(a.i.passed-b.i.passed)||String(a.p.due).localeCompare(String(b.p.due)));
   P.show("Aufgaben von Giacomo",pks.length?pks.map(x=>{ const p=x.p,i=x.i,v=p.verdict; return `<div class="pc"><div style="display:flex;gap:8px;align-items:flex-start"><b style="flex:1;font-size:17px">${E(p.title)}</b>${chip(p)}</div>${p.note?`<div>💬 ${E(p.note)}</div>`:""}
 <div class="mu">${items(p).length} Elemente · Wiederholen ${EVERY[p.every]||""} · Test bis <b>${fmtD(p.due)}</b></div>${(p.reviews||{})[today()]?`<div style="color:#16a34a;font-weight:700">✅ Heute schon wiederholt</div>`:""}

@@ -1110,7 +1110,8 @@ async function coAsk(key,text){const tried=[];let r,j;
  if(!r)throw new Error("no Gemini model available for this key");
  if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
  const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("");if(!s)throw new Error("empty");return s;}
-async function openCoach(){const st=coStats();let key="";try{key=(localStorage.getItem(GKEY)||"").trim();}catch(e){}
+const cleanKey=s=>{s=String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\u00A0]/g,"");const m=s.match(/AIza[0-9A-Za-z_\-]{30,}/);return m?m[0]:s.replace(/\s+/g,"").replace(/^["'«»“”‘’]+|["'«»“”‘’.,;]+$/g,"");};
+async function openCoach(){const st=coStats();let key="";try{key=cleanKey(localStorage.getItem(GKEY)||"");}catch(e){}
  const kb=`<input id="coKey" type="password" placeholder="${CO.ph}" value="${esc(key)}" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit"><div class="grid2" style="margin-top:8px"><button class="btn sec" id="coSave">${CO.save}</button><button class="btn ghost" id="coGet">${CO.get}</button></div>`;
  modal(`<h2 style="margin:0 0 4px">🤖 ${CO.title}</h2><div class="mute small" style="margin-bottom:10px">${CO.intro}</div>
   ${key?`<div class="card" id="coAi" style="margin:0 0 12px"><div class="mute">⏳ ${CO.wait}</div></div>`:`<div class="card" style="margin:0 0 12px"><b>${CO.setup}</b><ol class="small" style="margin:6px 0 10px;padding-left:20px">${CO.steps.map(x=>`<li>${x}</li>`).join("")}</ol>${kb}<div class="mute small" style="margin-top:8px">${CO.local_only}</div></div>`}
@@ -1118,7 +1119,7 @@ async function openCoach(){const st=coStats();let key="";try{key=(localStorage.g
   ${key?`<details style="margin:0 0 10px"><summary class="mute small" style="cursor:pointer">${CO.keylab}</summary><div style="margin-top:8px">${kb}<button class="btn ghost" id="coDel" style="margin-top:8px">${CO.del}</button></div></details>`:""}
   <button class="btn" id="coX">${CO.close}</button>`);
  $("#coX").onclick=closeModal;$("#coGet").onclick=()=>{window.open("https://aistudio.google.com/apikey","_blank");};
- $("#coSave").onclick=()=>{const v=$("#coKey").value.trim();if(!v){toast(CO.paste);return;}localStorage.setItem(GKEY,v);localStorage.removeItem(GKEY+"-model");openCoach();};
+ $("#coSave").onclick=()=>{const v=cleanKey($("#coKey").value);if(!v){toast(CO.paste);return;}localStorage.setItem(GKEY,v);localStorage.removeItem(GKEY+"-model");openCoach();};
  const del=$("#coDel");if(del)del.onclick=()=>{localStorage.removeItem(GKEY);localStorage.removeItem(GKEY+"-model");openCoach();};
  if(!key)return;const box=$("#coAi");
  try{const ans=await coAsk(key,CO.prompt.replace("{json}",JSON.stringify(st)));if(document.getElementById("coAi")===box)box.innerHTML=coMd(ans.trim())+`<div class="mute small" style="margin-top:10px">${CO.disc}</div>`;}
@@ -1141,6 +1142,8 @@ window.__PLUS_CFG={app:"maple",member:null,ui:"it",lang:"en-CA",langEn:"Canadian
 /* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
    classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
    Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
+function pxToast(m){ let t=document.getElementById("pxToast"); if(!t){ t=document.createElement("div"); t.id="pxToast"; t.style.cssText="position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui,sans-serif;z-index:100000;max-width:90vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.25)"; document.body.appendChild(t); } t.textContent=m; t.style.opacity="1"; clearTimeout(pxToast.h); pxToast.h=setTimeout(()=>{ t.style.opacity="0"; },2600); }
+window.pxToast=pxToast;
 window.PLUS_INIT=function(A){
 "use strict";
 const FB="https://app-studio-197e8-default-rtdb.europe-west1.firebasedatabase.app";
@@ -1150,7 +1153,7 @@ const de=A.ui==="de";
 const L=(it,d)=>de?d:it;
 const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
-const toast=m=>{ try{ A.toast(m); }catch(e){} };
+const toast=m=>{ const ov=document.getElementById("px"); if(ov&&ov.classList.contains("on")){ pxToast(m); return; } try{ A.toast(m); }catch(e){ pxToast(m); } };
 const say=t=>{ try{ A.speak(t); }catch(e){} };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
@@ -1192,7 +1195,8 @@ P.querySelector("#pxX").onclick=()=>{ P.classList.remove("on"); stopListen(); tr
 P.querySelector("#pxB").onclick=()=>hub();
 
 /* ---------- Gemini ---------- */
-const gkey=()=>{ try{ return String(A.gemKey()||"").trim(); }catch(e){ return ""; } };
+const cleanKeyP=s=>{s=String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\u00A0]/g,"");const m=s.match(/AIza[0-9A-Za-z_\-]{30,}/);return m?m[0]:s.replace(/\s+/g,"").replace(/^["'«»“”‘’]+|["'«»“”‘’.,;]+$/g,"");};
+const gkey=()=>{ try{ return cleanKeyP(A.gemKey()); }catch(e){ return ""; } };
 async function gModel(key,skip){
   skip=skip||[]; let m=localStorage.getItem("plus-gem-model"); if(m&&!skip.includes(m)) return m;
   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
@@ -1231,9 +1235,21 @@ function needKey(back){
   show("Gemini",`<div class="pc"><b>${L("Serve la chiave Gemini (gratis)","Du brauchst den Gemini-Schlüssel (gratis)")}</b><p class="mu">${L("È la stessa che usi per «Valuta il mio andamento». Incollala qui una volta sola.","Es ist derselbe Schlüssel wie bei «Meinen Fortschritt bewerten». Nur einmal einfügen.")}</p>
   <input id="gk" placeholder="AIza…" autocapitalize="off" autocorrect="off"><div class="row2"><button class="pbtn s" id="gkL">${L("Crea chiave gratis","Gratis-Schlüssel erstellen")}</button><button class="pbtn" id="gkS">${L("Salva","Speichern")}</button></div></div>`);
   $p("#gkL").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
-  $p("#gkS").onclick=()=>{ const v=$p("#gk").value.trim(); if(!/^AIza[\w-]{20,}$/.test(v)){ toast(L("Chiave non valida","Ungültiger Schlüssel")); return; } try{ A.setGemKey(v); }catch(e){} toast(L("Salvata ✓","Gespeichert ✓")); back&&back(); };
+  $p("#gkS").onclick=async()=>{ const v=cleanKeyP($p("#gk").value); const out=$p("#gkM")||(()=>{ const d=document.createElement("div"); d.id="gkM"; d.className="mu"; d.style.marginTop="8px"; $p("#gkS").parentNode.after(d); return d; })();
+    if(v.length<30||/\s/.test(v)){ out.style.color="#d33"; out.textContent=L("Chiave incompleta: copiala di nuovo per intero (inizia con AIza…).","Schlüssel unvollständig: kopiere ihn nochmal ganz (beginnt mit AIza…)."); return; }
+    out.style.color=""; out.textContent=L("Provo la chiave…","Teste den Schlüssel…");
+    try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=5&key="+encodeURIComponent(v)); const j=await r.json().catch(()=>({}));
+      if(!r.ok){ out.style.color="#d33"; out.textContent=gemHint((j.error&&j.error.message)||("HTTP "+r.status)); return; } }
+    catch(e){ out.style.color="#d33"; out.textContent=L("Nessuna connessione a Google: riprova.","Keine Verbindung zu Google: bitte nochmal versuchen."); return; }
+    try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); toast(L("Chiave funzionante ✓","Schlüssel funktioniert ✓")); back&&back(); };
 }
-function gemErr(e,back){ if(e&&e.message==="NOKEY"){ needKey(back); return; } toast((e&&e.message)||String(e)); }
+function gemHint(m){ m=String(m||"");
+  if(/API key not valid|API_KEY_INVALID|invalid api key/i.test(m)) return L("Google dice che la chiave non è valida: copiala di nuovo per intero da aistudio.google.com/apikey.","Google sagt, der Schlüssel ist ungültig: kopiere ihn nochmal ganz von aistudio.google.com/apikey.");
+  if(/referer|android|ios|blocked|restrict|PERMISSION_DENIED/i.test(m)) return L("La chiave è limitata a un'app o a un sito: in Google AI Studio togli le restrizioni o crea una chiave nuova.","Der Schlüssel ist auf eine App oder Website beschränkt: in Google AI Studio die Einschränkung entfernen oder einen neuen Schlüssel erstellen.");
+  if(/quota|RESOURCE_EXHAUSTED|rate/i.test(m)) return L("Limite gratuito raggiunto per ora: riprova più tardi.","Gratis-Limit im Moment erreicht: bitte später nochmal.");
+  if(/location|region|not supported/i.test(m)) return L("Gemini non è disponibile da qui con questa chiave.","Gemini ist von hier mit diesem Schlüssel nicht verfügbar.");
+  return "Gemini: "+m; }
+function gemErr(e,back){ if(e&&e.message==="NOKEY"){ needKey(back); return; } const m=(e&&e.message)||String(e); if(/API key not valid|API_KEY_INVALID/i.test(m)){ toast(gemHint(m)); needKey(back); return; } toast(gemHint(m)); }
 
 /* ---------- microfono ---------- */
 const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1338,7 +1354,7 @@ function talk(title,desc){
 <div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
   const box=$p("#cm");
   const add=(who,t,tr)=>{ const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=E(t)+(tr?`<div class="tr">${E(tr)}</div>`:""); if(who==="ai"){ d.title=L("Tocca per la traduzione","Tippen für die Übersetzung"); d.onclick=()=>{ d.classList.toggle("show"); say(t); }; } box.appendChild(d); d.scrollIntoView({block:"end"}); };
-  const busy=v=>{ $p("#cs").disabled=v; $p("#cmic").disabled=v; };
+  const busy=v=>{ const a=$p("#cs"), b=$p("#cmic"); if(a) a.disabled=v; if(b) b.disabled=v; };
   async function turn(userText){
     if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
     busy(true);
