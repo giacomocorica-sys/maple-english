@@ -1247,7 +1247,9 @@ async function gem(contents,opt){
     clearTimeout(to);
     const j=await r.json().catch(()=>({}));
     if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim(); lgx("   HTTP 200");
-      if(s){ localStorage.setItem("plus-gem-model",m); if(!opt.json) return s; try{ return parseJ(s); }catch(e){ tried.pop(); if(n<8) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
+      if(s){ const prevU=localStorage.getItem("plus-gem-used")||""; localStorage.setItem("plus-gem-model",m); localStorage.setItem("plus-gem-used",m);
+        if(prevU&&prevU!==m){ const q=quota(); toast("🤖 Gemini: "+(q[prevU]>Date.now()?L(prevU+" è al limite, ora uso "+m,prevU+" ist am Limit, jetzt nutze ich "+m):L("ora uso "+m,"jetzt nutze ich "+m))); } else if(!prevU) toast("🤖 Gemini: "+L("uso ","ich nutze ")+m);
+        if(!opt.json) return s; try{ return parseJ(s); }catch(e){ tried.pop(); if(n<8) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
       tried.pop(); if(n<8) continue; throw new Error(L("Risposta vuota","Leere Antwort")); }
     const msg=(j.error&&j.error.message)||("HTTP "+r.status); lastMsg=msg;
     lgx("   HTTP "+r.status+" – "+msg.replace(/\s+/g," ").slice(0,110));
@@ -1657,10 +1659,10 @@ async function testKey(v){
 }
 function keyCard(host,h2){
   if(!host) return; const old=host.querySelector("#pxKey"); if(old) old.remove();
-  const k=gkey(), mask=k?k.slice(0,6)+"•".repeat(Math.max(4,k.length-10))+k.slice(-4):"", model=localStorage.getItem("plus-gem-model")||"";
+  const k=gkey(), mask=k?k.slice(0,6)+"•".repeat(Math.max(4,k.length-10))+k.slice(-4):"", model=localStorage.getItem("plus-gem-used")||localStorage.getItem("plus-gem-model")||"";
   const d=document.createElement("div"); d.id="pxKey";
   d.innerHTML=`${h2?`<h2>${L("Chiave AI (Gemini)","KI-Schlüssel (Gemini)")}</h2>`:""}<div class="card" style="padding:14px">
-  <div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">🤖</span><b style="flex:1">${k?L("Chiave inserita","Schlüssel gespeichert"):L("Nessuna chiave","Kein Schlüssel")}</b><span id="pkS" class="mu small">${k&&model?E(model):""}</span></div>
+  <div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">🤖</span><b style="flex:1">${k?L("Chiave inserita","Schlüssel gespeichert"):L("Nessuna chiave","Kein Schlüssel")}</b><span id="pkS" class="mu small">${k&&model?L("in uso: ","in Verwendung: ")+E(model):""}</span></div>
   <div class="mu small" style="margin:6px 0 8px">${L("Serve per conversazione, letture, correzioni, foto e «Valuta il mio andamento». Resta solo su questo telefono.","Für Gespräch, Texte, Korrekturen, Fotos und «Fortschritt bewerten». Bleibt nur auf diesem Handy.")}</div>
   ${k?`<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><code id="pkV" style="flex:1;font-size:13px;word-break:break-all;background:rgba(127,127,127,.12);padding:8px;border-radius:8px">${E(mask)}</code><button class="btn sec" id="pkEye" style="width:auto;padding:8px 10px">👁</button><button class="btn sec" id="pkCp" style="width:auto;padding:8px 10px">📋</button></div>
   <div style="display:flex;gap:6px"><button class="btn sec" id="pkT" style="flex:1">${L("Prova la chiave","Schlüssel testen")}</button><button class="btn sec" id="pkDel" style="flex:1">${L("Rimuovi","Entfernen")}</button></div>`:""}
