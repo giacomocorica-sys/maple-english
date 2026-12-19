@@ -2072,7 +2072,36 @@ function rem(){
 
 /* ---------- avvio ---------- */
 if(A.member){ setTimeout(lbPush,8000); setInterval(()=>{ if(document.visibilityState==="visible") lbPush(); },300000); }
-const api={open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
+
+/* ================= CHIAVE AI NEL PROFILO ================= */
+async function testKey(v){
+  if(v.length<30||/\s/.test(v)) return {ok:false,msg:L("Chiave incompleta: copiala di nuovo per intero (inizia con AIza…).","Schlüssel unvollständig: kopiere ihn nochmal ganz (beginnt mit AIza…).")};
+  try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=5&key="+encodeURIComponent(v)); const j=await r.json().catch(()=>({}));
+    if(!r.ok) return {ok:false,msg:gemHint((j.error&&j.error.message)||("HTTP "+r.status))}; return {ok:true}; }
+  catch(e){ return {ok:false,msg:L("Nessuna connessione a Google: riprova.","Keine Verbindung zu Google: bitte nochmal versuchen.")}; }
+}
+function keyCard(host,h2){
+  if(!host) return; const old=host.querySelector("#pxKey"); if(old) old.remove();
+  const k=gkey(), mask=k?k.slice(0,6)+"•".repeat(Math.max(4,k.length-10))+k.slice(-4):"", model=localStorage.getItem("plus-gem-model")||"";
+  const d=document.createElement("div"); d.id="pxKey";
+  d.innerHTML=`${h2?`<h2>${L("Chiave AI (Gemini)","KI-Schlüssel (Gemini)")}</h2>`:""}<div class="card" style="padding:14px">
+  <div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">🤖</span><b style="flex:1">${k?L("Chiave inserita","Schlüssel gespeichert"):L("Nessuna chiave","Kein Schlüssel")}</b><span id="pkS" class="mu small">${k&&model?E(model):""}</span></div>
+  <div class="mu small" style="margin:6px 0 8px">${L("Serve per conversazione, letture, correzioni, foto e «Valuta il mio andamento». Resta solo su questo telefono.","Für Gespräch, Texte, Korrekturen, Fotos und «Fortschritt bewerten». Bleibt nur auf diesem Handy.")}</div>
+  ${k?`<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><code id="pkV" style="flex:1;font-size:13px;word-break:break-all;background:rgba(127,127,127,.12);padding:8px;border-radius:8px">${E(mask)}</code><button class="btn sec" id="pkEye" style="width:auto;padding:8px 10px">👁</button><button class="btn sec" id="pkCp" style="width:auto;padding:8px 10px">📋</button></div>
+  <div style="display:flex;gap:6px"><button class="btn sec" id="pkT" style="flex:1">${L("Prova la chiave","Schlüssel testen")}</button><button class="btn sec" id="pkDel" style="flex:1">${L("Rimuovi","Entfernen")}</button></div>`:""}
+  <input id="pkIn" placeholder="${k?L("Incolla una chiave nuova (AIza…)","Neuen Schlüssel einfügen (AIza…)"):"AIza…"}" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font:inherit">
+  <div style="display:flex;gap:6px;margin-top:8px"><button class="btn" id="pkSv" style="flex:1">${L("Prova e salva","Testen & speichern")}</button><button class="btn sec" id="pkNew" style="flex:1">${L("Crea chiave gratis","Gratis-Schlüssel")}</button></div>
+  <div id="pkM" class="small" style="margin-top:8px"></div></div>`;
+  host.appendChild(d);
+  const q=x=>d.querySelector(x), M=(t,ok)=>{ const m=q("#pkM"); m.textContent=t; m.style.color=ok===false?"#d33":ok?"#16a34a":""; };
+  let shown=false; if(q("#pkEye")) q("#pkEye").onclick=()=>{ shown=!shown; q("#pkV").textContent=shown?k:mask; };
+  if(q("#pkCp")) q("#pkCp").onclick=async()=>{ try{ await navigator.clipboard.writeText(k); M(L("Copiata ✓","Kopiert ✓"),true); }catch(e){ shown=true; q("#pkV").textContent=k; M(L("Tieni premuto sulla chiave per copiarla","Lange auf den Schlüssel drücken, um ihn zu kopieren")); } };
+  if(q("#pkT")) q("#pkT").onclick=async()=>{ M(L("Provo…","Teste…")); const r=await testKey(k); M(r.ok?L("Funziona ✓","Funktioniert ✓"):r.msg,r.ok); };
+  if(q("#pkDel")) q("#pkDel").onclick=()=>{ if(!confirm(L("Rimuovere la chiave da questo telefono?","Schlüssel von diesem Handy entfernen?"))) return; try{ A.setGemKey(""); }catch(e){} localStorage.removeItem("plus-gem-model"); keyCard(host,h2); };
+  q("#pkSv").onclick=async()=>{ const v=cleanKeyP(q("#pkIn").value); if(!v){ M(L("Incolla prima la chiave","Zuerst den Schlüssel einfügen"),false); return; } M(L("Provo la chiave…","Teste den Schlüssel…")); const r=await testKey(v); if(!r.ok){ M(r.msg,false); return; } try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); keyCard(host,h2); const m=host.querySelector("#pkM"); if(m){ m.textContent=L("Chiave salvata e funzionante ✓","Schlüssel gespeichert und funktioniert ✓"); m.style.color="#16a34a"; } };
+  q("#pkNew").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
+}
+const api={keyCard,open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
   cta:()=>`<button class="card plus-cta" id="plusCta"><span style="font-size:26px">✨</span><span><b>${L("Extra: parla, leggi, scrivi","Extras: sprechen, lesen, schreiben")}</b><span class="mu small" style="display:block;opacity:.7;font-size:13px">${L("Pronuncia, conversazione con l'AI, letture, foto…","Aussprache, KI-Gespräch, Texte, Fotos…")}</span></span><span style="font-size:22px;opacity:.5">›</span></button>`};
 window.PLUS=api; return api;
 };
@@ -2107,7 +2136,7 @@ window.PLUS=api; return api;
   },C);
   const api=PLUS_INIT(A);
   const _r=render;
-  render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("plusCta")){ const v=document.getElementById("view"); v.insertAdjacentHTML("afterbegin",api.cta()); document.getElementById("plusCta").onclick=api.open; } }catch(e){} };
+  render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("plusCta")){ const v=document.getElementById("view"); v.insertAdjacentHTML("afterbegin",api.cta()); document.getElementById("plusCta").onclick=api.open; } if(TAB==="me"&&!document.getElementById("pxKey")) api.keyCard(document.getElementById("view"),true); }catch(e){} };
   try{ render(); }catch(e){}
 })();
 
