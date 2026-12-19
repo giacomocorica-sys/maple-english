@@ -1201,44 +1201,64 @@ P.querySelector("#pxB").onclick=()=>hub();
 /* ---------- Gemini ---------- */
 const cleanKeyP=s=>{s=String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF\u00A0]/g,"");const m=s.match(/AIza[0-9A-Za-z_\-]{30,}/);return m?m[0]:s.replace(/\s+/g,"").replace(/^["'«»“”‘’]+|["'«»“”‘’.,;]+$/g,"");};
 const gkey=()=>{ try{ return cleanKeyP(A.gemKey()); }catch(e){ return ""; } };
-async function gModel(key,skip){
-  skip=skip||[]; let m=localStorage.getItem("plus-gem-model"); if(m&&!skip.includes(m)) return m;
-  const ac=window.AbortController?new AbortController():null; const to=setTimeout(()=>{ try{ ac&&ac.abort(); }catch(e){} },15000);
-  let r; try{ r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key),ac?{signal:ac.signal}:{}); }catch(e){ clearTimeout(to); throw new Error(L("Nessuna connessione a Gemini","Keine Verbindung zu Gemini")); } clearTimeout(to); const j=await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
-  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(x=>x.startsWith("gemini")&&!skip.includes(x)&&!/image|tts|audio|live|embedding|robotics|computer-use|native/.test(x));
-  const ver=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
-  const a=ok.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)), b=ok.filter(n=>/flash/.test(n)), pool=a.length?a:b.length?b:ok;
-  m=(ok.includes("gemini-2.5-flash")&&!skip.includes("gemini-2.5-flash"))?"gemini-2.5-flash":pool.sort((x,y)=>ver(y)-ver(x)||x.length-y.length)[0];
-  if(!m) throw new Error("nessun modello"); localStorage.setItem("plus-gem-model",m); return m;
+const QK="plus-gem-quota";
+function quota(){ try{ return JSON.parse(localStorage.getItem(QK)||"{}"); }catch(e){ return {}; } }
+function setQuota(m,until){ const q=quota(); q[m]=until; localStorage.setItem(QK,JSON.stringify(q)); }
+async function gModels(key){
+  let list=null; try{ const c=JSON.parse(localStorage.getItem("plus-gem-models")||"null"); if(c&&c.k===key.slice(-6)&&Date.now()-c.t<864e5) list=c.l; }catch(e){}
+  if(!list){
+    const ac=window.AbortController?new AbortController():null; const to=setTimeout(()=>{ try{ ac&&ac.abort(); }catch(e){} },15000);
+    let r; try{ r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key="+encodeURIComponent(key),ac?{signal:ac.signal}:{}); }catch(e){ clearTimeout(to); throw new Error(L("Nessuna connessione a Gemini","Keine Verbindung zu Gemini")); } clearTimeout(to);
+    const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+    const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(x=>x.startsWith("gemini")&&!/image|tts|audio|live|embedding|robotics|computer-use|native|vision|aqa/.test(x));
+    const ver=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+    const rank=n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)?0:/flash-lite/.test(n)&&!/exp|preview/.test(n)?1:/flash/.test(n)?2:/pro/.test(n)&&!/exp|preview/.test(n)?3:4;
+    list=ok.sort((x,y)=>rank(x)-rank(y)||ver(y)-ver(x)||x.length-y.length).slice(0,12);
+    localStorage.setItem("plus-gem-models",JSON.stringify({k:key.slice(-6),t:Date.now(),l:list}));
+  }
+  const pref=localStorage.getItem("plus-gem-model"), q=quota(), now=Date.now();
+  const ord=(pref&&list.includes(pref)?[pref]:[]).concat(list.filter(m=>m!==pref));
+  const free=ord.filter(m=>!(q[m]>now)), busyM=ord.filter(m=>q[m]>now).sort((x,y)=>q[x]-q[y]);
+  return {free,busyM,q};
 }
+async function gModel(key){ const g=await gModels(key); return g.free[0]||g.busyM[0]; }
+function retrySec(j){ try{ const d=((j.error||{}).details||[]).find(x=>/RetryInfo/.test(x["@type"]||"")); if(d&&d.retryDelay) return parseFloat(d.retryDelay)||0; }catch(e){} const m=String((j.error||{}).message||"").match(/retry in ([\d.]+)s/i); return m?parseFloat(m[1]):0; }
 async function gem(contents,opt){
   opt=opt||{}; const key=gkey(); if(!key) throw new Error("NOKEY");
   if(typeof contents==="string") contents=[{role:"user",parts:[{text:contents}]}];
-  const tried=[], noThink=[];
-  for(let n=0;n<5;n++){
-    const m=await gModel(key,tried);
+  const lgx=opt.log||(()=>{}); const noThink=[], tried=[]; let lastMsg="", waited=false, minWait=1e9;
+  for(let n=0;n<10;n++){
+    const g=await gModels(key); let m=g.free.find(x=>!tried.includes(x));
+    if(!m){ // tutti esauriti: se Google dice di aspettare poco, aspetto e riprovo una volta
+      const nb=g.busyM[0]; const w=nb?Math.ceil((g.q[nb]-Date.now())/1000):999;
+      if(!waited&&nb&&w<=35){ waited=true; lgx("   tutti al limite: aspetto "+w+" s e riprovo"); await new Promise(r=>setTimeout(r,Math.max(1,w)*1000)); tried.length=0; continue; }
+      break; }
+    tried.push(m);
     const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:Math.max(4096,(opt.max||1500)*4)}};
-    if(!noThink.includes(m)){ if(/gemini-2\.5/.test(m)) body.generationConfig.thinkingConfig={thinkingBudget:/pro/.test(m)?128:0}; else if(/gemini-[3-9]/.test(m)) body.generationConfig.thinkingConfig={thinkingLevel:"low"}; }
+    if(!noThink.includes(m)){ if(/gemini-2\.5/.test(m)) body.generationConfig.thinkingConfig={thinkingBudget:/pro/.test(m)?128:0}; else if(/gemini-[3-9]/.test(m)&&!/lite/.test(m)) body.generationConfig.thinkingConfig={thinkingLevel:"low"}; }
     if(opt.json) body.generationConfig.responseMimeType="application/json";
     if(opt.system) body.systemInstruction={parts:[{text:opt.system}]};
-    const lgx=opt.log||(()=>{}); lgx("   modello "+m+" (tentativo "+(n+1)+")");
+    lgx("   modello "+m);
     const ac=window.AbortController?new AbortController():null; const to=setTimeout(()=>{ try{ ac&&ac.abort(); }catch(e){} },opt.timeout||25000);
     let r;
     try{ r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,Object.assign({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},ac?{signal:ac.signal}:{})); }
-    catch(e){ clearTimeout(to); lgx("   "+(e&&e.name==="AbortError"?"nessuna risposta in "+Math.round((opt.timeout||25000)/1000)+" s":"rete: "+(e&&e.message))); tried.push(m); localStorage.removeItem("plus-gem-model"); if(n<4) continue; throw new Error(L("Gemini non risponde: controlla la connessione e riprova","Gemini antwortet nicht: Verbindung prüfen und nochmal versuchen")); }
-    clearTimeout(to); lgx("   HTTP "+r.status);
+    catch(e){ clearTimeout(to); lastMsg=L("Gemini non risponde: controlla la connessione e riprova","Gemini antwortet nicht: Verbindung prüfen und nochmal versuchen"); lgx("   "+(e&&e.name==="AbortError"?"nessuna risposta in "+Math.round((opt.timeout||25000)/1000)+" s":"rete: "+(e&&e.message))); setQuota(m,Date.now()+5*60e3); continue; }
+    clearTimeout(to);
     const j=await r.json().catch(()=>({}));
-    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim();
-      if(s){ if(!opt.json) return s; try{ return parseJ(s); }catch(e){ if(n<4) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
-      if(n<4) continue; throw new Error(L("Risposta vuota","Leere Antwort")); }
-    const msg=(j.error&&j.error.message)||("HTTP "+r.status);
-    if(r.status===400&&/thinking/i.test(msg)&&!noThink.includes(m)){ noThink.push(m); continue; }
-    if(r.status===400&&/role|alternate|first content/i.test(msg)&&contents.length&&contents[0].role!=="user"){ contents=[{role:"user",parts:[{text:"(Start.)"}]}].concat(contents); continue; }
-    if([404,429,500,503].includes(r.status)||/not found|quota|deprecated|no longer|not supported/i.test(msg)){ tried.push(m); localStorage.removeItem("plus-gem-model"); continue; }
+    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||"").join("").trim(); lgx("   HTTP 200");
+      if(s){ localStorage.setItem("plus-gem-model",m); if(!opt.json) return s; try{ return parseJ(s); }catch(e){ tried.pop(); if(n<8) continue; throw new Error(L("Risposta non valida, riprova","Ungültige Antwort, bitte nochmal")); } }
+      tried.pop(); if(n<8) continue; throw new Error(L("Risposta vuota","Leere Antwort")); }
+    const msg=(j.error&&j.error.message)||("HTTP "+r.status); lastMsg=msg;
+    lgx("   HTTP "+r.status+" – "+msg.replace(/\s+/g," ").slice(0,110));
+    if(r.status===400&&/thinking/i.test(msg)&&!noThink.includes(m)){ noThink.push(m); tried.pop(); continue; }
+    if(r.status===400&&/role|alternate|first content/i.test(msg)&&contents.length&&contents[0].role!=="user"){ contents=[{role:"user",parts:[{text:"(Start.)"}]}].concat(contents); tried.pop(); continue; }
+    if(r.status===429||/quota|RESOURCE_EXHAUSTED/i.test(msg)){ const sec=retrySec(j); const zero=/limit: ?0\b/.test(msg); const until=Date.now()+(zero?12*3600e3:sec?sec*1000+500:60e3); setQuota(m,until); if(localStorage.getItem("plus-gem-model")===m) localStorage.removeItem("plus-gem-model"); continue; }
+    if([404,500,503].includes(r.status)||/not found|deprecated|no longer|not supported|overloaded|unavailable/i.test(msg)){ setQuota(m,Date.now()+(r.status===404?24*3600e3:2*60e3)); continue; }
     throw new Error(msg);
   }
-  throw new Error(L("Gemini non disponibile, riprova tra poco","Gemini nicht erreichbar, bitte später versuchen"));
+  const g=await gModels(key).catch(()=>null); const nb=g&&g.busyM[0]; const mins=nb?Math.max(1,Math.ceil((g.q[nb]-Date.now())/60000)):0;
+  if(/quota|RESOURCE_EXHAUSTED|429/i.test(lastMsg)||(nb&&!g.free.length)) throw new Error(L(`Limite gratuito di Gemini raggiunto per questa chiave: riprova tra ${mins>600?"qualche ora":mins+" min"}`,`Gratis-Limit von Gemini für diesen Schlüssel erreicht: bitte in ${mins>600?"ein paar Stunden":mins+" Min."} nochmal`));
+  throw new Error(lastMsg||L("Gemini non disponibile, riprova tra poco","Gemini nicht erreichbar, bitte später versuchen"));
 }
 function parseJ(s){ s=String(s).replace(/^```(json)?/i,"").replace(/```$/,"").trim(); try{ return JSON.parse(s); }catch(e){ const a=s.indexOf("{"), b=s.lastIndexOf("}"); if(a>=0&&b>a) return JSON.parse(s.slice(a,b+1)); throw e; } }
 function needKey(back){
@@ -1251,9 +1271,9 @@ function needKey(back){
     try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=5&key="+encodeURIComponent(v)); const j=await r.json().catch(()=>({}));
       if(!r.ok){ out.style.color="#d33"; out.textContent=gemHint((j.error&&j.error.message)||("HTTP "+r.status)); return; } }
     catch(e){ out.style.color="#d33"; out.textContent=L("Nessuna connessione a Google: riprova.","Keine Verbindung zu Google: bitte nochmal versuchen."); return; }
-    try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); toast(L("Chiave funzionante ✓","Schlüssel funktioniert ✓")); back&&back(); };
+    try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); localStorage.removeItem("plus-gem-models"); localStorage.removeItem(QK); toast(L("Chiave funzionante ✓","Schlüssel funktioniert ✓")); back&&back(); };
 }
-function gemHint(m){ m=String(m||"");
+function gemHint(m){ m=String(m||""); if(/^(Limite gratuito|Gratis-Limit|Gemini non|Gemini antwortet|Gemini nicht|Nessuna connessione|Keine Verbindung)/.test(m)) return m;
   if(/API key not valid|API_KEY_INVALID|invalid api key/i.test(m)) return L("Google dice che la chiave non è valida: copiala di nuovo per intero da aistudio.google.com/apikey.","Google sagt, der Schlüssel ist ungültig: kopiere ihn nochmal ganz von aistudio.google.com/apikey.");
   if(/referer|android|ios|blocked|restrict|PERMISSION_DENIED/i.test(m)) return L("La chiave è limitata a un'app o a un sito: in Google AI Studio togli le restrizioni o crea una chiave nuova.","Der Schlüssel ist auf eine App oder Website beschränkt: in Google AI Studio die Einschränkung entfernen oder einen neuen Schlüssel erstellen.");
   if(/quota|RESOURCE_EXHAUSTED|rate/i.test(m)) return L("Limite gratuito raggiunto per ora: riprova più tardi.","Gratis-Limit im Moment erreicht: bitte später nochmal.");
@@ -1651,8 +1671,8 @@ function keyCard(host,h2){
   let shown=false; if(q("#pkEye")) q("#pkEye").onclick=()=>{ shown=!shown; q("#pkV").textContent=shown?k:mask; };
   if(q("#pkCp")) q("#pkCp").onclick=async()=>{ try{ await navigator.clipboard.writeText(k); M(L("Copiata ✓","Kopiert ✓"),true); }catch(e){ shown=true; q("#pkV").textContent=k; M(L("Tieni premuto sulla chiave per copiarla","Lange auf den Schlüssel drücken, um ihn zu kopieren")); } };
   if(q("#pkT")) q("#pkT").onclick=async()=>{ M(L("Provo…","Teste…")); const r=await testKey(k); M(r.ok?L("Funziona ✓","Funktioniert ✓"):r.msg,r.ok); };
-  if(q("#pkDel")) q("#pkDel").onclick=()=>{ if(!confirm(L("Rimuovere la chiave da questo telefono?","Schlüssel von diesem Handy entfernen?"))) return; try{ A.setGemKey(""); }catch(e){} localStorage.removeItem("plus-gem-model"); keyCard(host,h2); };
-  q("#pkSv").onclick=async()=>{ const v=cleanKeyP(q("#pkIn").value); if(!v){ M(L("Incolla prima la chiave","Zuerst den Schlüssel einfügen"),false); return; } M(L("Provo la chiave…","Teste den Schlüssel…")); const r=await testKey(v); if(!r.ok){ M(r.msg,false); return; } try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); keyCard(host,h2); const m=host.querySelector("#pkM"); if(m){ m.textContent=L("Chiave salvata e funzionante ✓","Schlüssel gespeichert und funktioniert ✓"); m.style.color="#16a34a"; } };
+  if(q("#pkDel")) q("#pkDel").onclick=()=>{ if(!confirm(L("Rimuovere la chiave da questo telefono?","Schlüssel von diesem Handy entfernen?"))) return; try{ A.setGemKey(""); }catch(e){} localStorage.removeItem("plus-gem-model"); localStorage.removeItem("plus-gem-models"); localStorage.removeItem(QK); keyCard(host,h2); };
+  q("#pkSv").onclick=async()=>{ const v=cleanKeyP(q("#pkIn").value); if(!v){ M(L("Incolla prima la chiave","Zuerst den Schlüssel einfügen"),false); return; } M(L("Provo la chiave…","Teste den Schlüssel…")); const r=await testKey(v); if(!r.ok){ M(r.msg,false); return; } try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); localStorage.removeItem("plus-gem-models"); localStorage.removeItem(QK); keyCard(host,h2); const m=host.querySelector("#pkM"); if(m){ m.textContent=L("Chiave salvata e funzionante ✓","Schlüssel gespeichert und funktioniert ✓"); m.style.color="#16a34a"; } };
   q("#pkNew").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
 }
 const api={keyCard,open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
