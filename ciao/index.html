@@ -149,15 +149,15 @@ const T=[
  ["part","Participio passato","Partizip","Forme","Für alle zusammengesetzten Zeiten (mit avere oder essere)."]
 ];
 const TBY={};T.forEach(t=>TBY[t[0]]={id:t[0],it:t[1],de:t[2],mood:t[3],why:t[4]});
-const ISC=new Set("capire finire preferire pulire spedire costruire colpire guarire sparire suggerire restituire unire fornire impedire ubbidire obbedire tradire stabilire definire gestire inserire riferire trasferire istruire".split(" "));
-const ESS=new Set("essere andare venire stare uscire rimanere nascere morire partire arrivare tornare piacere salire scendere succedere riuscire diventare cadere entrare restare sembrare costare durare piovere ritornare scappare crescere bastare mancare capitare dispiacere".split(" "));
+const ISC=new Set("capire finire preferire pulire dimagrire arrossire ingrandire impazzire spedire costruire colpire guarire sparire suggerire restituire unire fornire impedire ubbidire obbedire tradire stabilire definire gestire inserire riferire trasferire istruire".split(" "));
+const ESS=new Set("essere andare venire stare uscire rimanere nascere morire partire arrivare tornare piacere salire scendere succedere riuscire diventare cadere entrare restare sembrare costare durare piovere ritornare scappare crescere bastare mancare capitare dispiacere accadere dipendere esistere sparire dimagrire fuggire emigrare rientrare invecchiare ingrassare svenire divenire apparire valere sorgere impazzire evadere".split(" "));
 const S6=s=>s.split(",");
-const PRES={essere:S6("sono,sei,è,siamo,siete,sono"),avere:S6("ho,hai,ha,abbiamo,avete,hanno"),fare:S6("faccio,fai,fa,facciamo,fate,fanno"),andare:S6("vado,vai,va,andiamo,andate,vanno"),venire:S6("vengo,vieni,viene,veniamo,venite,vengono"),stare:S6("sto,stai,sta,stiamo,state,stanno"),dire:S6("dico,dici,dice,diciamo,dite,dicono"),dare:S6("do,dai,dà,diamo,date,danno"),potere:S6("posso,puoi,può,possiamo,potete,possono"),volere:S6("voglio,vuoi,vuole,vogliamo,volete,vogliono"),dovere:S6("devo,devi,deve,dobbiamo,dovete,devono"),sapere:S6("so,sai,sa,sappiamo,sapete,sanno"),bere:S6("bevo,bevi,beve,beviamo,bevete,bevono"),uscire:S6("esco,esci,esce,usciamo,uscite,escono"),riuscire:S6("riesco,riesci,riesce,riusciamo,riuscite,riescono"),rimanere:S6("rimango,rimani,rimane,rimaniamo,rimanete,rimangono"),morire:S6("muoio,muori,muore,moriamo,morite,muoiono"),piacere:S6("piaccio,piaci,piace,piacciamo,piacete,piacciono"),sedere:S6("siedo,siedi,siede,sediamo,sedete,siedono"),tenere:S6("tengo,tieni,tiene,teniamo,tenete,tengono"),salire:S6("salgo,sali,sale,saliamo,salite,salgono"),scegliere:S6("scelgo,scegli,sceglie,scegliamo,scegliete,scelgono"),togliere:S6("tolgo,togli,toglie,togliamo,togliete,tolgono"),durre:S6("duco,duci,duce,duciamo,ducete,ducono"),spegnere:S6("spengo,spegni,spegne,spegniamo,spegnete,spengono"),cuocere:S6("cuocio,cuoci,cuoce,cuociamo,cuocete,cuociono"),porre:S6("pongo,poni,pone,poniamo,ponete,pongono"),trarre:S6("traggo,trai,trae,traiamo,traete,traggono")};
+const PRES={essere:S6("sono,sei,è,siamo,siete,sono"),avere:S6("ho,hai,ha,abbiamo,avete,hanno"),fare:S6("faccio,fai,fa,facciamo,fate,fanno"),andare:S6("vado,vai,va,andiamo,andate,vanno"),venire:S6("vengo,vieni,viene,veniamo,venite,vengono"),stare:S6("sto,stai,sta,stiamo,state,stanno"),dire:S6("dico,dici,dice,diciamo,dite,dicono"),dare:S6("do,dai,dà,diamo,date,danno"),potere:S6("posso,puoi,può,possiamo,potete,possono"),volere:S6("voglio,vuoi,vuole,vogliamo,volete,vogliono"),dovere:S6("devo,devi,deve,dobbiamo,dovete,devono"),sapere:S6("so,sai,sa,sappiamo,sapete,sanno"),bere:S6("bevo,bevi,beve,beviamo,bevete,bevono"),uscire:S6("esco,esci,esce,usciamo,uscite,escono"),riuscire:S6("riesco,riesci,riesce,riusciamo,riuscite,riescono"),rimanere:S6("rimango,rimani,rimane,rimaniamo,rimanete,rimangono"),morire:S6("muoio,muori,muore,moriamo,morite,muoiono"),piacere:S6("piaccio,piaci,piace,piacciamo,piacete,piacciono"),sedere:S6("siedo,siedi,siede,sediamo,sedete,siedono"),tenere:S6("tengo,tieni,tiene,teniamo,tenete,tengono"),salire:S6("salgo,sali,sale,saliamo,salite,salgono"),scegliere:S6("scelgo,scegli,sceglie,scegliamo,scegliete,scelgono"),togliere:S6("tolgo,togli,toglie,togliamo,togliete,tolgono"),durre:S6("duco,duci,duce,duciamo,ducete,ducono"),spegnere:S6("spengo,spegni,spegne,spegniamo,spegnete,spengono"),cuocere:S6("cuocio,cuoci,cuoce,cuociamo,cuocete,cuociono"),porre:S6("pongo,poni,pone,poniamo,ponete,pongono"),trarre:S6("traggo,trai,trae,traiamo,traete,traggono"),cogliere:S6("colgo,cogli,coglie,cogliamo,cogliete,colgono"),sciogliere:S6("sciolgo,sciogli,scioglie,sciogliamo,sciogliete,sciolgono"),valere:S6("valgo,vali,vale,valiamo,valete,valgono"),tacere:S6("taccio,taci,tace,tacciamo,tacete,tacciono"),apparire:S6("appaio,appari,appare,appariamo,apparite,appaiono"),riempire:S6("riempio,riempi,riempie,riempiamo,riempite,riempiono"),cucire:S6("cucio,cuci,cuce,cuciamo,cucite,cuciono")};
 const WEAK={fare:"fac",dire:"dic",bere:"bev",durre:"duc",porre:"pon",trarre:"tra"};
-const FUT={essere:"sar",avere:"avr",fare:"far",andare:"andr",venire:"verr",stare:"star",dire:"dir",dare:"dar",potere:"potr",volere:"vorr",dovere:"dovr",sapere:"sapr",vedere:"vedr",bere:"berr",rimanere:"rimarr",vivere:"vivr",morire:"morr",tenere:"terr",durre:"durr",cadere:"cadr",porre:"porr",trarre:"trarr",parere:"parr"};
+const FUT={essere:"sar",avere:"avr",fare:"far",andare:"andr",venire:"verr",stare:"star",dire:"dir",dare:"dar",potere:"potr",volere:"vorr",dovere:"dovr",sapere:"sapr",vedere:"vedr",bere:"berr",rimanere:"rimarr",vivere:"vivr",morire:"morr",tenere:"terr",durre:"durr",cadere:"cadr",porre:"porr",trarre:"trarr",parere:"parr",valere:"varr"};
 const REMF={essere:S6("fui,fosti,fu,fummo,foste,furono"),stare:S6("stetti,stesti,stette,stemmo,steste,stettero"),dare:S6("diedi,desti,diede,demmo,deste,diedero"),dovere:S6("dovetti,dovesti,dovette,dovemmo,doveste,dovettero"),potere:S6("potei,potesti,poté,potemmo,poteste,poterono"),sedere:S6("sedetti,sedesti,sedette,sedemmo,sedeste,sedettero")};
-const REMS={avere:"ebb",fare:"fec",venire:"venn",dire:"diss",volere:"voll",sapere:"sepp",vedere:"vid",prendere:"pres",mettere:"mis",bere:"bevv",rimanere:"rimas",leggere:"less",scrivere:"scriss",chiudere:"chius",conoscere:"conobb",vivere:"viss",nascere:"nacqu",chiedere:"chies",rispondere:"rispos",scegliere:"scels",togliere:"tols",perdere:"pers",vincere:"vins",spendere:"spes",correre:"cors",piacere:"piacqu",tenere:"tenn",scendere:"sces",succedere:"success",durre:"duss",accendere:"acces",spegnere:"spens",piovere:"piovv",decidere:"decis",ridere:"ris",rompere:"rupp",cadere:"cadd",muovere:"moss",piangere:"pians",correggere:"corress",dipendere:"dipes",cuocere:"coss",porre:"pos",trarre:"trass",crescere:"crebb",nascondere:"nascos",ridurre:"riduss",offendere:"offes",difendere:"difes",uccidere:"uccis",dividere:"divis",discutere:"discuss",esprimere:"espress",apparire:"apparv",parere:"parv",tacere:"tacqu",giungere:"giuns",raggiungere:"raggiuns",spingere:"spins",dipingere:"dipins",stringere:"strins",scoprire:"scopers"};
-const PART={essere:"stato",avere:"avuto",fare:"fatto",dire:"detto",vedere:"visto",prendere:"preso",mettere:"messo",leggere:"letto",scrivere:"scritto",aprire:"aperto",coprire:"coperto",scoprire:"scoperto",offrire:"offerto",soffrire:"sofferto",chiudere:"chiuso",vivere:"vissuto",nascere:"nato",morire:"morto",chiedere:"chiesto",rispondere:"risposto",scegliere:"scelto",togliere:"tolto",perdere:"perso",vincere:"vinto",spendere:"speso",correre:"corso",piacere:"piaciuto",rimanere:"rimasto",bere:"bevuto",venire:"venuto",scendere:"sceso",succedere:"successo",durre:"dotto",accendere:"acceso",spegnere:"spento",decidere:"deciso",ridere:"riso",rompere:"rotto",muovere:"mosso",piangere:"pianto",correggere:"corretto",cuocere:"cotto",porre:"posto",trarre:"tratto",nascondere:"nascosto",offendere:"offeso",difendere:"difeso",uccidere:"ucciso",dividere:"diviso",discutere:"discusso",esprimere:"espresso",apparire:"apparso",parere:"parso",giungere:"giunto",raggiungere:"raggiunto",spingere:"spinto",dipingere:"dipinto",stringere:"stretto",dipendere:"dipeso",stare:"stato",conoscere:"conosciuto",tenere:"tenuto"};
+const REMS={avere:"ebb",fare:"fec",venire:"venn",dire:"diss",volere:"voll",sapere:"sepp",vedere:"vid",prendere:"pres",mettere:"mis",bere:"bevv",rimanere:"rimas",leggere:"less",scrivere:"scriss",chiudere:"chius",conoscere:"conobb",vivere:"viss",nascere:"nacqu",chiedere:"chies",rispondere:"rispos",scegliere:"scels",togliere:"tols",perdere:"pers",vincere:"vins",spendere:"spes",correre:"cors",piacere:"piacqu",tenere:"tenn",scendere:"sces",succedere:"success",durre:"duss",accendere:"acces",spegnere:"spens",piovere:"piovv",decidere:"decis",ridere:"ris",rompere:"rupp",cadere:"cadd",muovere:"moss",piangere:"pians",correggere:"corress",dipendere:"dipes",cuocere:"coss",porre:"pos",trarre:"trass",crescere:"crebb",nascondere:"nascos",offendere:"offes",difendere:"difes",uccidere:"uccis",dividere:"divis",discutere:"discuss",esprimere:"espress",apparire:"apparv",parere:"parv",tacere:"tacqu",giungere:"giuns",raggiungere:"raggiuns",spingere:"spins",dipingere:"dipins",stringere:"strins",scoprire:"scopers",cogliere:"cols",sciogliere:"sciols",volgere:"vols",risolvere:"risols",rendere:"res",attendere:"attes",confondere:"confus",distruggere:"distruss",dirigere:"diress",proteggere:"protess",fingere:"fins",assumere:"assuns",valere:"vals",accorgere:"accors",includere:"inclus",escludere:"esclus",concludere:"conclus",mordere:"mors",spargere:"spars",emergere:"emers",immergere:"immers",reggere:"ress",friggere:"friss",tendere:"tes",prendere:"pres",scorgere:"scors",sorgere:"sors",porgere:"pors",torcere:"tors",invadere:"invas",persuadere:"persuas",evadere:"evas",radere:"ras",chiudere:"chius",dividere:"divis",percuotere:"percoss",scuotere:"scoss"};
+const PART={essere:"stato",avere:"avuto",fare:"fatto",dire:"detto",vedere:"visto",prendere:"preso",mettere:"messo",leggere:"letto",scrivere:"scritto",aprire:"aperto",coprire:"coperto",scoprire:"scoperto",offrire:"offerto",soffrire:"sofferto",chiudere:"chiuso",vivere:"vissuto",nascere:"nato",morire:"morto",chiedere:"chiesto",rispondere:"risposto",scegliere:"scelto",togliere:"tolto",perdere:"perso",vincere:"vinto",spendere:"speso",correre:"corso",piacere:"piaciuto",rimanere:"rimasto",bere:"bevuto",venire:"venuto",scendere:"sceso",succedere:"successo",durre:"dotto",accendere:"acceso",spegnere:"spento",decidere:"deciso",ridere:"riso",rompere:"rotto",muovere:"mosso",piangere:"pianto",correggere:"corretto",cuocere:"cotto",porre:"posto",trarre:"tratto",nascondere:"nascosto",offendere:"offeso",difendere:"difeso",uccidere:"ucciso",dividere:"diviso",discutere:"discusso",esprimere:"espresso",apparire:"apparso",parere:"parso",giungere:"giunto",raggiungere:"raggiunto",spingere:"spinto",dipingere:"dipinto",stringere:"stretto",dipendere:"dipeso",stare:"stato",conoscere:"conosciuto",crescere:"cresciuto",tenere:"tenuto",cogliere:"colto",sciogliere:"sciolto",volgere:"volto",risolvere:"risolto",rendere:"reso",attendere:"atteso",confondere:"confuso",distruggere:"distrutto",dirigere:"diretto",proteggere:"protetto",fingere:"finto",assumere:"assunto",valere:"valso",accorgere:"accorto",includere:"incluso",escludere:"escluso",concludere:"concluso",mordere:"morso",spargere:"sparso",emergere:"emerso",immergere:"immerso",reggere:"retto",friggere:"fritto",tendere:"teso",scorgere:"scorto",sorgere:"sorto",porgere:"porto",torcere:"torto",invadere:"invaso",persuadere:"persuaso",evadere:"evaso",radere:"raso",tacere:"taciuto",esistere:"esistito",insistere:"insistito",resistere:"resistito",assistere:"assistito",consistere:"consistito",percuotere:"percosso",scuotere:"scosso"};
 const CGP={essere:S6("sia,sia,sia,siamo,siate,siano"),avere:S6("abbia,abbia,abbia,abbiamo,abbiate,abbiano"),sapere:S6("sappia,sappia,sappia,sappiamo,sappiate,sappiano"),dare:S6("dia,dia,dia,diamo,diate,diano"),stare:S6("stia,stia,stia,stiamo,stiate,stiano"),dovere:S6("debba,debba,debba,dobbiamo,dobbiate,debbano")};
 const CGI={essere:S6("fossi,fossi,fosse,fossimo,foste,fossero"),dare:S6("dessi,dessi,desse,dessimo,deste,dessero"),stare:S6("stessi,stessi,stesse,stessimo,steste,stessero")};
 const IMPF={essere:S6("ero,eri,era,eravamo,eravate,erano")};
@@ -165,7 +165,8 @@ const IMPT={essere:"sii",avere:"abbi",sapere:"sappi",andare:"va' / vai",fare:"fa
 const IMPV={essere:"siate",avere:"abbiate",sapere:"sappiate",volere:"vogliate"};
 const IMPERS={piovere:[2],succedere:[2,5],nevicare:[2],bastare:[2,5],capitare:[2,5]};
 const RP=["mi","ti","si","ci","vi","si"];
-const IRRKEYS=Object.keys(Object.assign({},PRES,FUT,REMF,REMS,PART,CGP)).filter(k=>k.length>=6);
+const NOSUF=new Set(["andare","potere","dovere","volere","sapere","essere","avere"]);
+const IRRKEYS=Object.keys(Object.assign({},PRES,FUT,REMF,REMS,PART,CGP)).filter(k=>k.length>=6&&!NOSUF.has(k));
 
 const STRI=new Set("invi sci avvi spi devi obli rinvi".split(" "));
 function j(stem,end,cls){ // ortografia dei verbi in -are
@@ -215,7 +216,7 @@ function conj(inf0,pp){
   // imperfetto
   R.imp=IMPF[key]?A(IMPF[key]):["o","i","a","amo","ate","ano"].map(e=>stem+({a:"av",e:"ev",i:"iv"})[cls]+e);
   // futuro / condizionale
-  const fs=FUT[key]?pre+FUT[key]:(cls==="a"?j(stem,"er","a"):stem+(cls==="e"?"er":"ir"));
+  const fs=FUT[key]&&!(pre&&key==="vedere")?pre+FUT[key]:(cls==="a"?j(stem,"er","a"):stem+(cls==="e"?"er":"ir"));
   R.fut=["ò","ai","à","emo","ete","anno"].map(e=>fs+e);
   R.cond=["ei","esti","ebbe","emmo","este","ebbero"].map(e=>fs+e);
   // passato remoto
@@ -754,6 +755,206 @@ const RES=[
 {t:"Accademia della Crusca",lv:"C1–C2",d:"Die Sprachakademie: Antworten auf Grammatik- und Wortfragen.",l:[["Öffnen","https://accademiadellacrusca.it/"]]},
 {t:"Kroatische Botschaft Rom",lv:"Leben",d:"Konsularische Hilfe und Informationen für kroatische Staatsbürger in Italien.",l:[["Öffnen","https://it.mvep.gov.hr/"]]}
 ];
+
+/* Altri verbi (aggiunti il 19/12/2026) */
+IRR.push(
+"entrare|entro|sono entrato/a|hineingehen / eintreten|Entra pure, la porta è aperta.|Komm ruhig rein, die Tür ist offen.",
+"restare|resto|sono restato/a|bleiben|Stasera resto a casa.|Heute Abend bleibe ich zu Hause.",
+"diventare|divento|sono diventato/a|werden|Mio fratello è diventato papà.|Mein Bruder ist Papa geworden.",
+"cadere|cado|sono caduto/a|fallen / hinfallen|Attenzione, non cadere!|Pass auf, fall nicht hin!",
+"crescere|cresco|sono cresciuto/a|wachsen / aufwachsen|Sono cresciuta a Vienna.|Ich bin in Wien aufgewachsen.",
+"sembrare|sembro|sono sembrato/a|scheinen / aussehen wie|Sembri stanca oggi.|Du wirkst heute müde.",
+"costare|costo|sono costato/a|kosten|Quanto costa questo vestito?|Wie viel kostet dieses Kleid?",
+"durare|duro|sono durato/a|dauern|Il film dura due ore.|Der Film dauert zwei Stunden.",
+"bastare|basta|è bastato|reichen / genügen|Basta così, grazie.|Das reicht, danke.",
+"mancare|manco|sono mancato/a|fehlen|Mi manchi tanto.|Du fehlst mir sehr.",
+"servire|servo|ho servito|dienen / brauchen (mi serve)|Mi serve una penna.|Ich brauche einen Stift.",
+"cambiare|cambio|ho cambiato|ändern / wechseln|Ho cambiato lavoro.|Ich habe den Job gewechselt.",
+"chiamare|chiamo|ho chiamato|rufen / anrufen|Ti chiamo stasera.|Ich rufe dich heute Abend an.",
+"guardare|guardo|ho guardato|anschauen|Guardiamo un film?|Schauen wir einen Film?",
+"ascoltare|ascolto|ho ascoltato|zuhören / anhören|Ascolto la radio in macchina.|Ich höre im Auto Radio.",
+"cucinare|cucino|ho cucinato|kochen|Giacomo cucina la carbonara.|Giacomo kocht Carbonara.",
+"lavare|lavo|ho lavato|waschen|Lavo i piatti dopo cena.|Ich spüle nach dem Abendessen ab.",
+"lavarsi|mi lavo|mi sono lavato/a|sich waschen|Mi lavo i denti.|Ich putze mir die Zähne.",
+"vestirsi|mi vesto|mi sono vestito/a|sich anziehen|Mi vesto in fretta.|Ich ziehe mich schnell an.",
+"svegliarsi|mi sveglio|mi sono svegliato/a|aufwachen|Mi sveglio alle sei e mezza.|Ich wache um halb sieben auf.",
+"addormentarsi|mi addormento|mi sono addormentato/a|einschlafen|Mi sono addormentata sul divano.|Ich bin auf dem Sofa eingeschlafen.",
+"riposarsi|mi riposo|mi sono riposato/a|sich ausruhen|Domenica mi riposo.|Am Sonntag ruhe ich mich aus.",
+"divertirsi|mi diverto|mi sono divertito/a|Spaß haben|Ci siamo divertiti molto.|Wir hatten viel Spaß.",
+"sentirsi|mi sento|mi sono sentito/a|sich fühlen|Oggi mi sento meglio.|Heute fühle ich mich besser.",
+"preoccuparsi|mi preoccupo|mi sono preoccupato/a|sich Sorgen machen|Non preoccuparti!|Mach dir keine Sorgen!",
+"innamorarsi|mi innamoro|mi sono innamorato/a|sich verlieben|Si sono innamorati a Vienna.|Sie haben sich in Wien verliebt.",
+"sposarsi|mi sposo|mi sono sposato/a|heiraten|Ci sposiamo l'anno prossimo.|Wir heiraten nächstes Jahr.",
+"trasferirsi|mi trasferisco|mi sono trasferito/a|umziehen (in eine andere Stadt)|Mi sono trasferita a Bergamo.|Ich bin nach Bergamo gezogen.",
+"fermarsi|mi fermo|mi sono fermato/a|anhalten / stehen bleiben|Ci fermiamo a mangiare qualcosa.|Wir halten an, um etwas zu essen.",
+"ricordarsi|mi ricordo|mi sono ricordato/a|sich erinnern|Ti ricordi di me?|Erinnerst du dich an mich?",
+"dimenticarsi|mi dimentico|mi sono dimenticato/a|vergessen|Mi sono dimenticata le chiavi.|Ich habe die Schlüssel vergessen.",
+"arrabbiarsi|mi arrabbio|mi sono arrabbiato/a|sich ärgern / wütend werden|Non arrabbiarti, scherzavo!|Ärgere dich nicht, ich habe gescherzt!",
+"annoiarsi|mi annoio|mi sono annoiato/a|sich langweilen|Mi annoio quando piove.|Ich langweile mich, wenn es regnet.",
+"accorgersi|mi accorgo|mi sono accorto/a|bemerken|Non mi sono accorta di niente.|Ich habe nichts bemerkt.",
+"lamentarsi|mi lamento|mi sono lamentato/a|sich beschweren|Si lamenta sempre del tempo.|Er beschwert sich immer über das Wetter.",
+"abituarsi|mi abituo|mi sono abituato/a|sich gewöhnen|Mi sono abituata al caffè italiano.|Ich habe mich an den italienischen Kaffee gewöhnt.",
+"iscriversi|mi iscrivo|mi sono iscritto/a|sich anmelden / einschreiben|Mi sono iscritta a un corso.|Ich habe mich für einen Kurs angemeldet.",
+"truccarsi|mi trucco|mi sono truccato/a|sich schminken|Mi trucco in cinque minuti.|Ich schminke mich in fünf Minuten.",
+"pettinarsi|mi pettino|mi sono pettinato/a|sich kämmen|Mi pettino davanti allo specchio.|Ich kämme mich vor dem Spiegel.",
+"spogliarsi|mi spoglio|mi sono spogliato/a|sich ausziehen|Il medico dice: «Si spogli, per favore».|Der Arzt sagt: «Bitte machen Sie sich frei».",
+"aiutare|aiuto|ho aiutato|helfen|Mi aiuti a portare le borse?|Hilfst du mir, die Taschen zu tragen?",
+"amare|amo|ho amato|lieben|Ti amo.|Ich liebe dich.",
+"baciare|bacio|ho baciato|küssen|Mi ha baciata alla stazione.|Er hat mich am Bahnhof geküsst.",
+"abbracciare|abbraccio|ho abbracciato|umarmen|Abbraccia la nonna!|Umarme die Oma!",
+"incontrare|incontro|ho incontrato|treffen|Ho incontrato Giulia al bar.|Ich habe Giulia in der Bar getroffen.",
+"invitare|invito|ho invitato|einladen|Ti invito a cena.|Ich lade dich zum Abendessen ein.",
+"ringraziare|ringrazio|ho ringraziato|danken|Ti ringrazio per tutto.|Ich danke dir für alles.",
+"salutare|saluto|ho salutato|grüßen / sich verabschieden|Saluta i tuoi genitori!|Grüß deine Eltern!",
+"presentare|presento|ho presentato|vorstellen|Ti presento mia madre.|Ich stelle dir meine Mutter vor.",
+"raccontare|racconto|ho raccontato|erzählen|Raccontami com'è andata!|Erzähl mir, wie es gelaufen ist!",
+"spiegare|spiego|ho spiegato|erklären|Puoi spiegarmi questa regola?|Kannst du mir diese Regel erklären?",
+"domandare|domando|ho domandato|fragen|Domando al cameriere.|Ich frage den Kellner.",
+"provare|provo|ho provato|probieren / versuchen|Posso provare questa giacca?|Kann ich diese Jacke anprobieren?",
+"usare|uso|ho usato|benutzen|Uso il telefono per tutto.|Ich benutze das Handy für alles.",
+"preparare|preparo|ho preparato|vorbereiten / zubereiten|Preparo la colazione.|Ich mache das Frühstück.",
+"mandare|mando|ho mandato|schicken|Ti mando un messaggio.|Ich schicke dir eine Nachricht.",
+"inviare|invio|ho inviato|senden|Ho inviato la mail.|Ich habe die Mail gesendet.",
+"ricevere|ricevo|ho ricevuto|bekommen / erhalten|Ho ricevuto il pacco.|Ich habe das Paket bekommen.",
+"prenotare|prenoto|ho prenotato|reservieren / buchen|Ho prenotato un tavolo per due.|Ich habe einen Tisch für zwei reserviert.",
+"noleggiare|noleggio|ho noleggiato|mieten (Auto, Fahrrad)|Noleggiamo una macchina?|Mieten wir ein Auto?",
+"guidare|guido|ho guidato|fahren (ein Auto lenken)|Guido io, tu riposati.|Ich fahre, ruh du dich aus.",
+"parcheggiare|parcheggio|ho parcheggiato|parken|Dove posso parcheggiare?|Wo kann ich parken?",
+"camminare|cammino|ho camminato|gehen / spazieren|Camminiamo fino al lago.|Wir gehen bis zum See.",
+"passeggiare|passeggio|ho passeggiato|spazieren gehen|Passeggiamo in centro.|Wir spazieren durch die Innenstadt.",
+"nuotare|nuoto|ho nuotato|schwimmen|Nuoto ogni martedì.|Ich schwimme jeden Dienstag.",
+"ballare|ballo|ho ballato|tanzen|Balliamo tutta la notte!|Wir tanzen die ganze Nacht!",
+"cantare|canto|ho cantato|singen|Canta sotto la doccia.|Sie singt unter der Dusche.",
+"disegnare|disegno|ho disegnato|zeichnen|Disegno una casa.|Ich zeichne ein Haus.",
+"fotografare|fotografo|ho fotografato|fotografieren|Fotografo il tramonto.|Ich fotografiere den Sonnenuntergang.",
+"visitare|visito|ho visitato|besichtigen / besuchen|Visitiamo il museo domani.|Wir besichtigen morgen das Museum.",
+"partecipare|partecipo|ho partecipato|teilnehmen|Partecipo a un matrimonio sabato.|Ich bin am Samstag auf einer Hochzeit.",
+"festeggiare|festeggio|ho festeggiato|feiern|Festeggiamo il tuo compleanno!|Wir feiern deinen Geburtstag!",
+"regalare|regalo|ho regalato|schenken|Che cosa gli regaliamo?|Was schenken wir ihm?",
+"spedire|spedisco|ho spedito|verschicken|Spedisco il pacco in Croazia.|Ich schicke das Paket nach Kroatien.",
+"pulire|pulisco|ho pulito|putzen / sauber machen|Puliamo la cucina insieme.|Wir putzen zusammen die Küche.",
+"preferire|preferisco|ho preferito|bevorzugen / lieber mögen|Preferisco il tè al caffè.|Ich trinke lieber Tee als Kaffee.",
+"costruire|costruisco|ho costruito|bauen|Hanno costruito un nuovo ponte.|Sie haben eine neue Brücke gebaut.",
+"suggerire|suggerisco|ho suggerito|vorschlagen / empfehlen|Cosa mi suggerisci?|Was empfiehlst du mir?",
+"riempire|riempio|ho riempito|füllen / ausfüllen|Riempia questo modulo, per favore.|Füllen Sie bitte dieses Formular aus.",
+"seguire|seguo|ho seguito|folgen / verfolgen|Seguo la Juventus da sempre.|Ich verfolge Juventus schon immer.",
+"fuggire|fuggo|sono fuggito/a|fliehen|Il ladro è fuggito.|Der Dieb ist geflohen.",
+"scappare|scappo|sono scappato/a|weglaufen / schnell weg müssen|Scusa, devo scappare!|Sorry, ich muss los!",
+"sparire|sparisco|sono sparito/a|verschwinden|Il mio gatto è sparito.|Meine Katze ist verschwunden.",
+"dimagrire|dimagrisco|sono dimagrito/a|abnehmen|Sono dimagrita due chili.|Ich habe zwei Kilo abgenommen.",
+"ingrassare|ingrasso|sono ingrassato/a|zunehmen|In Italia sono ingrassata!|In Italien habe ich zugenommen!",
+"nevicare|nevica|è nevicato|schneien|A Vienna nevica spesso a gennaio.|In Wien schneit es oft im Januar.",
+"accadere|accado|sono accaduto/a|geschehen|È accaduto ieri sera.|Es ist gestern Abend geschehen.",
+"dipendere|dipendo|sono dipeso/a|abhängen|Dipende dal tempo.|Das hängt vom Wetter ab.",
+"esistere|esisto|sono esistito/a|existieren|Non esiste!|Das gibt's doch nicht!",
+"valere|valgo|sono valso/a|wert sein / gelten|Ne vale la pena.|Es lohnt sich.",
+"apparire|appaio|sono apparso/a|erscheinen|È apparso all'improvviso.|Er ist plötzlich aufgetaucht.",
+"decidere|decido|ho deciso|entscheiden|Abbiamo deciso di partire.|Wir haben beschlossen abzureisen.",
+"ridere|rido|ho riso|lachen|Ridiamo sempre insieme.|Wir lachen immer zusammen.",
+"sorridere|sorrido|ho sorriso|lächeln|Sorridi, sei in foto!|Lächle, du bist auf dem Foto!",
+"piangere|piango|ho pianto|weinen|Il bambino piange.|Das Kind weint.",
+"rompere|rompo|ho rotto|kaputt machen / brechen|Ho rotto il telefono.|Ich habe mein Handy kaputt gemacht.",
+"muovere|muovo|ho mosso|bewegen|Non muovere la testa.|Beweg den Kopf nicht.",
+"nascondere|nascondo|ho nascosto|verstecken|Dove hai nascosto il regalo?|Wo hast du das Geschenk versteckt?",
+"aggiungere|aggiungo|ho aggiunto|hinzufügen|Aggiungi un po' di sale.|Gib ein bisschen Salz dazu.",
+"raggiungere|raggiungo|ho raggiunto|erreichen / nachkommen|Ti raggiungo tra dieci minuti.|Ich komme in zehn Minuten nach.",
+"spingere|spingo|ho spinto|schieben / drücken|Spingere la porta.|Tür drücken.",
+"tirare|tiro|ho tirato|ziehen / werfen|Tirare la porta.|Tür ziehen.",
+"promettere|prometto|ho promesso|versprechen|Te lo prometto.|Das verspreche ich dir.",
+"permettere|permetto|ho permesso|erlauben|Mi permette una domanda?|Darf ich Sie etwas fragen?",
+"smettere|smetto|ho smesso|aufhören|Ho smesso di fumare.|Ich habe mit dem Rauchen aufgehört.",
+"ammettere|ammetto|ho ammesso|zugeben|Ammetto che avevi ragione.|Ich gebe zu, dass du recht hattest.",
+"comprendere|comprendo|ho compreso|verstehen / umfassen|Il prezzo comprende la colazione.|Der Preis beinhaltet das Frühstück.",
+"sorprendere|sorprendo|ho sorpreso|überraschen|Mi hai sorpreso!|Du hast mich überrascht!",
+"riprendere|riprendo|ho ripreso|wieder aufnehmen / wieder nehmen|Riprendiamo domani.|Wir machen morgen weiter.",
+"descrivere|descrivo|ho descritto|beschreiben|Descrivi la tua città.|Beschreib deine Stadt.",
+"proporre|propongo|ho proposto|vorschlagen|Ti propongo un'idea.|Ich schlage dir eine Idee vor.",
+"produrre|produco|ho prodotto|herstellen / produzieren|Questa zona produce vino.|Diese Gegend produziert Wein.",
+"ridurre|riduco|ho ridotto|reduzieren|Devo ridurre il caffè.|Ich muss weniger Kaffee trinken.",
+"ottenere|ottengo|ho ottenuto|bekommen / erreichen|Ho ottenuto il visto.|Ich habe das Visum bekommen.",
+"mantenere|mantengo|ho mantenuto|halten / erhalten|Mantengo sempre le promesse.|Ich halte immer meine Versprechen.",
+"sostenere|sostengo|ho sostenuto|unterstützen / behaupten|Ti sostengo sempre.|Ich unterstütze dich immer.",
+"appartenere|appartengo|sono appartenuto/a|gehören|Questa borsa appartiene a me.|Diese Tasche gehört mir.",
+"raccogliere|raccolgo|ho raccolto|sammeln / pflücken|Raccogliamo le fragole.|Wir pflücken Erdbeeren.",
+"accogliere|accolgo|ho accolto|empfangen / aufnehmen|Ci hanno accolto con gentilezza.|Sie haben uns freundlich empfangen.",
+"togliere|tolgo|ho tolto|wegnehmen / ausziehen|Togli le scarpe, per favore.|Zieh bitte die Schuhe aus.",
+"risolvere|risolvo|ho risolto|lösen|Abbiamo risolto il problema.|Wir haben das Problem gelöst.",
+"rendere|rendo|ho reso|zurückgeben / machen (zu)|Ti rendo il libro domani.|Ich gebe dir das Buch morgen zurück.",
+"attendere|attendo|ho atteso|warten (formell)|Attenda in linea, prego.|Bitte bleiben Sie in der Leitung.",
+"rivolgersi|mi rivolgo|mi sono rivolto/a|sich wenden an|Si rivolga allo sportello due.|Wenden Sie sich an Schalter zwei.",
+"distruggere|distruggo|ho distrutto|zerstören|La tempesta ha distrutto il tetto.|Der Sturm hat das Dach zerstört.",
+"proteggere|proteggo|ho protetto|schützen|La crema protegge dal sole.|Die Creme schützt vor der Sonne.",
+"dirigere|dirigo|ho diretto|leiten|Dirige un piccolo ristorante.|Er leitet ein kleines Restaurant.",
+"discutere|discuto|ho discusso|diskutieren / streiten|Discutiamo di politica.|Wir diskutieren über Politik.",
+"esprimere|esprimo|ho espresso|ausdrücken|Esprimi un desiderio!|Wünsch dir etwas!",
+"condividere|condivido|ho condiviso|teilen|Condividiamo la pizza?|Teilen wir uns die Pizza?",
+"dividere|divido|ho diviso|teilen / aufteilen|Dividiamo il conto.|Wir teilen die Rechnung.",
+"convincere|convinco|ho convinto|überzeugen|Mi hai convinto.|Du hast mich überzeugt.",
+"correggere|correggo|ho corretto|korrigieren|Correggi i miei errori, per favore.|Korrigiere bitte meine Fehler.",
+"includere|includo|ho incluso|einschließen|Il servizio è incluso?|Ist das Trinkgeld inklusive?",
+"fingere|fingo|ho finto|so tun als ob|Fa finta di dormire.|Er tut so, als ob er schläft.",
+"assumere|assumo|ho assunto|einstellen (Personal)|L'ospedale assume infermieri.|Das Krankenhaus stellt Pfleger ein.",
+"tacere|taccio|ho taciuto|schweigen|A volte è meglio tacere.|Manchmal ist es besser zu schweigen.",
+"soffrire|soffro|ho sofferto|leiden|Soffro il mal di mare.|Ich werde leicht seekrank.",
+"coprire|copro|ho coperto|bedecken / zudecken|Copriti, fa freddo!|Zieh dich warm an, es ist kalt!",
+"scoprire|scopro|ho scoperto|entdecken / herausfinden|Ho scoperto un bar fantastico.|Ich habe eine tolle Bar entdeckt.",
+"riconoscere|riconosco|ho riconosciuto|erkennen|Non ti avevo riconosciuto!|Ich hatte dich nicht erkannt!",
+"prevedere|prevedo|ho previsto|vorhersehen / vorsehen|Le previsioni prevedono pioggia.|Die Vorhersage sagt Regen voraus.",
+"richiedere|richiedo|ho richiesto|beantragen / erfordern|Ho richiesto il passaporto.|Ich habe den Pass beantragt.",
+"percorrere|percorro|ho percorso|zurücklegen (Strecke)|Abbiamo percorso 30 chilometri.|Wir haben 30 Kilometer zurückgelegt.",
+"lasciare|lascio|ho lasciato|lassen / verlassen|Lascia stare!|Lass es gut sein!",
+"mostrare|mostro|ho mostrato|zeigen|Mi mostri la strada?|Zeigst du mir den Weg?",
+"indicare|indico|ho indicato|zeigen / angeben|Mi può indicare la stazione?|Können Sie mir den Weg zum Bahnhof zeigen?",
+"toccare|tocco|ho toccato|berühren / dran sein (tocca a te)|Tocca a te!|Du bist dran!",
+"sperare|spero|ho sperato|hoffen|Spero di vederti presto.|Ich hoffe, dich bald zu sehen.",
+"desiderare|desidero|ho desiderato|wünschen|Desidera qualcos'altro?|Wünschen Sie noch etwas?",
+"sognare|sogno|ho sognato|träumen|Ho sognato il mare.|Ich habe vom Meer geträumt.",
+"odiare|odio|ho odiato|hassen|Odio svegliarmi presto.|Ich hasse es, früh aufzustehen.",
+"temere|temo|ho temuto|fürchten|Temo di essere in ritardo.|Ich fürchte, ich bin spät dran.",
+"dubitare|dubito|ho dubitato|zweifeln|Dubito che venga.|Ich bezweifle, dass er kommt.",
+"immaginare|immagino|ho immaginato|sich vorstellen|Immagina una casa al mare.|Stell dir ein Haus am Meer vor.",
+"notare|noto|ho notato|bemerken|Hai notato qualcosa?|Hast du etwas bemerkt?",
+"osservare|osservo|ho osservato|beobachten|Osservo la gente al bar.|Ich beobachte die Leute in der Bar.",
+"controllare|controllo|ho controllato|kontrollieren / überprüfen|Controllo l'orario del treno.|Ich schaue den Fahrplan nach.",
+"funzionare|funziono|ho funzionato|funktionieren|Il wifi non funziona.|Das WLAN funktioniert nicht.",
+"accettare|accetto|ho accettato|annehmen / akzeptieren|Accettate carte di credito?|Nehmen Sie Kreditkarten?",
+"rifiutare|rifiuto|ho rifiutato|ablehnen|Ha rifiutato l'invito.|Er hat die Einladung abgelehnt.",
+"scusare|scuso|ho scusato|entschuldigen|Mi scusi, dov'è il bagno?|Entschuldigen Sie, wo ist die Toilette?",
+"scusarsi|mi scuso|mi sono scusato/a|sich entschuldigen|Mi scuso per il ritardo.|Entschuldigen Sie die Verspätung.",
+"pesare|peso|ho pesato|wiegen|Quanto pesa la valigia?|Wie viel wiegt der Koffer?",
+"misurare|misuro|ho misurato|messen|Misuro la febbre.|Ich messe Fieber.",
+"curare|curo|ho curato|behandeln / pflegen|Il medico cura i pazienti.|Der Arzt behandelt die Patienten.",
+"guarire|guarisco|sono guarito/a|gesund werden / heilen|Sono guarita in tre giorni.|Ich war in drei Tagen wieder gesund.",
+"respirare|respiro|ho respirato|atmen|Respiri profondamente.|Atmen Sie tief ein.",
+"fumare|fumo|ho fumato|rauchen|Qui non si può fumare.|Hier darf man nicht rauchen.",
+"affittare|affitto|ho affittato|vermieten / mieten|Affittiamo un appartamento a Milano.|Wir mieten eine Wohnung in Mailand.",
+"traslocare|trasloco|ho traslocato|umziehen (Wohnung)|Abbiamo traslocato a marzo.|Wir sind im März umgezogen.",
+"risparmiare|risparmio|ho risparmiato|sparen|Risparmio per le vacanze.|Ich spare für den Urlaub.",
+"guadagnare|guadagno|ho guadagnato|verdienen|Quanto guadagni al mese?|Wie viel verdienst du im Monat?",
+"prestare|presto|ho prestato|leihen (verleihen)|Mi presti la bici?|Leihst du mir das Fahrrad?",
+"ordinare|ordino|ho ordinato|bestellen / ordnen|Ordiniamo una pizza?|Bestellen wir eine Pizza?",
+"assaggiare|assaggio|ho assaggiato|probieren (Essen)|Assaggia questo formaggio!|Probier diesen Käse!",
+"tagliare|taglio|ho tagliato|schneiden|Taglio il pane.|Ich schneide das Brot.",
+"mescolare|mescolo|ho mescolato|umrühren / mischen|Mescola la salsa.|Rühr die Soße um.",
+"bollire|bollo|ho bollito|kochen (Wasser)|L'acqua bolle.|Das Wasser kocht.",
+"friggere|friggo|ho fritto|frittieren / braten|Friggiamo le zucchine.|Wir frittieren die Zucchini.",
+"apparecchiare|apparecchio|ho apparecchiato|den Tisch decken|Apparecchi tu la tavola?|Deckst du den Tisch?",
+"riposare|riposo|ho riposato|ausruhen|Il medico dice di riposare.|Der Arzt sagt, ich soll mich ausruhen.",
+"attraversare|attraverso|ho attraversato|überqueren|Attraversiamo la strada.|Wir überqueren die Straße.",
+"girare|giro|ho girato|abbiegen / drehen|Giri a destra al semaforo.|Biegen Sie an der Ampel rechts ab.",
+"salutarsi|mi saluto|mi sono salutato/a|sich verabschieden|Ci salutiamo alla stazione.|Wir verabschieden uns am Bahnhof.",
+"vedersi|mi vedo|mi sono visto/a|sich sehen / treffen|Ci vediamo domani!|Wir sehen uns morgen!",
+"continuare|continuo|ho continuato|weitermachen|Continua così!|Mach weiter so!",
+"iniziare|inizio|ho iniziato|anfangen|Il corso inizia lunedì.|Der Kurs beginnt am Montag.",
+"terminare|termino|ho terminato|beenden / enden|La lezione termina alle cinque.|Der Unterricht endet um fünf.",
+"ripetere|ripeto|ho ripetuto|wiederholen|Può ripetere, per favore?|Können Sie das bitte wiederholen?",
+"sbagliare|sbaglio|ho sbagliato|sich irren / falsch machen|Scusa, ho sbagliato numero.|Entschuldigung, ich habe mich verwählt.",
+"indovinare|indovino|ho indovinato|erraten|Indovina chi viene a cena!|Rate mal, wer zum Abendessen kommt!",
+"scherzare|scherzo|ho scherzato|scherzen|Sto scherzando!|Ich mache nur Spaß!",
+"litigare|litigo|ho litigato|streiten|Litighiamo per il calcio.|Wir streiten über Fußball.",
+"tifare|tifo|ho tifato|Fan sein / anfeuern|Tifo Hajduk Spalato.|Ich bin Fan von Hajduk Split.",
+"segnare|segno|ho segnato|ein Tor schießen / notieren|Chi ha segnato?|Wer hat das Tor geschossen?",
+"allenarsi|mi alleno|mi sono allenato/a|trainieren|Mi alleno tre volte a settimana.|Ich trainiere dreimal pro Woche.");
 
 /* Ciao Italiano – zusätzliche Grammatikregeln (zu denen aus den Lektionen) */
 const GRAM_SKIP=["c1u4","c1u5","c2u1","c2u2","c2u6"];
