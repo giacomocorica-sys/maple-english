@@ -1380,14 +1380,14 @@ function talk(title,desc){
   }
   async function hear(miss){
     if(!live||!alive()) return;
-    phase="listen"; st("🎧 "+L("Ti ascolto… parla pure","Ich höre zu… sprich einfach"));
+    phase="listen"; if(!miss) await new Promise(r=>setTimeout(r,250)); if(!live||!alive()) return; st("🎧 "+L("Ti ascolto… parla pure","Ich höre zu… sprich einfach"));
     let h="", err=null;
     try{ h=String(await listen()||"").split(" | ")[0].trim(); }catch(e){ err=e; }
     if(!live||!alive()) return;
     if(h){ turn(h); return; }
     const m=(err&&err.message)||"";
     if(/not-allowed|denied|permesso|NOSR|non disponibile|nicht verf/i.test(m)){ live=false; liveBtn(); st(m==="NOSR"?L("Il riconoscimento vocale non è disponibile qui","Spracherkennung hier nicht verfügbar"):m,1); return; }
-    if(miss<2){ hear(miss+1); return; }
+    if(miss<3){ st("🎧 "+L("Non ho sentito, riprovo…","Nichts gehört, ich höre nochmal…")); setTimeout(()=>hear(miss+1),/\((5|8)\)|busy|client/i.test(m)?1200:500); return; }
     live=false; liveBtn(); st(L("Non ti ho sentito: tocca 🎙️ per riprendere","Nichts gehört: tippe auf 🎙️, um weiterzumachen"));
   }
   $p("#cLive").onclick=()=>{
