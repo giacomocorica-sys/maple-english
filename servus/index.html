@@ -16440,7 +16440,7 @@ async function gemModel(key,skip){
     m=gemPick(ok,skip); }catch(e){ if(!skip.length) throw e; m=""; }
   if(m) localStorage.setItem("servus-gemini-model",m); else localStorage.removeItem("servus-gemini-model"); return m;
 }
-async function askGemini(key,text){
+async function askGemini(key,text){ if(window.PLUS&&window.PLUS.gem){ const r=await window.PLUS.gem(text,{temp:0.4,timeout:30000}); if(!r) throw new Error("empty"); return r; }
   // se il modello salvato è stato ritirato o non ha quota, aggiorna l'elenco e riprova con un altro
   const tried=[]; let r,j;
   for(let n=0;n<4;n++){
