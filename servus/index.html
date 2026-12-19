@@ -17404,6 +17404,22 @@ const fmtT=sec=>{ sec=Math.round(sec||0); const h=Math.floor(sec/3600), m=Math.r
 const EVERY={1:L("ogni giorno","jeden Tag"),2:L("ogni 2 giorni","jeden 2. Tag"),3:L("ogni 3 giorni","jeden 3. Tag"),7:L("una volta a settimana","einmal pro Woche")};
 const TY={w:L("Parola","Wort"),v:L("Verbo","Verb"),s:L("Frase","Satz"),q:L("Tema libero","Freies Thema")};
 const FORMS=["Presente (io)","Passato prossimo (io)"];
+const TALL=["pres","pp","imp","trap","rem","fut","futa","cond","conda","cgp","cgpa","cgi","cgt","impv","ger","part"];
+const PN=["io","tu","lui/lei","noi","voi","loro"];
+function vInit(x){ // compiti vecchi: «Presente (io)» ecc. → id dei tempi
+  if(x.tid) return x; const X=window.ITCONJ; x.tid=[]; x.pers=[];
+  Object.keys(x.forms||{}).forEach(k=>{ if(k===FORMS[0]){ x.tid.push("pres"); x.pers.push(0); return; } if(k===FORMS[1]){ x.tid.push("pp"); x.pers.push(0); return; }
+    const [tn,pr]=k.split(" · "); const t=X&&X.T.find(r=>r[1]===tn); if(t) x.tid.push(t[0]); const i=PN.indexOf(pr); if(i>=0) x.pers.push(i); else if(pr==="Lei") x.pers.push(2); else if(pr==="Loro") x.pers.push(5); });
+  if(!x.tid.length) x.tid=["pres","pp"]; if(!x.pers.length) x.pers=[0];
+  x.tid=[...new Set(x.tid)]; x.pers=[...new Set(x.pers)];
+  if(!x.pp&&x.forms&&x.forms[FORMS[1]]) x.pp=x.forms[FORMS[1]];
+  return x; }
+function vForms(x){ const X=window.ITCONJ, o={}; if(!X) return x.forms||{}; const c=X.conj(x.x,x.pp); if(!c) return x.forms||{};
+  TALL.filter(t=>x.tid.includes(t)).forEach(t=>{
+    if(t==="ger"){ o[X.TBY.ger.it]=c.ger; return; } if(t==="part"){ o[X.TBY.part.it]=c.partShow; return; }
+    x.pers.slice().sort().forEach(i=>{ if(t==="impv"&&i===0) return; const f=c.T[t][i]; if(!f||f==="—") return;
+      o[X.TBY[t].it+" · "+(t==="impv"?X.PIMP:X.P)[i]]=f; }); });
+  return o; }
 
 /* ---------- collegamento (stesso codice NK1 della Lernkontrolle) ---------- */
 const CFGK=O.cfgKey;
@@ -17465,6 +17481,14 @@ ${pks.length?pks.map(x=>`<div class="it2 pk" data-o="${x.id}"><div class="t"><b>
   PXA("[data-o]").forEach(b=>b.onclick=()=>teacherDetail(b.dataset.o));
 }
 let FI=[], VQ="";
+function keepScroll(f){ const c=document.querySelector("#pxC"), y=c?c.scrollTop:0; f(); const c2=document.querySelector("#pxC"); if(c2) c2.scrollTop=y; }
+function vEditor(x,i){ const X=window.ITCONJ; if(!X) return "";
+  const n=Object.keys(vForms(x)).length;
+  const grp=[["Indicativo",["pres","pp","imp","trap","rem","fut","futa"]],["Condizionale",["cond","conda"]],["Congiuntivo",["cgp","cgpa","cgi","cgt"]],["Altro",["impv","ger","part"]]];
+  return `<details style="margin-top:6px" ${x._open?"open":""}><summary class="mu" style="cursor:pointer">⚙️ Tempi: <b>${E(x.tid.map(t=>X.TBY[t].it).join(", ")||"nessuno")}</b> · persone: <b>${E(x.pers.length===6?"tutte":x.pers.map(p=>PN[p]).join(", "))}</b> · ${n} forme</summary>
+  ${grp.map(([g,ts])=>`<div class="mu" style="margin:8px 0 3px">${g}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${ts.map(t=>`<button class="pbtn s ${x.tid.includes(t)?"":"ghost"}" data-vt="${i}|${t}" style="padding:4px 9px;${x.tid.includes(t)?"":"background:transparent;color:inherit;border:1px solid #ccc"}">${E(X.TBY[t].it.replace(/^(Condizionale|Congiuntivo) /,""))}</button>`).join("")}</div>`).join("")}
+  <div class="mu" style="margin:8px 0 3px">Persone</div><div style="display:flex;flex-wrap:wrap;gap:5px">${PN.map((p,k)=>`<button class="pbtn s" data-vp="${i}|${k}" style="padding:4px 9px;${x.pers.includes(k)?"":"background:transparent;color:inherit;border:1px solid #ccc"}">${p}</button>`).join("")}<button class="pbtn s" data-vall="${i}" style="padding:4px 9px;background:transparent;color:inherit;border:1px dashed #999">${x.pers.length===6?"solo io":"tutte"}</button></div>
+  <div class="mu" style="margin-top:6px">${Object.entries(vForms(x)).slice(0,8).map(([k,v])=>E(k+": "+v)).join(" · ")}${n>8?" …":""}</div></details>`; }
 async function teacherForm(id){
   const p=id?D.pk[id]:null; FI=p?items(p).map(x=>Object.assign({},x)):[]; VQ="";
   await vocLoad();
@@ -17473,16 +17497,18 @@ async function teacherForm(id){
     P.show(p?"Modifica compito":"Nuovo compito",`<div class="pc"><input id="fT" placeholder="Titolo, es. Al ristorante" value="${E(p?p.title:"")}"><input id="fN" placeholder="Nota per lei (facoltativa)" value="${E(p?p.note||"":"")}" style="margin-top:8px">
 <div class="row2"><select id="fE">${[1,2,3,7].map(n=>`<option value="${n}" ${(p?+p.every:1)===n?"selected":""}>Ripasso ${EVERY[n]}</option>`).join("")}</select><input type="date" id="fD" min="${T}" value="${p?p.due:addDays(T,7)}"></div></div>
 <div class="pc"><b>📖 Cerca nel vocabolario di Ciao Italiano</b><input id="vq" placeholder="es. mela, andare, Bahnhof…" style="margin-top:8px" value="${E(VQ)}" autocapitalize="off"><div id="vr"></div></div>
-<div class="pc"><b>Contenuto (${FI.length})</b><div id="fi">${FI.map((x,i)=>`<div class="it2"><div style="display:flex;gap:6px;align-items:center"><span class="chip">${TY[x.t]}</span><b style="flex:1">${E(x.x)}</b><button class="pbtn s" data-del="${i}" style="padding:4px 9px">✕</button></div><div class="mu">${E(x.tr||"🤖 traduzione automatica")}</div>${x.t==="v"&&x.forms?`<div class="mu">${FORMS.map(f=>`<label style="margin-right:10px"><input type="checkbox" data-fm="${i}|${f}" ${(x.tenses||[]).includes(f)?"checked":""} style="width:auto"> ${f}: ${E(x.forms[f])}</label>`).join("")}</div>`:""}</div>`).join("")||`<p class="mu">Aggiungi parole dal vocabolario o qui sotto.</p>`}</div>
+<div class="pc"><b>Contenuto (${FI.length})</b><div id="fi">${FI.map((x,i)=>`<div class="it2"><div style="display:flex;gap:6px;align-items:center"><span class="chip">${TY[x.t]}</span><b style="flex:1">${E(x.x)}</b><button class="pbtn s" data-del="${i}" style="padding:4px 9px">✕</button></div><div class="mu">${E(x.tr||"🤖 traduzione automatica")}</div>${x.t==="v"?vEditor(vInit(x),i):""}</div>`).join("")||`<p class="mu">Aggiungi parole dal vocabolario o qui sotto.</p>`}</div>
 <div style="display:flex;gap:6px;margin-top:8px"><select id="aT" style="width:auto">${Object.keys(TY).map(k=>`<option value="${k}">${TY[k]}</option>`).join("")}</select><input id="aX" placeholder="In italiano (tema: titolo)"></div><input id="aR" placeholder="Traduzione tedesca (vuota = automatica) · tema: consegna" style="margin-top:6px"><button class="pbtn s w" id="aG" style="margin-top:6px">➕ Aggiungi</button></div>
 <button class="pbtn w" id="fS">${p?"Salva":"Manda a Nikolina 💌"}</button>`);
     const vr=()=>{ const r=vsearch(VQ); const box=PXQ("#vr"); if(!box) return; box.innerHTML=r===null?`<p class="mu">Vocabolario non disponibile (serve internet).</p>`:r.map((e,i)=>`<div class="it2" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${E(e.x)}</b><div class="mu">${E(e.tr)} · ${e.k==="v"?"verbo":e.k==="s"?"frase":"parola"}</div></div><button class="pbtn" data-va="${i}" style="padding:6px 12px">+</button></div>`).join("");
-      box.querySelectorAll("[data-va]").forEach(b=>b.onclick=()=>{ const e=vsearch(VQ)[+b.dataset.va]; sync(); FI.push(e.k==="v"?{t:"v",x:e.x,tr:e.tr,forms:{[FORMS[0]]:e.f1,[FORMS[1]]:e.f2},tenses:FORMS.slice()}:{t:e.k==="s"?"s":"w",x:e.x,tr:e.tr}); toast("«"+e.x+"» aggiunto"); draw(); }); };
+      box.querySelectorAll("[data-va]").forEach(b=>b.onclick=()=>{ const e=vsearch(VQ)[+b.dataset.va]; sync(); FI.push(e.k==="v"?{t:"v",x:e.x,tr:e.tr,pp:e.f2||"",tid:["pres","pp"],pers:[0]}:{t:e.k==="s"?"s":"w",x:e.x,tr:e.tr}); toast("«"+e.x+"» aggiunto"); draw(); }); };
     const sync=()=>{ const g=id=>PXQ(id); p0.title=g("#fT").value; p0.note=g("#fN").value; p0.every=g("#fE").value; p0.due=g("#fD").value; };
     vr(); let t0; PXQ("#vq").oninput=e=>{ VQ=e.target.value; clearTimeout(t0); t0=setTimeout(vr,150); };
     PXA("[data-del]").forEach(b=>b.onclick=()=>{ sync(); FI.splice(+b.dataset.del,1); draw(); });
-    PXA("[data-fm]").forEach(b=>b.onchange=()=>{ const [i,f]=b.dataset.fm.split("|"); const x=FI[+i]; x.tenses=FORMS.filter(k=>k===f?b.checked:(x.tenses||[]).includes(k)); });
-    PXQ("#aG").onclick=()=>{ const t=PXQ("#aT").value, x=PXQ("#aX").value.trim(), tr=PXQ("#aR").value.trim(); if(!x){ toast("Scrivi il testo in italiano"); return; } sync(); FI.push({t,x,tr}); draw(); };
+    PXA("[data-vt]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.vt.split("|"); const x=FI[+i]; x._open=true; x.tid=x.tid.includes(k)?x.tid.filter(y=>y!==k):x.tid.concat(k); sync(); keepScroll(draw); });
+    PXA("[data-vp]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.vp.split("|").map(Number); const x=FI[+i]; x._open=true; x.pers=x.pers.includes(k)?(x.pers.length>1?x.pers.filter(y=>y!==k):x.pers):x.pers.concat(k); sync(); keepScroll(draw); });
+    PXA("[data-vall]").forEach(b=>b.onclick=()=>{ const x=FI[+b.dataset.vall]; x._open=true; x.pers=x.pers.length===6?[0]:[0,1,2,3,4,5]; sync(); keepScroll(draw); });
+    PXQ("#aG").onclick=()=>{ const t=PXQ("#aT").value, x=PXQ("#aX").value.trim(), tr=PXQ("#aR").value.trim(); if(!x){ toast("Scrivi il testo in italiano"); return; } sync(); FI.push(t==="v"?{t,x:x.toLowerCase(),tr,tid:["pres","pp"],pers:[0]}:{t,x,tr}); draw(); };
     PXQ("#fS").onclick=save;
     if(p0.title!=null){ const g=id=>PXQ(id); g("#fT").value=p0.title; g("#fN").value=p0.note; g("#fE").value=p0.every; g("#fD").value=p0.due; }
   };
@@ -17492,7 +17518,7 @@ async function teacherForm(id){
     g("#fS").disabled=true;
     for(const x of FI){ if(!x.tr&&x.t!=="q"){ toast("Traduco «"+x.x+"»…"); x.tr=await autoTr(x.x); x.auto=true; if(!x.tr){ toast("Nessuna traduzione per «"+x.x+"»: scrivila tu"); g("#fS").disabled=false; return; } } }
     const due=g("#fD").value||addDays(today(),7);
-    const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"&&x.forms&&(x.tenses||[]).length){ o.forms={}; x.tenses.forEach(f=>o.forms[f]=x.forms[f]); } return o; })};
+    const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"){ vInit(x); const f=vForms(x); if(Object.keys(f).length) o.forms=f; } return o; })};
     try{ if(p){ data.start=p.start&&p.start<=due?p.start:today(); await fb("pk/"+id,"PATCH",data); }
       else{ Object.assign(data,{start:today(),created:Date.now(),status:"open"}); await fb("pk","POST",data); }
       toast(p?"Salvato ✓":"Mandato a Nikolina 💌"); teacherHome(); }catch(e){ g("#fS").disabled=false; toast("Errore: "+e.message); }
@@ -17518,11 +17544,15 @@ ${ts.length&&!i.passed?`<div class="pc"><b>Il tuo giudizio</b><input id="vN" pla
 function nrm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,!?;:"«»„“()]/g," ").replace(/[’']/g,"'").replace(/\s+/g," ").trim(); }
 function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pr=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const cu=[i]; for(let j=1;j<=n;j++) cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1)); pr=cu; } return pr[n]; }
 function check(ans,exp){ exp=String(exp);
-  if(/o\/a$/.test(exp)){ const base=nrm(exp.replace(/o\/a$/,"")), a0=nrm(ans).replace(/^io /,""); if(a0===base+"o"||a0===base+"a") return {ok:1}; exp=exp.replace(/o\/a$/,"o"); }
-  const raw=String(ans||"").trim().toLowerCase(), alts=exp.split(/\s+\/\s+|\s*;\s*/).concat([exp]);
-  const ex=alts.map(x=>String(x).trim().toLowerCase()); if(ex.includes(raw)) return {ok:1};
-  const a=nrm(ans).replace(/^io /,""); let best={ok:0};
-  for(const x of alts){ const e=nrm(x).replace(/^io /,""); if(!e) continue; if(a===e) return {ok:1,typo:true}; const d=lev(a,e), tol=e.length>=10?2:e.length>=5?1:0; if(d<=tol) best={ok:1,typo:true}; }
+  const SUB=/^(io|tu|lui\/lei|lui|lei|noi|voi|loro|che) /;
+  const alts=[]; exp.split(/\s+\/\s+|\s*;\s*/).forEach(x=>{ x=x.trim(); if(!x) return; alts.push(x);
+    if(/o\/a$/.test(x)) alts.push(x.replace(/o\/a$/,"o"),x.replace(/o\/a$/,"a"));
+    if(/i\/e$/.test(x)) alts.push(x.replace(/i\/e$/,"i"),x.replace(/i\/e$/,"e"));
+    if(/'$/.test(x)) alts.push(x.replace(/'$/,"")); });
+  alts.push(exp);
+  const raw=String(ans||"").trim().toLowerCase(); if(alts.map(x=>x.toLowerCase()).includes(raw)) return {ok:1};
+  const a=nrm(ans).replace(SUB,""); let best={ok:0};
+  for(const x of alts){ if(/[oi]\/[ae]$/.test(x)) continue; const e=nrm(x).replace(SUB,""); if(!e) continue; if(a===e) return {ok:1,typo:String(ans||"").trim().toLowerCase().replace(SUB,"")!==x.toLowerCase().replace(SUB,"")}; const d=lev(a,e), tol=e.length>=10?2:e.length>=5?1:0; if(d<=tol) best={ok:1,typo:true}; }
   return best; }
 function buildQ(p){ const q=[]; items(p).forEach(it=>{
   if(it.t==="w") q.push({p:`Wie sagt man auf Italienisch «${it.tr}»? (mit Artikel, falls vorhanden)`,e:it.x});

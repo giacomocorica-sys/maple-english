@@ -127,6 +127,139 @@ input.ok{border-color:#1f9d55;background:light-dark(#e3f6ea,#123322)}input.no{bo
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 <script>
+/* Coniugatore italiano: tutti i modi e i tempi (usato da Ciao Italiano e dai compiti in ServusDeutsch) */
+(function(G){
+const P=["io","tu","lui/lei","noi","voi","loro"], PIMP=["—","tu","Lei","noi","voi","Loro"];
+const T=[
+ ["pres","Presente","Präsens","Indicativo","Jetzt, Gewohnheiten und nahe Zukunft: «Domani vado a Roma»."],
+ ["pp","Passato prossimo","Perfekt","Indicativo","Abgeschlossene Handlung in der Vergangenheit – die normale Vergangenheit beim Sprechen."],
+ ["imp","Imperfetto","Imperfekt","Indicativo","Beschreibungen, Gewohnheiten und Hintergrund in der Vergangenheit: «Da bambina giocavo…», «Mentre leggevo…»."],
+ ["trap","Trapassato prossimo","Plusquamperfekt","Indicativo","Etwas war schon vor einer anderen Vergangenheit passiert: «Quando sono arrivata, era già partito»."],
+ ["rem","Passato remoto","Passato remoto","Indicativo","Weit zurückliegende, abgeschlossene Ereignisse – vor allem in Büchern, Geschichte und in Süditalien."],
+ ["fut","Futuro semplice","Futur I","Indicativo","Zukunft und Vermutungen: «Sarà a casa» = Er ist wohl zu Hause."],
+ ["futa","Futuro anteriore","Futur II","Indicativo","In der Zukunft schon abgeschlossen: «Quando avrò finito, ti chiamo»."],
+ ["cond","Condizionale presente","Konditional (würde)","Condizionale","Wünsche, Höflichkeit, Ratschläge: «Vorrei un caffè», «Dovresti dormire»."],
+ ["conda","Condizionale passato","Konditional Vergangenheit","Condizionale","Hätte/wäre … : «Sarei venuta, ma…»; auch Zukunft aus Sicht der Vergangenheit: «Ha detto che sarebbe venuto»."],
+ ["cgp","Congiuntivo presente","Konjunktiv Präsens","Congiuntivo","Nach Meinung, Wunsch, Gefühl, Zweifel: «Penso che sia vero», «Voglio che tu venga»."],
+ ["cgpa","Congiuntivo passato","Konjunktiv Perfekt","Congiuntivo","Wie der Congiuntivo presente, aber für Vergangenes: «Penso che sia già partito»."],
+ ["cgi","Congiuntivo imperfetto","Konjunktiv Imperfekt","Congiuntivo","Nach «se» (irreale Bedingung) und nach Vergangenheit/Konditional: «Se avessi tempo…», «Vorrei che tu venissi»."],
+ ["cgt","Congiuntivo trapassato","Konjunktiv Plusquamperfekt","Congiuntivo","Irreale Vergangenheit: «Se avessi saputo, sarei venuta»."],
+ ["impv","Imperativo","Imperativ","Imperativo","Befehle und Bitten. Verneint bei «tu»: non + Infinitiv – «Non parlare!»."],
+ ["ger","Gerundio","Gerundium","Forme","«stare + gerundio» = gerade etwas tun: «Sto mangiando»."],
+ ["part","Participio passato","Partizip","Forme","Für alle zusammengesetzten Zeiten (mit avere oder essere)."]
+];
+const TBY={};T.forEach(t=>TBY[t[0]]={id:t[0],it:t[1],de:t[2],mood:t[3],why:t[4]});
+const ISC=new Set("capire finire preferire pulire spedire costruire colpire guarire sparire suggerire restituire unire fornire impedire ubbidire obbedire tradire stabilire definire gestire inserire riferire trasferire istruire".split(" "));
+const ESS=new Set("essere andare venire stare uscire rimanere nascere morire partire arrivare tornare piacere salire scendere succedere riuscire diventare cadere entrare restare sembrare costare durare piovere ritornare scappare crescere bastare mancare capitare dispiacere".split(" "));
+const S6=s=>s.split(",");
+const PRES={essere:S6("sono,sei,è,siamo,siete,sono"),avere:S6("ho,hai,ha,abbiamo,avete,hanno"),fare:S6("faccio,fai,fa,facciamo,fate,fanno"),andare:S6("vado,vai,va,andiamo,andate,vanno"),venire:S6("vengo,vieni,viene,veniamo,venite,vengono"),stare:S6("sto,stai,sta,stiamo,state,stanno"),dire:S6("dico,dici,dice,diciamo,dite,dicono"),dare:S6("do,dai,dà,diamo,date,danno"),potere:S6("posso,puoi,può,possiamo,potete,possono"),volere:S6("voglio,vuoi,vuole,vogliamo,volete,vogliono"),dovere:S6("devo,devi,deve,dobbiamo,dovete,devono"),sapere:S6("so,sai,sa,sappiamo,sapete,sanno"),bere:S6("bevo,bevi,beve,beviamo,bevete,bevono"),uscire:S6("esco,esci,esce,usciamo,uscite,escono"),riuscire:S6("riesco,riesci,riesce,riusciamo,riuscite,riescono"),rimanere:S6("rimango,rimani,rimane,rimaniamo,rimanete,rimangono"),morire:S6("muoio,muori,muore,moriamo,morite,muoiono"),piacere:S6("piaccio,piaci,piace,piacciamo,piacete,piacciono"),sedere:S6("siedo,siedi,siede,sediamo,sedete,siedono"),tenere:S6("tengo,tieni,tiene,teniamo,tenete,tengono"),salire:S6("salgo,sali,sale,saliamo,salite,salgono"),scegliere:S6("scelgo,scegli,sceglie,scegliamo,scegliete,scelgono"),togliere:S6("tolgo,togli,toglie,togliamo,togliete,tolgono"),durre:S6("duco,duci,duce,duciamo,ducete,ducono"),spegnere:S6("spengo,spegni,spegne,spegniamo,spegnete,spengono"),cuocere:S6("cuocio,cuoci,cuoce,cuociamo,cuocete,cuociono"),porre:S6("pongo,poni,pone,poniamo,ponete,pongono"),trarre:S6("traggo,trai,trae,traiamo,traete,traggono")};
+const WEAK={fare:"fac",dire:"dic",bere:"bev",durre:"duc",porre:"pon",trarre:"tra"};
+const FUT={essere:"sar",avere:"avr",fare:"far",andare:"andr",venire:"verr",stare:"star",dire:"dir",dare:"dar",potere:"potr",volere:"vorr",dovere:"dovr",sapere:"sapr",vedere:"vedr",bere:"berr",rimanere:"rimarr",vivere:"vivr",morire:"morr",tenere:"terr",durre:"durr",cadere:"cadr",porre:"porr",trarre:"trarr",parere:"parr"};
+const REMF={essere:S6("fui,fosti,fu,fummo,foste,furono"),stare:S6("stetti,stesti,stette,stemmo,steste,stettero"),dare:S6("diedi,desti,diede,demmo,deste,diedero"),dovere:S6("dovetti,dovesti,dovette,dovemmo,doveste,dovettero"),potere:S6("potei,potesti,poté,potemmo,poteste,poterono"),sedere:S6("sedetti,sedesti,sedette,sedemmo,sedeste,sedettero")};
+const REMS={avere:"ebb",fare:"fec",venire:"venn",dire:"diss",volere:"voll",sapere:"sepp",vedere:"vid",prendere:"pres",mettere:"mis",bere:"bevv",rimanere:"rimas",leggere:"less",scrivere:"scriss",chiudere:"chius",conoscere:"conobb",vivere:"viss",nascere:"nacqu",chiedere:"chies",rispondere:"rispos",scegliere:"scels",togliere:"tols",perdere:"pers",vincere:"vins",spendere:"spes",correre:"cors",piacere:"piacqu",tenere:"tenn",scendere:"sces",succedere:"success",durre:"duss",accendere:"acces",spegnere:"spens",piovere:"piovv",decidere:"decis",ridere:"ris",rompere:"rupp",cadere:"cadd",muovere:"moss",piangere:"pians",correggere:"corress",dipendere:"dipes",cuocere:"coss",porre:"pos",trarre:"trass",crescere:"crebb",nascondere:"nascos",ridurre:"riduss",offendere:"offes",difendere:"difes",uccidere:"uccis",dividere:"divis",discutere:"discuss",esprimere:"espress",apparire:"apparv",parere:"parv",tacere:"tacqu",giungere:"giuns",raggiungere:"raggiuns",spingere:"spins",dipingere:"dipins",stringere:"strins",scoprire:"scopers"};
+const PART={essere:"stato",avere:"avuto",fare:"fatto",dire:"detto",vedere:"visto",prendere:"preso",mettere:"messo",leggere:"letto",scrivere:"scritto",aprire:"aperto",coprire:"coperto",scoprire:"scoperto",offrire:"offerto",soffrire:"sofferto",chiudere:"chiuso",vivere:"vissuto",nascere:"nato",morire:"morto",chiedere:"chiesto",rispondere:"risposto",scegliere:"scelto",togliere:"tolto",perdere:"perso",vincere:"vinto",spendere:"speso",correre:"corso",piacere:"piaciuto",rimanere:"rimasto",bere:"bevuto",venire:"venuto",scendere:"sceso",succedere:"successo",durre:"dotto",accendere:"acceso",spegnere:"spento",decidere:"deciso",ridere:"riso",rompere:"rotto",muovere:"mosso",piangere:"pianto",correggere:"corretto",cuocere:"cotto",porre:"posto",trarre:"tratto",nascondere:"nascosto",offendere:"offeso",difendere:"difeso",uccidere:"ucciso",dividere:"diviso",discutere:"discusso",esprimere:"espresso",apparire:"apparso",parere:"parso",giungere:"giunto",raggiungere:"raggiunto",spingere:"spinto",dipingere:"dipinto",stringere:"stretto",dipendere:"dipeso",stare:"stato",conoscere:"conosciuto",tenere:"tenuto"};
+const CGP={essere:S6("sia,sia,sia,siamo,siate,siano"),avere:S6("abbia,abbia,abbia,abbiamo,abbiate,abbiano"),sapere:S6("sappia,sappia,sappia,sappiamo,sappiate,sappiano"),dare:S6("dia,dia,dia,diamo,diate,diano"),stare:S6("stia,stia,stia,stiamo,stiate,stiano"),dovere:S6("debba,debba,debba,dobbiamo,dobbiate,debbano")};
+const CGI={essere:S6("fossi,fossi,fosse,fossimo,foste,fossero"),dare:S6("dessi,dessi,desse,dessimo,deste,dessero"),stare:S6("stessi,stessi,stesse,stessimo,steste,stessero")};
+const IMPF={essere:S6("ero,eri,era,eravamo,eravate,erano")};
+const IMPT={essere:"sii",avere:"abbi",sapere:"sappi",andare:"va' / vai",fare:"fa' / fai",dare:"da' / dai",stare:"sta' / stai",dire:"di'"};
+const IMPV={essere:"siate",avere:"abbiate",sapere:"sappiate",volere:"vogliate"};
+const IMPERS={piovere:[2],succedere:[2,5],nevicare:[2],bastare:[2,5],capitare:[2,5]};
+const RP=["mi","ti","si","ci","vi","si"];
+const IRRKEYS=Object.keys(Object.assign({},PRES,FUT,REMF,REMS,PART,CGP)).filter(k=>k.length>=6);
+
+const STRI=new Set("invi sci avvi spi devi obli rinvi".split(" "));
+function j(stem,end,cls){ // ortografia dei verbi in -are
+  if(cls==="a"){
+    if(STRI.has(stem)) return /^ia/.test(end)?stem.slice(0,-1)+end:stem+end;
+    if(/[cg]$/.test(stem)&&/^[ie]/.test(end)) return stem+"h"+end;
+    if(/[cg]i$/.test(stem)&&/^[ie]/.test(end)) return stem.slice(0,-1)+end;
+    if(/i$/.test(stem)&&/^i/.test(end)) return stem.slice(0,-1)+end;
+  }
+  return stem+end;
+}
+function parsePP(pp){ // "sono andato/a" | "ho fatto" | "mi sono seduto/a" | "è successo"
+  if(!pp) return null; const w=pp.trim().split(/\s+/); if(w.length<2) return null;
+  const last=w[w.length-1].replace(/\/[ae]$/,""); const ess=w.some(x=>x==="sono"||x==="è"||x==="siamo"||x==="sei");
+  return {aux:ess?"essere":"avere",part:last};
+}
+const AUX={
+ avere:{pres:PRES.avere,imp:S6("avevo,avevi,aveva,avevamo,avevate,avevano"),fut:S6("avrò,avrai,avrà,avremo,avrete,avranno"),cond:S6("avrei,avresti,avrebbe,avremmo,avreste,avrebbero"),cgp:CGP.avere,cgi:S6("avessi,avessi,avesse,avessimo,aveste,avessero")},
+ essere:{pres:PRES.essere,imp:IMPF.essere,fut:S6("sarò,sarai,sarà,saremo,sarete,saranno"),cond:S6("sarei,saresti,sarebbe,saremmo,sareste,sarebbero"),cgp:CGP.essere,cgi:CGI.essere}
+};
+const COMP={pp:"pres",trap:"imp",futa:"fut",conda:"cond",cgpa:"cgp",cgt:"cgi"};
+
+function conj(inf0,pp){
+  let inf=String(inf0||"").trim().toLowerCase(), refl=false;
+  if(/[aei]rsi$/.test(inf)){ refl=true; inf=inf.slice(0,-2)+"e"; }
+  else if(/[uo]rsi$/.test(inf)){ refl=true; inf=inf.slice(0,-3)+"rre"; }
+  if(!/(are|ere|ire|rre)$/.test(inf)) return null;
+  let key=inf, pre="";
+  const known=k=>PRES[k]||FUT[k]||REMF[k]||REMS[k]||PART[k]||CGP[k]||WEAK[k];
+  if(!known(inf)){
+    if(/durre$/.test(inf)){ key="durre"; pre=inf.slice(0,-5); }
+    else if(/porre$/.test(inf)){ key="porre"; pre=inf.slice(0,-5); }
+    else if(/trarre$/.test(inf)&&inf!=="trarre"){ key="trarre"; pre=inf.slice(0,-6); }
+    else { const k=IRRKEYS.filter(k=>inf.endsWith(k)&&inf!==k).sort((a,b)=>b.length-a.length)[0]; if(k){ key=k; pre=inf.slice(0,-k.length); } }
+  }
+  const A=a=>a.map(x=>x==="—"?x:x.split(" / ").map(y=>pre+y).join(" / "));
+  let cls=inf.slice(-3,-2), stem=inf.slice(0,-3);
+  if(WEAK[key]){ cls="e"; stem=pre+WEAK[key]; }
+  if(cls==="r") return null;
+  const isc=ISC.has(inf)||ISC.has(key)&&!!pre;
+  const R={};
+  // presente
+  if(PRES[key]) R.pres=A(PRES[key]);
+  else if(cls==="a") R.pres=["o","i","a","iamo","ate","ano"].map(e=>j(stem,e,"a"));
+  else if(cls==="e") R.pres=["o","i","e","iamo","ete","ono"].map(e=>stem+e);
+  else R.pres=(isc?["isco","isci","isce","iamo","ite","iscono"]:["o","i","e","iamo","ite","ono"]).map(e=>stem+e);
+  // imperfetto
+  R.imp=IMPF[key]?A(IMPF[key]):["o","i","a","amo","ate","ano"].map(e=>stem+({a:"av",e:"ev",i:"iv"})[cls]+e);
+  // futuro / condizionale
+  const fs=FUT[key]?pre+FUT[key]:(cls==="a"?j(stem,"er","a"):stem+(cls==="e"?"er":"ir"));
+  R.fut=["ò","ai","à","emo","ete","anno"].map(e=>fs+e);
+  R.cond=["ei","esti","ebbe","emmo","este","ebbero"].map(e=>fs+e);
+  // passato remoto
+  if(REMF[key]) R.rem=A(REMF[key]);
+  else if(REMS[key]){ const s=pre+REMS[key], v=cls; R.rem=[s+"i",stem+v+"sti",s+"e",stem+v+"mmo",stem+v+"ste",s+"ero"]; }
+  else if(cls==="a") R.rem=["ai","asti","ò","ammo","aste","arono"].map(e=>j(stem,e,"a"));
+  else if(cls==="e") R.rem=["etti","esti","ette","emmo","este","ettero"].map(e=>stem+e);
+  else R.rem=["ii","isti","ì","immo","iste","irono"].map(e=>stem+e);
+  // congiuntivo presente
+  if(CGP[key]) R.cgp=A(CGP[key]);
+  else if(PRES[key]){ const s=R.pres[0].replace(/o$/,""); R.cgp=[s+"a",s+"a",s+"a",R.pres[3],R.pres[3].replace(/mo$/,"te"),s+"ano"]; }
+  else if(cls==="a") R.cgp=["i","i","i","iamo","iate","ino"].map(e=>j(stem,e,"a"));
+  else if(isc) R.cgp=["isca","isca","isca","iamo","iate","iscano"].map(e=>stem+e);
+  else R.cgp=["a","a","a","iamo","iate","ano"].map(e=>stem+e);
+  // congiuntivo imperfetto
+  if(CGI[key]) R.cgi=A(CGI[key]);
+  else { const b=R.imp[0].replace(/vo$/,""); R.cgi=["ssi","ssi","sse","ssimo","ste","ssero"].map(e=>b+e); }
+  // imperativo
+  let tu=IMPT[key]?A([IMPT[key]])[0]:(cls==="a"?j(stem,"a","a"):R.pres[1]);
+  R.impv=["—",tu,R.cgp[2],R.pres[3],IMPV[key]?A([IMPV[key]])[0]:R.pres[4],R.cgp[5]];
+  // gerundio, participio, ausiliare
+  const ger=(key==="essere"?"essendo":stem+(cls==="a"?"ando":"endo"));
+  const pq=parsePP(pp);
+  let part=pq?pq.part:(PART[key]?pre+PART[key]:stem+({a:"ato",e:"uto",i:"ito"})[cls]);
+  let aux=refl?"essere":pq?pq.aux:(ESS.has(inf)||ESS.has(key)?"essere":"avere");
+  const imps=IMPERS[inf];
+  const pSing=aux==="essere"&&/o$/.test(part)&&!imps?part+"/a":part, pPl=aux==="essere"&&/o$/.test(part)?part.replace(/o$/,imps?"i":"i/e"):part;
+  Object.keys(COMP).forEach(t=>{ R[t]=AUX[aux][COMP[t]].map((a,i)=>a+" "+(i<3?pSing:pPl)); });
+  // riflessivi
+  if(refl){
+    ["pres","imp","fut","cond","rem","cgp","cgi"].concat(Object.keys(COMP)).forEach(t=>{ R[t]=R[t].map((f,i)=>RP[i]+" "+f); });
+    const v=R.impv; R.impv=["—",v[1].split(" / ")[0]+"ti","si "+v[2],v[3]+"ci",v[4]+"vi","si "+v[5]];
+  }
+  if(imps) Object.keys(R).forEach(t=>{ R[t]=R[t].map((f,i)=>imps.includes(i)?f:"—"); });
+  if(imps) R.impv=R.impv.map(()=>"—");
+  return {inf:String(inf0).trim(),refl,aux,part:refl?part:part,partShow:pSing,ger:refl?ger+"si":ger,T:R,impers:!!imps};
+}
+function form(inf,pp,t,p){ const c=conj(inf,pp); if(!c) return ""; if(t==="ger") return c.ger; if(t==="part") return c.partShow; return (c.T[t]||[])[p]||""; }
+const say=s=>String(s||"").split(" / ")[0].replace(/o\/a\b/g,"o").replace(/i\/e\b/g,"i").replace(/'$/,"");
+G.ITCONJ={P,PIMP,T,TBY,conj,form,say,
+  label:(t,p)=>TBY[t].it+(t==="ger"||t==="part"?"":" · "+(t==="impv"?PIMP:P)[p]),
+  persons:t=>t==="ger"||t==="part"?[-1]:t==="impv"?[1,2,3,4,5]:[0,1,2,3,4,5]};
+})(typeof window!=="undefined"?window:globalThis);
+
 /* Ciao Italiano – Einheiten A1 und A2. Wörter "it|de|Beispiel|Übersetzung", Sätze "it|de", Dialog "wer|it|de" (Tu = du) */
 const LV={};
 LV.A1=[
@@ -832,7 +965,15 @@ function openLesson(u,l){if(!u)return;
  showTip(u);}
 function showTip(u){modal(`<div class="mute small">Grammatik · ${u.lv} · Einheit ${u.n}</div><h2 style="margin:4px 0 10px">${esc(u.tip.title)}</h2><div class="tip">${u.tip.html}</div><button class="btn" id="tipOk" style="margin-top:14px">Verstanden</button>`);
  $("#tipOk").onclick=()=>{if(!S.done[u.id+":2"]){S.done[u.id+":2"]=1;addXP(5);save();}closeModal();render();};}
-function verbStep(v,item){const f=pick(["past","pp"]);const r=S.srs["v:"+v.base];return {t:"verb",v,f,mc:!r||r.b<2||Math.random()<.35,item:item||ITEMS["v:"+v.base]};}
+const VT_DEF=["pres","pp"],VT_ALL=["pres","pp","imp","trap","rem","fut","futa","cond","conda","cgp","cgpa","cgi","cgt","impv","ger"];
+const vTen=()=>(S.vt&&S.vt.length?S.vt:VT_DEF);
+const vC=v=>v._c||(v._c=window.ITCONJ.conj(v.base,v.pp));
+function vTgt(v,t,p){if(t==="pres"&&p===0&&!vC(v).impers)return v.past;if(t==="pp"&&p===0&&!vC(v).impers)return v.pp;const c=vC(v);return t==="ger"?c.ger:t==="part"?c.partShow:(c.T[t]||[])[p]||"—";}
+function vLab(t,p){const X=window.ITCONJ,d=X.TBY[t];return d.it+(p>=0?" · "+(t==="impv"?X.PIMP:X.P)[p]:"");}
+function vAlts(tg){const out=[];String(tg).replace(/\(.*?\)/g," / ").split(" / ").forEach(x=>{x=x.trim();if(!x)return;out.push(x,x.replace(/'$/,""));if(/o\/a$/.test(x))out.push(x.replace(/o\/a$/,"o"),x.replace(/o\/a$/,"a"));if(/i\/e$/.test(x))out.push(x.replace(/i\/e$/,"i"),x.replace(/i\/e$/,"e"));});(String(tg).match(/\((.*?)\)/)||[]).slice(1).forEach(x=>out.push(x));return out.map(norm);}
+function verbStep(v,item,t0){const X=window.ITCONJ;let t="pres",p=0,ok=false;for(let g=0;g<25&&!ok;g++){t=pick(t0?[t0]:vTen());const ps=X.persons(t).filter(i=>vTgt(v,t,i)!=="—");if(ps.length){p=pick(ps);ok=true;}}
+ if(!ok){t="pres";p=Math.max(0,vC(v).T.pres.findIndex(f=>f!=="—"));}
+ const r=S.srs["v:"+v.base];return {t:"verb",v,f:t,p,mc:!r||r.b<2||Math.random()<.35,item:item||ITEMS["v:"+v.base]};}
 function startReview(){let keys=dueKeys();if(!keys.length){keys=shuffle(learned());if(!keys.length){toast("Schließ zuerst eine Lektion ab");return;}toast("Nichts fällig: du übst trotzdem");}
  const st=keys.slice(0,20).map(k=>{const it=ITEMS[k];if(it.kind==="v")return Math.random()<.6?verbStep(it.verb,it):exFor(it,["mc_it","mc_en","listen"]);
   return it.kind==="s"?exFor(it,["arrange","gap","listen","type","mc_it"]):exFor(it,["mc_it","mc_en","type","listen","type"]);});
@@ -895,12 +1036,12 @@ function renderStep(){const s=SES.steps[SES.i];if(!s)return finish();
    if(b.dataset.mr===SES.m.l){b.classList.add("ok");l.classList.add("ok");b.disabled=l.disabled=true;l.classList.remove("sel");SES.m.done++;SES.m.l=null;
     if(SES.m.done===s.items.length){const ok=SES.m.err<=1;SES.tot++;if(ok){SES.ok++;SES.xp+=10;}s.items.forEach(it=>grade(it,ok));foot(`<button class="btn" id="nx">Weiter</button>`);$("#nx").onclick=next;}}
    else{SES.m.err++;b.classList.add("no");setTimeout(()=>b.classList.remove("no"),500);}});}
- else if(s.t==="verb"){const v=s.v,lab=s.f==="past"?"das Präsens (io)":"das passato prossimo (io)",target=v[s.f];
-  h=`<div class="q">Schreib ${lab} von</div><div class="big">${esc(v.base)}</div><div class="mute">${esc(v.it)}</div>`;
-  if(s.mc){s.o=s.o||shuffle([target].concat(shuffle(VERBS.filter(x=>x.base!==v.base)).slice(0,3).map(x=>x[s.f])));h+=`<div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;}
+ else if(s.t==="verb"){const v=s.v;if(s.f==="past")s.f="pres";if(s.p==null)s.p=0;const target=vTgt(v,s.f,s.p),TD=window.ITCONJ.TBY[s.f];
+  h=`<div class="q">Schreib die Form <b>${esc(vLab(s.f,s.p))}</b> <span class="mute small">(${esc(TD.de)})</span> von</div><div class="big">${esc(v.base)}</div><div class="mute">${esc(v.it)}</div>`;
+  if(s.mc){if(!s.o){const pool=[];window.ITCONJ.persons(s.f).forEach(i=>{const f=vTgt(v,s.f,i);if(f!=="—")pool.push(f);});["pres","imp","fut","pp","cond","cgp"].forEach(t2=>{if(t2!==s.f&&s.p>=0){const f=vTgt(v,t2,s.p);if(f&&f!=="—")pool.push(f);}});shuffle(VERBS.filter(x=>x.base!==v.base)).slice(0,4).forEach(x=>{const f=vTgt(x,s.f,s.p);if(f&&f!=="—")pool.push(f);});const d=[...new Set(pool)].filter(f=>f!==target);s.o=shuffle([target].concat(shuffle(d).slice(0,3)));}h+=`<div style="margin-top:14px">${s.o.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div>`;}
   else h+=`<input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Hier schreiben…" style="margin-top:14px">`;
   B.innerHTML=h;foot(`<button class="btn" id="ck" ${s.mc?"disabled":""}>Prüfen</button>`);
-  const fin=a=>{const okv=[norm(target),norm(target.replace(/\(.*?\)/g,""))].concat(/o\/a$/.test(target)?[norm(target.replace(/o\/a$/,"o")),norm(target.replace(/o\/a$/,"a"))]:[]).concat(target.split("/").map(x=>norm(x.replace(/\(.*?\)/g,"")))).concat((target.match(/\((.*?)\)/)||[]).slice(1).map(norm));const ok=okv.includes(norm(a));answer(ok,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);return ok;};
+  const fin=a=>{const okv=vAlts(target);const aa=norm(String(a||"").replace(/^\s*(io|tu|lui\/lei|lui|lei|noi|voi|loro|che)\s+/i,""));const ok=okv.includes(aa)||okv.includes(norm(a));answer(ok,`${v.base} – ${vLab(s.f,s.p)}: ${target}`);speak(window.ITCONJ.say(target));return ok;};
   if(s.mc){$$("[data-o]").forEach(b=>b.onclick=()=>{if(SES.answered)return;$$("[data-o]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");SES.sel=+b.dataset.o;$("#ck").disabled=false;});
    $("#ck").onclick=()=>{fin(s.o[SES.sel]);$$("[data-o]").forEach((b,i)=>{if(s.o[i]===target)b.classList.add("ok");else if(i===SES.sel)b.classList.add("no");});};}
   else{const I=$("#inp");setTimeout(()=>I.focus(),50);const go=()=>{if(SES.answered||!I.value.trim())return;I.disabled=true;fin(I.value);};$("#ck").onclick=go;I.onkeydown=e=>{if(e.key==="Enter")go();};}}
@@ -1014,15 +1155,33 @@ const recVerbs=()=>VERBS.filter(v=>!mastered("v:"+v.base)).slice(0,30);
 function verbDetail(v){const k="v:"+v.base,on=!!S.srs[k];
  modal(`<div class="mute small">Verb</div><h2 style="margin:2px 0 4px">${esc(v.base)}</h2><div class="mute">${esc(v.it)}</div>
  <div class="card" style="margin-top:12px">${[["Infinitiv",v.base],["Präsens (io)",v.past],["Passato prossimo (io)",v.pp]].map(([a,b])=>`<div class="row"><div class="t" data-say="${esc(b)}"><span class="mute small">${a}</span><b>${esc(b)}</b></div><button class="ib" data-say="${esc(b)}" aria-label="Ascolta">${svg("spk")}</button></div>`).join("")}</div>
+ <button class="btn sec" id="vdK" style="margin-bottom:12px">📚 Alle Zeiten (Konjugation)</button>
  <div class="card"><b>${esc(v.ex)}</b> <span class="mute small">${esc(v.exIt)}</span></div>
  <div class="grid2"><button class="btn ${on?"ghost":""}" id="vdA">${on?"✓ Im Lernplan":"Zum Lernen hinzufügen"}</button><button class="btn sec" id="vdT">Üben</button></div><button class="btn ghost" id="vdX" style="margin-top:8px">Schließen</button>`);
  bindSay($("#sheet"));$("#vdA").onclick=()=>{if(addToStudy(k)){toast("Hinzugefügt");$("#vdA").textContent="✓ Im Lernplan";$("#vdA").className="btn ghost";render();}};
- $("#vdT").onclick=()=>{closeModal();startSession([0,1,2,3].map(()=>verbStep(v)),{title:"Verb "+v.base});};$("#vdX").onclick=closeModal;}
+ $("#vdT").onclick=()=>{closeModal();startSession([0,1,2,3].map(()=>verbStep(v)),{title:"Verb "+v.base});};$("#vdX").onclick=closeModal;$("#vdK").onclick=()=>conjView(v,"pres");}
+function conjView(v,t){const X=window.ITCONJ,c=vC(v),TD=X.TBY[t];const moods=[["Indicativo","Indikativ"],["Condizionale","Konditional"],["Congiuntivo","Konjunktiv"],["Imperativo","Imperativ"],["Forme","Andere Formen"]];
+ const rows=t==="ger"?[["",c.ger]]:t==="part"?[["",c.partShow+(c.aux?" (mit "+c.aux+")":"")]]:X.persons(t).map(i=>[(t==="impv"?X.PIMP:X.P)[i],c.T[t][i]]);
+ modal(`<div class="mute small">Konjugation</div><h2 style="margin:2px 0 4px">${esc(v.base)}</h2><div class="mute">${esc(v.it)} · Hilfsverb: <b>${esc(c.aux)}</b></div>
+ <div class="card" style="margin-top:12px"><b>${esc(TD.it)}</b> <span class="mute small">– ${esc(TD.de)}</span><div class="mute small" style="margin:4px 0 8px">${esc(TD.why)}</div>
+ ${rows.map(([pr,f])=>`<div class="row"><div class="t" data-say="${esc(X.say(f))}"><span class="mute small">${esc(pr)}</span><b>${esc(f)}</b></div>${f==="—"?"":`<button class="ib" data-say="${esc(X.say(f))}" aria-label="Ascolta">${svg("spk")}</button>`}</div>`).join("")}</div>
+ ${moods.map(([m,md])=>`<div class="mute small" style="margin:12px 0 4px">${md}</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${X.T.filter(x=>x[3]===m).map(x=>`<button class="chip ${x[0]===t?"on":""}" data-ct="${x[0]}">${esc(x[1].replace(/^(Condizionale|Congiuntivo) /,""))}</button>`).join("")}</div>`).join("")}
+ <div class="grid2">${t==="part"?"":`<button class="btn" id="cvP">Diese Zeit üben</button>`}<button class="btn sec" id="cvB">Zurück</button></div><button class="btn ghost" id="cvX" style="margin-top:8px">Schließen</button>`);
+ bindSay($("#sheet"));try{$("#sheet").scrollTop=0;$("#modal").scrollTop=0;}catch(e){}$$("[data-ct]").forEach(b=>b.onclick=()=>conjView(v,b.dataset.ct));const P=$("#cvP");if(P)P.onclick=()=>{closeModal();startSession([0,1,2,3,4,5].map(()=>verbStep(v,null,t)),{title:v.base+" · "+TD.it});};$("#cvB").onclick=()=>verbDetail(v);$("#cvX").onclick=closeModal;}
+function tensePicker(){const X=window.ITCONJ,cur=vTen();const moods=[["Indicativo","Indikativ"],["Condizionale","Konditional"],["Congiuntivo","Konjunktiv"],["Imperativo","Imperativ"],["Forme","Andere Formen"]];
+ modal(`<h2>Zeiten zum Üben</h2><div class="mute small" style="margin-bottom:8px">Wähle, welche Zeiten in den Verb-Übungen vorkommen. Gefragt werden alle Personen (io, tu, lui/lei, noi, voi, loro).</div>
+ ${moods.map(([m,md])=>`<div class="mute small" style="margin:12px 0 4px">${md}</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${X.T.filter(x=>x[3]===m&&VT_ALL.includes(x[0])).map(x=>`<button class="chip ${cur.includes(x[0])?"on":""}" data-tp="${x[0]}">${esc(x[1])}</button>`).join("")}</div>`).join("")}
+ <div class="grid2" style="margin-top:14px"><button class="btn sec" id="tpB">Nur Grundlagen</button><button class="btn sec" id="tpA">Alle Zeiten</button></div><button class="btn" id="tpS" style="margin-top:8px">Speichern</button>`);
+ const sel=new Set(cur);const sync=()=>$$("[data-tp]").forEach(b=>b.classList.toggle("on",sel.has(b.dataset.tp)));
+ $$("[data-tp]").forEach(b=>b.onclick=()=>{const k=b.dataset.tp;if(sel.has(k)){if(sel.size>1)sel.delete(k);}else sel.add(k);sync();});
+ $("#tpB").onclick=()=>{sel.clear();VT_DEF.forEach(k=>sel.add(k));sync();};$("#tpA").onclick=()=>{VT_ALL.forEach(k=>sel.add(k));sync();};
+ $("#tpS").onclick=()=>{S.vt=VT_ALL.filter(k=>sel.has(k));save();closeModal();toast("Gespeichert");render();};}
 function vVerb(){const q=fold(VQ.trim());let list,h="";
  const F=[["rec","Empfohlen"],["all","Alle Verben"],["phr","Redewendungen"],["mine","In meinem Lernplan"]];
  if(VF==="phr"){list=PHV.filter(it=>!q||fold(it.en).includes(q)||fold(it.it).includes(q));}
  else{list=VF==="rec"?recVerbs():VF==="mine"?VERBS.filter(v=>S.srs["v:"+v.base]):VERBS.slice().sort((a,b)=>a.base.localeCompare(b.base));if(q)list=VERBS.filter(v=>fold(v.base+" "+v.past+" "+v.pp).includes(q)||fold(v.it).includes(q));}
- h=`<h2>Verben</h2><input type="search" id="vq" placeholder="Verb suchen (Italienisch oder Deutsch)" value="${esc(VQ)}"><div class="chips" style="margin-top:10px">${F.map(([k,n])=>`<button class="chip ${VF===k?"on":""}" data-f="${k}">${n}${k==="mine"?" ("+VERBS.filter(v=>S.srs["v:"+v.base]).length+")":""}</button>`).join("")}</div>`;
+ h=`<h2>Verben</h2><input type="search" id="vq" placeholder="Verb suchen (Italienisch oder Deutsch)" value="${esc(VQ)}"><div class="chips" style="margin-top:10px">${F.map(([k,n])=>`<button class="chip ${VF===k?"on":""}" data-f="${k}">${n}${k==="mine"?" ("+VERBS.filter(v=>S.srs["v:"+v.base]).length+")":""}</button>`).join("")}</div><button class="btn sec" id="vZ" style="margin:10px 0 12px;text-align:left">📚 Zeiten zum Üben: <b>${vTen().map(t=>window.ITCONJ.TBY[t].it).join(", ")}</b></button>`;
+ setTimeout(()=>{const z=$("#vZ");if(z)z.onclick=tensePicker;},0);
  if(VF==="rec"&&!q){const m=VERBS.filter(v=>mastered("v:"+v.base)).length,toAdd=list.filter(v=>!S.srs["v:"+v.base]).slice(0,10);
   h+=`<div class="card"><b>Die wichtigsten Verben für dich</b><div class="mute small" style="margin:4px 0 10px">Die 30 häufigsten Verben, die du noch nicht beherrschst, vom häufigsten an. Erreicht eines Stufe 5 in der Wiederholung, verschwindet es von hier und das nächste rückt nach.${m?" Schon beherrscht: <b>"+m+"</b>.":""}</div><div class="grid2">${toAdd.length?`<button class="btn" id="vAdd">Die ersten ${toAdd.length} hinzufügen</button>`:`<button class="btn" id="vRev">Wiederholen</button>`}<button class="btn sec" id="vTr">Üben</button></div></div>`;
   setTimeout(()=>{const a=$("#vAdd");if(a)a.onclick=()=>{toAdd.forEach(v=>{if(!S.srs["v:"+v.base])S.srs["v:"+v.base]={b:0,d:Date.now()};});save();toast(toAdd.length+" Verben hinzugefügt");render();};const r=$("#vRev");if(r)r.onclick=startReview;$("#vTr").onclick=()=>startVerbs(list.slice(0,12));},0);}
@@ -1075,7 +1234,7 @@ function idk(s){if(SES.answered)return;const I=$("#inp");if(I)I.disabled=true;
  else if(s.t==="type"||s.t==="arrange"){answer(false,s.item.en+(s.t==="type"?"":" = "+s.item.it));speak(s.item.en);}
  else if(s.t==="gap"){mark(s.ans);answer(false,s.item.en);speak(s.item.en);}
  else if(s.t==="gq"){mark(s.a);answer(false,s.full);}
- else if(s.t==="verb"){const v=s.v;mark(v[s.f]);answer(false,`${v.base} – ${v.past} – ${v.pp}`);speak(`${v.base}, ${v.past}, ${v.pp}`);}
+ else if(s.t==="verb"){const v=s.v,tg=vTgt(v,s.f,s.p);mark(tg);answer(false,`${v.base} – ${vLab(s.f,s.p)}: ${tg}`);speak(window.ITCONJ.say(tg));}
  else if(s.t==="match"){SES.answered=true;SES.tot++;s.items.forEach(it=>grade(it,false));$$("[data-ml],[data-mr]").forEach(b=>{b.disabled=true;});
   foot(`<div class="fb no">${GL.sol}<div style="font-weight:500;margin-top:4px">${s.items.map(it=>esc(it.en)+" = "+esc(it.it)).join("<br>")}</div></div><button class="btn nob" id="nx">${GL.next}</button>`);$("#nx").onclick=next;}
  else answer(false,"");}
@@ -1147,7 +1306,7 @@ function unitOf(id){for(const lv of LVS)for(const u of (LV[lv]||[]))if(u.id===id
 function firstLine(html){const d=document.createElement("div");d.innerHTML=html.replace(/<div class="ca">[\s\S]*?<\/div>/g,"");for(const x of d.querySelectorAll("p")){const p=x.textContent.trim();if(p.length<12)continue;const m=p.match(/^.{12,170}?[.!:](\s|$)/);const r=(m?m[0]:p.slice(0,170)+(p.length>170?"…":"")).trim();if(!r.endsWith(":"))return r;}return "";}
 function explHTML(s){if(!s)return "";const it=s.item;const rows=[];
  if(s.t==="gq"){rows.push(`📘 <b>${XL.rule}:</b> ${esc(s.title||"")}`);return rows.join("<br>");}
- if(s.t==="verb"||(it&&it.kind==="v")){const v=s.v||(it&&it.verb);if(!v)return "";rows.push(`🔤 <b>${esc(v.base)}</b> – ${esc(v.past)} – ${esc(v.pp)} <span class="mute">(${esc(v.it)})</span>`);if(v.ex)rows.push(`💬 ${esc(v.ex)}<br><span class="mute">${esc(v.exIt||"")}</span>`);return rows.join("<br>");}
+ if(s.t==="verb"||(it&&it.kind==="v")){const v=s.v||(it&&it.verb);if(!v)return "";rows.push(`🔤 <b>${esc(v.base)}</b> – ${esc(v.past)} – ${esc(v.pp)} <span class="mute">(${esc(v.it)})</span>`);if(s.t==="verb"&&s.f&&window.ITCONJ.TBY[s.f]){const X=window.ITCONJ,c=vC(v),TD=X.TBY[s.f];const fs=s.f==="ger"?[c.ger]:s.f==="part"?[c.partShow]:X.persons(s.f).map(i=>[(s.f==="impv"?X.PIMP:X.P)[i],c.T[s.f][i]]).filter(x=>x[1]!=="—").map(x=>x[0]+" "+x[1]);rows.push(`📚 <b>${esc(TD.it)}</b> (${esc(TD.de)}): ${esc(fs.join(", "))}<br><span class="mute">${esc(TD.why)}</span>`);}if(v.ex)rows.push(`💬 ${esc(v.ex)}<br><span class="mute">${esc(v.exIt||"")}</span>`);return rows.join("<br>");}
  if(!it||s.t==="match")return "";
  if(it.kind==="w"&&it.ex)rows.push(`💬 ${esc(it.ex)}<br><span class="mute">${esc(it.exIt||"")}</span>`);
  const u=it.unit?unitOf(it.unit):null;
@@ -1218,139 +1377,6 @@ async function openCoach(){const st=coStats();let key="";try{key=(localStorage.g
  try{const ans=await coAsk(key,CO.prompt.replace("{json}",JSON.stringify(st)));if(document.getElementById("coAi")===box)box.innerHTML=coMd(ans.trim())+`<div class="mute small" style="margin-top:10px">${CO.disc}</div>`;}
  catch(e){const msg=String(e.message||e),bad=/API key|API_KEY|permission|invalid/i.test(msg);if(document.getElementById("coAi")===box){box.innerHTML=`<div style="color:var(--bad);font-weight:600;margin-bottom:6px">${CO.fail}</div><div class="mute small">${bad?CO.badkey:esc(msg.slice(0,140))}</div><button class="btn sec" id="coRe" style="margin-top:10px">${CO.retry}</button>`;const re=$("#coRe");if(re)re.onclick=openCoach;}}}
 window.__ciao={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
-
-/* Coniugatore italiano: tutti i modi e i tempi (usato da Ciao Italiano e dai compiti in ServusDeutsch) */
-(function(G){
-const P=["io","tu","lui/lei","noi","voi","loro"], PIMP=["—","tu","Lei","noi","voi","Loro"];
-const T=[
- ["pres","Presente","Präsens","Indicativo","Jetzt, Gewohnheiten und nahe Zukunft: «Domani vado a Roma»."],
- ["pp","Passato prossimo","Perfekt","Indicativo","Abgeschlossene Handlung in der Vergangenheit – die normale Vergangenheit beim Sprechen."],
- ["imp","Imperfetto","Imperfekt","Indicativo","Beschreibungen, Gewohnheiten und Hintergrund in der Vergangenheit: «Da bambina giocavo…», «Mentre leggevo…»."],
- ["trap","Trapassato prossimo","Plusquamperfekt","Indicativo","Etwas war schon vor einer anderen Vergangenheit passiert: «Quando sono arrivata, era già partito»."],
- ["rem","Passato remoto","Passato remoto","Indicativo","Weit zurückliegende, abgeschlossene Ereignisse – vor allem in Büchern, Geschichte und in Süditalien."],
- ["fut","Futuro semplice","Futur I","Indicativo","Zukunft und Vermutungen: «Sarà a casa» = Er ist wohl zu Hause."],
- ["futa","Futuro anteriore","Futur II","Indicativo","In der Zukunft schon abgeschlossen: «Quando avrò finito, ti chiamo»."],
- ["cond","Condizionale presente","Konditional (würde)","Condizionale","Wünsche, Höflichkeit, Ratschläge: «Vorrei un caffè», «Dovresti dormire»."],
- ["conda","Condizionale passato","Konditional Vergangenheit","Condizionale","Hätte/wäre … : «Sarei venuta, ma…»; auch Zukunft aus Sicht der Vergangenheit: «Ha detto che sarebbe venuto»."],
- ["cgp","Congiuntivo presente","Konjunktiv Präsens","Congiuntivo","Nach Meinung, Wunsch, Gefühl, Zweifel: «Penso che sia vero», «Voglio che tu venga»."],
- ["cgpa","Congiuntivo passato","Konjunktiv Perfekt","Congiuntivo","Wie der Congiuntivo presente, aber für Vergangenes: «Penso che sia già partito»."],
- ["cgi","Congiuntivo imperfetto","Konjunktiv Imperfekt","Congiuntivo","Nach «se» (irreale Bedingung) und nach Vergangenheit/Konditional: «Se avessi tempo…», «Vorrei che tu venissi»."],
- ["cgt","Congiuntivo trapassato","Konjunktiv Plusquamperfekt","Congiuntivo","Irreale Vergangenheit: «Se avessi saputo, sarei venuta»."],
- ["impv","Imperativo","Imperativ","Imperativo","Befehle und Bitten. Verneint bei «tu»: non + Infinitiv – «Non parlare!»."],
- ["ger","Gerundio","Gerundium","Forme","«stare + gerundio» = gerade etwas tun: «Sto mangiando»."],
- ["part","Participio passato","Partizip","Forme","Für alle zusammengesetzten Zeiten (mit avere oder essere)."]
-];
-const TBY={};T.forEach(t=>TBY[t[0]]={id:t[0],it:t[1],de:t[2],mood:t[3],why:t[4]});
-const ISC=new Set("capire finire preferire pulire spedire costruire colpire guarire sparire suggerire restituire unire fornire impedire ubbidire obbedire tradire stabilire definire gestire inserire riferire trasferire istruire".split(" "));
-const ESS=new Set("essere andare venire stare uscire rimanere nascere morire partire arrivare tornare piacere salire scendere succedere riuscire diventare cadere entrare restare sembrare costare durare piovere ritornare scappare crescere bastare mancare capitare dispiacere".split(" "));
-const S6=s=>s.split(",");
-const PRES={essere:S6("sono,sei,è,siamo,siete,sono"),avere:S6("ho,hai,ha,abbiamo,avete,hanno"),fare:S6("faccio,fai,fa,facciamo,fate,fanno"),andare:S6("vado,vai,va,andiamo,andate,vanno"),venire:S6("vengo,vieni,viene,veniamo,venite,vengono"),stare:S6("sto,stai,sta,stiamo,state,stanno"),dire:S6("dico,dici,dice,diciamo,dite,dicono"),dare:S6("do,dai,dà,diamo,date,danno"),potere:S6("posso,puoi,può,possiamo,potete,possono"),volere:S6("voglio,vuoi,vuole,vogliamo,volete,vogliono"),dovere:S6("devo,devi,deve,dobbiamo,dovete,devono"),sapere:S6("so,sai,sa,sappiamo,sapete,sanno"),bere:S6("bevo,bevi,beve,beviamo,bevete,bevono"),uscire:S6("esco,esci,esce,usciamo,uscite,escono"),riuscire:S6("riesco,riesci,riesce,riusciamo,riuscite,riescono"),rimanere:S6("rimango,rimani,rimane,rimaniamo,rimanete,rimangono"),morire:S6("muoio,muori,muore,moriamo,morite,muoiono"),piacere:S6("piaccio,piaci,piace,piacciamo,piacete,piacciono"),sedere:S6("siedo,siedi,siede,sediamo,sedete,siedono"),tenere:S6("tengo,tieni,tiene,teniamo,tenete,tengono"),salire:S6("salgo,sali,sale,saliamo,salite,salgono"),scegliere:S6("scelgo,scegli,sceglie,scegliamo,scegliete,scelgono"),togliere:S6("tolgo,togli,toglie,togliamo,togliete,tolgono"),durre:S6("duco,duci,duce,duciamo,ducete,ducono"),spegnere:S6("spengo,spegni,spegne,spegniamo,spegnete,spengono"),cuocere:S6("cuocio,cuoci,cuoce,cuociamo,cuocete,cuociono"),porre:S6("pongo,poni,pone,poniamo,ponete,pongono"),trarre:S6("traggo,trai,trae,traiamo,traete,traggono")};
-const WEAK={fare:"fac",dire:"dic",bere:"bev",durre:"duc",porre:"pon",trarre:"tra"};
-const FUT={essere:"sar",avere:"avr",fare:"far",andare:"andr",venire:"verr",stare:"star",dire:"dir",dare:"dar",potere:"potr",volere:"vorr",dovere:"dovr",sapere:"sapr",vedere:"vedr",bere:"berr",rimanere:"rimarr",vivere:"vivr",morire:"morr",tenere:"terr",durre:"durr",cadere:"cadr",porre:"porr",trarre:"trarr",parere:"parr"};
-const REMF={essere:S6("fui,fosti,fu,fummo,foste,furono"),stare:S6("stetti,stesti,stette,stemmo,steste,stettero"),dare:S6("diedi,desti,diede,demmo,deste,diedero"),dovere:S6("dovetti,dovesti,dovette,dovemmo,doveste,dovettero"),potere:S6("potei,potesti,poté,potemmo,poteste,poterono"),sedere:S6("sedetti,sedesti,sedette,sedemmo,sedeste,sedettero")};
-const REMS={avere:"ebb",fare:"fec",venire:"venn",dire:"diss",volere:"voll",sapere:"sepp",vedere:"vid",prendere:"pres",mettere:"mis",bere:"bevv",rimanere:"rimas",leggere:"less",scrivere:"scriss",chiudere:"chius",conoscere:"conobb",vivere:"viss",nascere:"nacqu",chiedere:"chies",rispondere:"rispos",scegliere:"scels",togliere:"tols",perdere:"pers",vincere:"vins",spendere:"spes",correre:"cors",piacere:"piacqu",tenere:"tenn",scendere:"sces",succedere:"success",durre:"duss",accendere:"acces",spegnere:"spens",piovere:"piovv",decidere:"decis",ridere:"ris",rompere:"rupp",cadere:"cadd",muovere:"moss",piangere:"pians",correggere:"corress",dipendere:"dipes",cuocere:"coss",porre:"pos",trarre:"trass",crescere:"crebb",nascondere:"nascos",ridurre:"riduss",offendere:"offes",difendere:"difes",uccidere:"uccis",dividere:"divis",discutere:"discuss",esprimere:"espress",apparire:"apparv",parere:"parv",tacere:"tacqu",giungere:"giuns",raggiungere:"raggiuns",spingere:"spins",dipingere:"dipins",stringere:"strins",scoprire:"scopers"};
-const PART={essere:"stato",avere:"avuto",fare:"fatto",dire:"detto",vedere:"visto",prendere:"preso",mettere:"messo",leggere:"letto",scrivere:"scritto",aprire:"aperto",coprire:"coperto",scoprire:"scoperto",offrire:"offerto",soffrire:"sofferto",chiudere:"chiuso",vivere:"vissuto",nascere:"nato",morire:"morto",chiedere:"chiesto",rispondere:"risposto",scegliere:"scelto",togliere:"tolto",perdere:"perso",vincere:"vinto",spendere:"speso",correre:"corso",piacere:"piaciuto",rimanere:"rimasto",bere:"bevuto",venire:"venuto",scendere:"sceso",succedere:"successo",durre:"dotto",accendere:"acceso",spegnere:"spento",decidere:"deciso",ridere:"riso",rompere:"rotto",muovere:"mosso",piangere:"pianto",correggere:"corretto",cuocere:"cotto",porre:"posto",trarre:"tratto",nascondere:"nascosto",offendere:"offeso",difendere:"difeso",uccidere:"ucciso",dividere:"diviso",discutere:"discusso",esprimere:"espresso",apparire:"apparso",parere:"parso",giungere:"giunto",raggiungere:"raggiunto",spingere:"spinto",dipingere:"dipinto",stringere:"stretto",dipendere:"dipeso",stare:"stato",conoscere:"conosciuto",tenere:"tenuto"};
-const CGP={essere:S6("sia,sia,sia,siamo,siate,siano"),avere:S6("abbia,abbia,abbia,abbiamo,abbiate,abbiano"),sapere:S6("sappia,sappia,sappia,sappiamo,sappiate,sappiano"),dare:S6("dia,dia,dia,diamo,diate,diano"),stare:S6("stia,stia,stia,stiamo,stiate,stiano"),dovere:S6("debba,debba,debba,dobbiamo,dobbiate,debbano")};
-const CGI={essere:S6("fossi,fossi,fosse,fossimo,foste,fossero"),dare:S6("dessi,dessi,desse,dessimo,deste,dessero"),stare:S6("stessi,stessi,stesse,stessimo,steste,stessero")};
-const IMPF={essere:S6("ero,eri,era,eravamo,eravate,erano")};
-const IMPT={essere:"sii",avere:"abbi",sapere:"sappi",andare:"va' / vai",fare:"fa' / fai",dare:"da' / dai",stare:"sta' / stai",dire:"di'"};
-const IMPV={essere:"siate",avere:"abbiate",sapere:"sappiate",volere:"vogliate"};
-const IMPERS={piovere:[2],succedere:[2,5],nevicare:[2],bastare:[2,5],capitare:[2,5]};
-const RP=["mi","ti","si","ci","vi","si"];
-const IRRKEYS=Object.keys(Object.assign({},PRES,FUT,REMF,REMS,PART,CGP)).filter(k=>k.length>=6);
-
-const STRI=new Set("invi sci avvi spi devi obli rinvi".split(" "));
-function j(stem,end,cls){ // ortografia dei verbi in -are
-  if(cls==="a"){
-    if(STRI.has(stem)) return /^ia/.test(end)?stem.slice(0,-1)+end:stem+end;
-    if(/[cg]$/.test(stem)&&/^[ie]/.test(end)) return stem+"h"+end;
-    if(/[cg]i$/.test(stem)&&/^[ie]/.test(end)) return stem.slice(0,-1)+end;
-    if(/i$/.test(stem)&&/^i/.test(end)) return stem.slice(0,-1)+end;
-  }
-  return stem+end;
-}
-function parsePP(pp){ // "sono andato/a" | "ho fatto" | "mi sono seduto/a" | "è successo"
-  if(!pp) return null; const w=pp.trim().split(/\s+/); if(w.length<2) return null;
-  const last=w[w.length-1].replace(/\/[ae]$/,""); const ess=w.some(x=>x==="sono"||x==="è"||x==="siamo"||x==="sei");
-  return {aux:ess?"essere":"avere",part:last};
-}
-const AUX={
- avere:{pres:PRES.avere,imp:S6("avevo,avevi,aveva,avevamo,avevate,avevano"),fut:S6("avrò,avrai,avrà,avremo,avrete,avranno"),cond:S6("avrei,avresti,avrebbe,avremmo,avreste,avrebbero"),cgp:CGP.avere,cgi:S6("avessi,avessi,avesse,avessimo,aveste,avessero")},
- essere:{pres:PRES.essere,imp:IMPF.essere,fut:S6("sarò,sarai,sarà,saremo,sarete,saranno"),cond:S6("sarei,saresti,sarebbe,saremmo,sareste,sarebbero"),cgp:CGP.essere,cgi:CGI.essere}
-};
-const COMP={pp:"pres",trap:"imp",futa:"fut",conda:"cond",cgpa:"cgp",cgt:"cgi"};
-
-function conj(inf0,pp){
-  let inf=String(inf0||"").trim().toLowerCase(), refl=false;
-  if(/[aei]rsi$/.test(inf)){ refl=true; inf=inf.slice(0,-2)+"e"; }
-  else if(/[uo]rsi$/.test(inf)){ refl=true; inf=inf.slice(0,-3)+"rre"; }
-  if(!/(are|ere|ire|rre)$/.test(inf)) return null;
-  let key=inf, pre="";
-  const known=k=>PRES[k]||FUT[k]||REMF[k]||REMS[k]||PART[k]||CGP[k]||WEAK[k];
-  if(!known(inf)){
-    if(/durre$/.test(inf)){ key="durre"; pre=inf.slice(0,-5); }
-    else if(/porre$/.test(inf)){ key="porre"; pre=inf.slice(0,-5); }
-    else if(/trarre$/.test(inf)&&inf!=="trarre"){ key="trarre"; pre=inf.slice(0,-6); }
-    else { const k=IRRKEYS.filter(k=>inf.endsWith(k)&&inf!==k).sort((a,b)=>b.length-a.length)[0]; if(k){ key=k; pre=inf.slice(0,-k.length); } }
-  }
-  const A=a=>a.map(x=>x==="—"?x:x.split(" / ").map(y=>pre+y).join(" / "));
-  let cls=inf.slice(-3,-2), stem=inf.slice(0,-3);
-  if(WEAK[key]){ cls="e"; stem=pre+WEAK[key]; }
-  if(cls==="r") return null;
-  const isc=ISC.has(inf)||ISC.has(key)&&!!pre;
-  const R={};
-  // presente
-  if(PRES[key]) R.pres=A(PRES[key]);
-  else if(cls==="a") R.pres=["o","i","a","iamo","ate","ano"].map(e=>j(stem,e,"a"));
-  else if(cls==="e") R.pres=["o","i","e","iamo","ete","ono"].map(e=>stem+e);
-  else R.pres=(isc?["isco","isci","isce","iamo","ite","iscono"]:["o","i","e","iamo","ite","ono"]).map(e=>stem+e);
-  // imperfetto
-  R.imp=IMPF[key]?A(IMPF[key]):["o","i","a","amo","ate","ano"].map(e=>stem+({a:"av",e:"ev",i:"iv"})[cls]+e);
-  // futuro / condizionale
-  const fs=FUT[key]?pre+FUT[key]:(cls==="a"?j(stem,"er","a"):stem+(cls==="e"?"er":"ir"));
-  R.fut=["ò","ai","à","emo","ete","anno"].map(e=>fs+e);
-  R.cond=["ei","esti","ebbe","emmo","este","ebbero"].map(e=>fs+e);
-  // passato remoto
-  if(REMF[key]) R.rem=A(REMF[key]);
-  else if(REMS[key]){ const s=pre+REMS[key], v=cls; R.rem=[s+"i",stem+v+"sti",s+"e",stem+v+"mmo",stem+v+"ste",s+"ero"]; }
-  else if(cls==="a") R.rem=["ai","asti","ò","ammo","aste","arono"].map(e=>j(stem,e,"a"));
-  else if(cls==="e") R.rem=["etti","esti","ette","emmo","este","ettero"].map(e=>stem+e);
-  else R.rem=["ii","isti","ì","immo","iste","irono"].map(e=>stem+e);
-  // congiuntivo presente
-  if(CGP[key]) R.cgp=A(CGP[key]);
-  else if(PRES[key]){ const s=R.pres[0].replace(/o$/,""); R.cgp=[s+"a",s+"a",s+"a",R.pres[3],R.pres[3].replace(/mo$/,"te"),s+"ano"]; }
-  else if(cls==="a") R.cgp=["i","i","i","iamo","iate","ino"].map(e=>j(stem,e,"a"));
-  else if(isc) R.cgp=["isca","isca","isca","iamo","iate","iscano"].map(e=>stem+e);
-  else R.cgp=["a","a","a","iamo","iate","ano"].map(e=>stem+e);
-  // congiuntivo imperfetto
-  if(CGI[key]) R.cgi=A(CGI[key]);
-  else { const b=R.imp[0].replace(/vo$/,""); R.cgi=["ssi","ssi","sse","ssimo","ste","ssero"].map(e=>b+e); }
-  // imperativo
-  let tu=IMPT[key]?A([IMPT[key]])[0]:(cls==="a"?j(stem,"a","a"):R.pres[1]);
-  R.impv=["—",tu,R.cgp[2],R.pres[3],IMPV[key]?A([IMPV[key]])[0]:R.pres[4],R.cgp[5]];
-  // gerundio, participio, ausiliare
-  const ger=(key==="essere"?"essendo":stem+(cls==="a"?"ando":"endo"));
-  const pq=parsePP(pp);
-  let part=pq?pq.part:(PART[key]?pre+PART[key]:stem+({a:"ato",e:"uto",i:"ito"})[cls]);
-  let aux=refl?"essere":pq?pq.aux:(ESS.has(inf)||ESS.has(key)?"essere":"avere");
-  const imps=IMPERS[inf];
-  const pSing=aux==="essere"&&/o$/.test(part)&&!imps?part+"/a":part, pPl=aux==="essere"&&/o$/.test(part)?part.replace(/o$/,imps?"i":"i/e"):part;
-  Object.keys(COMP).forEach(t=>{ R[t]=AUX[aux][COMP[t]].map((a,i)=>a+" "+(i<3?pSing:pPl)); });
-  // riflessivi
-  if(refl){
-    ["pres","imp","fut","cond","rem","cgp","cgi"].concat(Object.keys(COMP)).forEach(t=>{ R[t]=R[t].map((f,i)=>RP[i]+" "+f); });
-    const v=R.impv; R.impv=["—",v[1].split(" / ")[0]+"ti","si "+v[2],v[3]+"ci",v[4]+"vi","si "+v[5]];
-  }
-  if(imps) Object.keys(R).forEach(t=>{ R[t]=R[t].map((f,i)=>imps.includes(i)?f:"—"); });
-  if(imps) R.impv=R.impv.map(()=>"—");
-  return {inf:String(inf0).trim(),refl,aux,part:refl?part:part,partShow:pSing,ger:refl?ger+"si":ger,T:R,impers:!!imps};
-}
-function form(inf,pp,t,p){ const c=conj(inf,pp); if(!c) return ""; if(t==="ger") return c.ger; if(t==="part") return c.partShow; return (c.T[t]||[])[p]||""; }
-const say=s=>String(s||"").split(" / ")[0].replace(/o\/a\b/g,"o").replace(/i\/e\b/g,"i").replace(/'$/,"");
-G.ITCONJ={P,PIMP,T,TBY,conj,form,say,
-  label:(t,p)=>TBY[t].it+(t==="ger"||t==="part"?"":" · "+(t==="impv"?PIMP:P)[p]),
-  persons:t=>t==="ger"||t==="part"?[-1]:t==="impv"?[1,2,3,4,5]:[0,1,2,3,4,5]};
-})(typeof window!=="undefined"?window:globalThis);
 
 window.__PLUS_CFG={app:"ciao",member:"nikolina",ui:"de",lang:"it-IT",langEn:"Italian",uiEn:"German",tName:"Italienisch",
  url:"https://giacomocorica-sys.github.io/maple-english/ciao/",remTitle:"Ciao Italiano: 15 Minuten Italienisch",
@@ -1850,6 +1876,22 @@ const fmtT=sec=>{ sec=Math.round(sec||0); const h=Math.floor(sec/3600), m=Math.r
 const EVERY={1:L("ogni giorno","jeden Tag"),2:L("ogni 2 giorni","jeden 2. Tag"),3:L("ogni 3 giorni","jeden 3. Tag"),7:L("una volta a settimana","einmal pro Woche")};
 const TY={w:L("Parola","Wort"),v:L("Verbo","Verb"),s:L("Frase","Satz"),q:L("Tema libero","Freies Thema")};
 const FORMS=["Presente (io)","Passato prossimo (io)"];
+const TALL=["pres","pp","imp","trap","rem","fut","futa","cond","conda","cgp","cgpa","cgi","cgt","impv","ger","part"];
+const PN=["io","tu","lui/lei","noi","voi","loro"];
+function vInit(x){ // compiti vecchi: «Presente (io)» ecc. → id dei tempi
+  if(x.tid) return x; const X=window.ITCONJ; x.tid=[]; x.pers=[];
+  Object.keys(x.forms||{}).forEach(k=>{ if(k===FORMS[0]){ x.tid.push("pres"); x.pers.push(0); return; } if(k===FORMS[1]){ x.tid.push("pp"); x.pers.push(0); return; }
+    const [tn,pr]=k.split(" · "); const t=X&&X.T.find(r=>r[1]===tn); if(t) x.tid.push(t[0]); const i=PN.indexOf(pr); if(i>=0) x.pers.push(i); else if(pr==="Lei") x.pers.push(2); else if(pr==="Loro") x.pers.push(5); });
+  if(!x.tid.length) x.tid=["pres","pp"]; if(!x.pers.length) x.pers=[0];
+  x.tid=[...new Set(x.tid)]; x.pers=[...new Set(x.pers)];
+  if(!x.pp&&x.forms&&x.forms[FORMS[1]]) x.pp=x.forms[FORMS[1]];
+  return x; }
+function vForms(x){ const X=window.ITCONJ, o={}; if(!X) return x.forms||{}; const c=X.conj(x.x,x.pp); if(!c) return x.forms||{};
+  TALL.filter(t=>x.tid.includes(t)).forEach(t=>{
+    if(t==="ger"){ o[X.TBY.ger.it]=c.ger; return; } if(t==="part"){ o[X.TBY.part.it]=c.partShow; return; }
+    x.pers.slice().sort().forEach(i=>{ if(t==="impv"&&i===0) return; const f=c.T[t][i]; if(!f||f==="—") return;
+      o[X.TBY[t].it+" · "+(t==="impv"?X.PIMP:X.P)[i]]=f; }); });
+  return o; }
 
 /* ---------- collegamento (stesso codice NK1 della Lernkontrolle) ---------- */
 const CFGK=O.cfgKey;
@@ -1911,6 +1953,14 @@ ${pks.length?pks.map(x=>`<div class="it2 pk" data-o="${x.id}"><div class="t"><b>
   PXA("[data-o]").forEach(b=>b.onclick=()=>teacherDetail(b.dataset.o));
 }
 let FI=[], VQ="";
+function keepScroll(f){ const c=document.querySelector("#pxC"), y=c?c.scrollTop:0; f(); const c2=document.querySelector("#pxC"); if(c2) c2.scrollTop=y; }
+function vEditor(x,i){ const X=window.ITCONJ; if(!X) return "";
+  const n=Object.keys(vForms(x)).length;
+  const grp=[["Indicativo",["pres","pp","imp","trap","rem","fut","futa"]],["Condizionale",["cond","conda"]],["Congiuntivo",["cgp","cgpa","cgi","cgt"]],["Altro",["impv","ger","part"]]];
+  return `<details style="margin-top:6px" ${x._open?"open":""}><summary class="mu" style="cursor:pointer">⚙️ Tempi: <b>${E(x.tid.map(t=>X.TBY[t].it).join(", ")||"nessuno")}</b> · persone: <b>${E(x.pers.length===6?"tutte":x.pers.map(p=>PN[p]).join(", "))}</b> · ${n} forme</summary>
+  ${grp.map(([g,ts])=>`<div class="mu" style="margin:8px 0 3px">${g}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${ts.map(t=>`<button class="pbtn s ${x.tid.includes(t)?"":"ghost"}" data-vt="${i}|${t}" style="padding:4px 9px;${x.tid.includes(t)?"":"background:transparent;color:inherit;border:1px solid #ccc"}">${E(X.TBY[t].it.replace(/^(Condizionale|Congiuntivo) /,""))}</button>`).join("")}</div>`).join("")}
+  <div class="mu" style="margin:8px 0 3px">Persone</div><div style="display:flex;flex-wrap:wrap;gap:5px">${PN.map((p,k)=>`<button class="pbtn s" data-vp="${i}|${k}" style="padding:4px 9px;${x.pers.includes(k)?"":"background:transparent;color:inherit;border:1px solid #ccc"}">${p}</button>`).join("")}<button class="pbtn s" data-vall="${i}" style="padding:4px 9px;background:transparent;color:inherit;border:1px dashed #999">${x.pers.length===6?"solo io":"tutte"}</button></div>
+  <div class="mu" style="margin-top:6px">${Object.entries(vForms(x)).slice(0,8).map(([k,v])=>E(k+": "+v)).join(" · ")}${n>8?" …":""}</div></details>`; }
 async function teacherForm(id){
   const p=id?D.pk[id]:null; FI=p?items(p).map(x=>Object.assign({},x)):[]; VQ="";
   await vocLoad();
@@ -1919,16 +1969,18 @@ async function teacherForm(id){
     P.show(p?"Modifica compito":"Nuovo compito",`<div class="pc"><input id="fT" placeholder="Titolo, es. Al ristorante" value="${E(p?p.title:"")}"><input id="fN" placeholder="Nota per lei (facoltativa)" value="${E(p?p.note||"":"")}" style="margin-top:8px">
 <div class="row2"><select id="fE">${[1,2,3,7].map(n=>`<option value="${n}" ${(p?+p.every:1)===n?"selected":""}>Ripasso ${EVERY[n]}</option>`).join("")}</select><input type="date" id="fD" min="${T}" value="${p?p.due:addDays(T,7)}"></div></div>
 <div class="pc"><b>📖 Cerca nel vocabolario di Ciao Italiano</b><input id="vq" placeholder="es. mela, andare, Bahnhof…" style="margin-top:8px" value="${E(VQ)}" autocapitalize="off"><div id="vr"></div></div>
-<div class="pc"><b>Contenuto (${FI.length})</b><div id="fi">${FI.map((x,i)=>`<div class="it2"><div style="display:flex;gap:6px;align-items:center"><span class="chip">${TY[x.t]}</span><b style="flex:1">${E(x.x)}</b><button class="pbtn s" data-del="${i}" style="padding:4px 9px">✕</button></div><div class="mu">${E(x.tr||"🤖 traduzione automatica")}</div>${x.t==="v"&&x.forms?`<div class="mu">${FORMS.map(f=>`<label style="margin-right:10px"><input type="checkbox" data-fm="${i}|${f}" ${(x.tenses||[]).includes(f)?"checked":""} style="width:auto"> ${f}: ${E(x.forms[f])}</label>`).join("")}</div>`:""}</div>`).join("")||`<p class="mu">Aggiungi parole dal vocabolario o qui sotto.</p>`}</div>
+<div class="pc"><b>Contenuto (${FI.length})</b><div id="fi">${FI.map((x,i)=>`<div class="it2"><div style="display:flex;gap:6px;align-items:center"><span class="chip">${TY[x.t]}</span><b style="flex:1">${E(x.x)}</b><button class="pbtn s" data-del="${i}" style="padding:4px 9px">✕</button></div><div class="mu">${E(x.tr||"🤖 traduzione automatica")}</div>${x.t==="v"?vEditor(vInit(x),i):""}</div>`).join("")||`<p class="mu">Aggiungi parole dal vocabolario o qui sotto.</p>`}</div>
 <div style="display:flex;gap:6px;margin-top:8px"><select id="aT" style="width:auto">${Object.keys(TY).map(k=>`<option value="${k}">${TY[k]}</option>`).join("")}</select><input id="aX" placeholder="In italiano (tema: titolo)"></div><input id="aR" placeholder="Traduzione tedesca (vuota = automatica) · tema: consegna" style="margin-top:6px"><button class="pbtn s w" id="aG" style="margin-top:6px">➕ Aggiungi</button></div>
 <button class="pbtn w" id="fS">${p?"Salva":"Manda a Nikolina 💌"}</button>`);
     const vr=()=>{ const r=vsearch(VQ); const box=PXQ("#vr"); if(!box) return; box.innerHTML=r===null?`<p class="mu">Vocabolario non disponibile (serve internet).</p>`:r.map((e,i)=>`<div class="it2" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${E(e.x)}</b><div class="mu">${E(e.tr)} · ${e.k==="v"?"verbo":e.k==="s"?"frase":"parola"}</div></div><button class="pbtn" data-va="${i}" style="padding:6px 12px">+</button></div>`).join("");
-      box.querySelectorAll("[data-va]").forEach(b=>b.onclick=()=>{ const e=vsearch(VQ)[+b.dataset.va]; sync(); FI.push(e.k==="v"?{t:"v",x:e.x,tr:e.tr,forms:{[FORMS[0]]:e.f1,[FORMS[1]]:e.f2},tenses:FORMS.slice()}:{t:e.k==="s"?"s":"w",x:e.x,tr:e.tr}); toast("«"+e.x+"» aggiunto"); draw(); }); };
+      box.querySelectorAll("[data-va]").forEach(b=>b.onclick=()=>{ const e=vsearch(VQ)[+b.dataset.va]; sync(); FI.push(e.k==="v"?{t:"v",x:e.x,tr:e.tr,pp:e.f2||"",tid:["pres","pp"],pers:[0]}:{t:e.k==="s"?"s":"w",x:e.x,tr:e.tr}); toast("«"+e.x+"» aggiunto"); draw(); }); };
     const sync=()=>{ const g=id=>PXQ(id); p0.title=g("#fT").value; p0.note=g("#fN").value; p0.every=g("#fE").value; p0.due=g("#fD").value; };
     vr(); let t0; PXQ("#vq").oninput=e=>{ VQ=e.target.value; clearTimeout(t0); t0=setTimeout(vr,150); };
     PXA("[data-del]").forEach(b=>b.onclick=()=>{ sync(); FI.splice(+b.dataset.del,1); draw(); });
-    PXA("[data-fm]").forEach(b=>b.onchange=()=>{ const [i,f]=b.dataset.fm.split("|"); const x=FI[+i]; x.tenses=FORMS.filter(k=>k===f?b.checked:(x.tenses||[]).includes(k)); });
-    PXQ("#aG").onclick=()=>{ const t=PXQ("#aT").value, x=PXQ("#aX").value.trim(), tr=PXQ("#aR").value.trim(); if(!x){ toast("Scrivi il testo in italiano"); return; } sync(); FI.push({t,x,tr}); draw(); };
+    PXA("[data-vt]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.vt.split("|"); const x=FI[+i]; x._open=true; x.tid=x.tid.includes(k)?x.tid.filter(y=>y!==k):x.tid.concat(k); sync(); keepScroll(draw); });
+    PXA("[data-vp]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.vp.split("|").map(Number); const x=FI[+i]; x._open=true; x.pers=x.pers.includes(k)?(x.pers.length>1?x.pers.filter(y=>y!==k):x.pers):x.pers.concat(k); sync(); keepScroll(draw); });
+    PXA("[data-vall]").forEach(b=>b.onclick=()=>{ const x=FI[+b.dataset.vall]; x._open=true; x.pers=x.pers.length===6?[0]:[0,1,2,3,4,5]; sync(); keepScroll(draw); });
+    PXQ("#aG").onclick=()=>{ const t=PXQ("#aT").value, x=PXQ("#aX").value.trim(), tr=PXQ("#aR").value.trim(); if(!x){ toast("Scrivi il testo in italiano"); return; } sync(); FI.push(t==="v"?{t,x:x.toLowerCase(),tr,tid:["pres","pp"],pers:[0]}:{t,x,tr}); draw(); };
     PXQ("#fS").onclick=save;
     if(p0.title!=null){ const g=id=>PXQ(id); g("#fT").value=p0.title; g("#fN").value=p0.note; g("#fE").value=p0.every; g("#fD").value=p0.due; }
   };
@@ -1938,7 +1990,7 @@ async function teacherForm(id){
     g("#fS").disabled=true;
     for(const x of FI){ if(!x.tr&&x.t!=="q"){ toast("Traduco «"+x.x+"»…"); x.tr=await autoTr(x.x); x.auto=true; if(!x.tr){ toast("Nessuna traduzione per «"+x.x+"»: scrivila tu"); g("#fS").disabled=false; return; } } }
     const due=g("#fD").value||addDays(today(),7);
-    const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"&&x.forms&&(x.tenses||[]).length){ o.forms={}; x.tenses.forEach(f=>o.forms[f]=x.forms[f]); } return o; })};
+    const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"){ vInit(x); const f=vForms(x); if(Object.keys(f).length) o.forms=f; } return o; })};
     try{ if(p){ data.start=p.start&&p.start<=due?p.start:today(); await fb("pk/"+id,"PATCH",data); }
       else{ Object.assign(data,{start:today(),created:Date.now(),status:"open"}); await fb("pk","POST",data); }
       toast(p?"Salvato ✓":"Mandato a Nikolina 💌"); teacherHome(); }catch(e){ g("#fS").disabled=false; toast("Errore: "+e.message); }
@@ -1964,11 +2016,15 @@ ${ts.length&&!i.passed?`<div class="pc"><b>Il tuo giudizio</b><input id="vN" pla
 function nrm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,!?;:"«»„“()]/g," ").replace(/[’']/g,"'").replace(/\s+/g," ").trim(); }
 function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pr=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const cu=[i]; for(let j=1;j<=n;j++) cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1)); pr=cu; } return pr[n]; }
 function check(ans,exp){ exp=String(exp);
-  if(/o\/a$/.test(exp)){ const base=nrm(exp.replace(/o\/a$/,"")), a0=nrm(ans).replace(/^io /,""); if(a0===base+"o"||a0===base+"a") return {ok:1}; exp=exp.replace(/o\/a$/,"o"); }
-  const raw=String(ans||"").trim().toLowerCase(), alts=exp.split(/\s+\/\s+|\s*;\s*/).concat([exp]);
-  const ex=alts.map(x=>String(x).trim().toLowerCase()); if(ex.includes(raw)) return {ok:1};
-  const a=nrm(ans).replace(/^io /,""); let best={ok:0};
-  for(const x of alts){ const e=nrm(x).replace(/^io /,""); if(!e) continue; if(a===e) return {ok:1,typo:true}; const d=lev(a,e), tol=e.length>=10?2:e.length>=5?1:0; if(d<=tol) best={ok:1,typo:true}; }
+  const SUB=/^(io|tu|lui\/lei|lui|lei|noi|voi|loro|che) /;
+  const alts=[]; exp.split(/\s+\/\s+|\s*;\s*/).forEach(x=>{ x=x.trim(); if(!x) return; alts.push(x);
+    if(/o\/a$/.test(x)) alts.push(x.replace(/o\/a$/,"o"),x.replace(/o\/a$/,"a"));
+    if(/i\/e$/.test(x)) alts.push(x.replace(/i\/e$/,"i"),x.replace(/i\/e$/,"e"));
+    if(/'$/.test(x)) alts.push(x.replace(/'$/,"")); });
+  alts.push(exp);
+  const raw=String(ans||"").trim().toLowerCase(); if(alts.map(x=>x.toLowerCase()).includes(raw)) return {ok:1};
+  const a=nrm(ans).replace(SUB,""); let best={ok:0};
+  for(const x of alts){ if(/[oi]\/[ae]$/.test(x)) continue; const e=nrm(x).replace(SUB,""); if(!e) continue; if(a===e) return {ok:1,typo:String(ans||"").trim().toLowerCase().replace(SUB,"")!==x.toLowerCase().replace(SUB,"")}; const d=lev(a,e), tol=e.length>=10?2:e.length>=5?1:0; if(d<=tol) best={ok:1,typo:true}; }
   return best; }
 function buildQ(p){ const q=[]; items(p).forEach(it=>{
   if(it.t==="w") q.push({p:`Wie sagt man auf Italienisch «${it.tr}»? (mit Artikel, falls vorhanden)`,e:it.x});
