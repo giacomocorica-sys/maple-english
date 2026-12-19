@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="English on Duty">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0b3d91">
 <title>English on Duty</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1089,14 +1092,22 @@ function coMd(s){const lines=String(s).replace(/\r/g,"").split("\n");let h="",li
   if((m=t.match(/^\d+[.)]\s+(.+)$/))){if(list!=="ol"){close();h+='<ol style="margin:4px 0;padding-left:22px">';list="ol";}h+=`<li style="margin:3px 0">${inl(m[1])}</li>`;return;}
   if((m=t.match(/^[-*•]\s+(.+)$/))){if(list!=="ul"){close();h+='<ul style="margin:4px 0;padding-left:22px">';list="ul";}h+=`<li style="margin:3px 0">${inl(m[1])}</li>`;return;}
   close();h+=`<p style="margin:6px 0">${inl(t)}</p>`;});close();return h;}
-async function coModel(key){let m=localStorage.getItem(GKEY+"-model");if(m)return m;
+function coPick(list,skip){list=list.filter(n=>!skip.includes(n)&&!/image|tts|audio|live|embedding|robotics|computer-use|native/.test(n));const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+ const a=list.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)),b=list.filter(n=>/flash/.test(n)),pool=a.length?a:b.length?b:list;return pool.sort((x,y)=>v(y)-v(x)||x.length-y.length)[0]||"";}
+async function coModel(key,skip){skip=skip||[];let m=localStorage.getItem(GKEY+"-model");if(m&&!skip.includes(m))return m;
  try{const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key));const j=await r.json();
-  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/",""));
-  m=ok.find(x=>/flash/.test(x)&&!/lite|image|tts|live|exp|preview/.test(x))||ok.find(x=>/flash/.test(x))||ok[0];}catch(e){}
- m=m||"gemini-2.5-flash";localStorage.setItem(GKEY+"-model",m);return m;}
-async function coAsk(key,text){const m=await coModel(key);
- const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4,maxOutputTokens:900}})});
- const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(n=>n.startsWith("gemini"));
+  m=coPick(ok,skip);}catch(e){if(!skip.length)throw e;m="";}
+ if(m)localStorage.setItem(GKEY+"-model",m);else localStorage.removeItem(GKEY+"-model");return m;}
+async function coAsk(key,text){const tried=[];let r,j;
+ for(let n=0;n<4;n++){const m=await coModel(key,tried);if(!m)break;
+  r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text}]}],generationConfig:{temperature:0.4}})});
+  j=await r.json().catch(()=>({}));
+  if(r.ok||![404,400,429,500,503].includes(r.status)||(r.status===400&&!/model|not found|not supported/i.test((j.error&&j.error.message)||"")))break;
+  tried.push(m);}
+ if(!r)throw new Error("no Gemini model available for this key");
+ if(!r.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
  const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("");if(!s)throw new Error("empty");return s;}
 async function openCoach(){const st=coStats();let key="";try{key=(localStorage.getItem(GKEY)||"").trim();}catch(e){}
  const kb=`<input id="coKey" type="password" placeholder="${CO.ph}" value="${esc(key)}" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit"><div class="grid2" style="margin-top:8px"><button class="btn sec" id="coSave">${CO.save}</button><button class="btn ghost" id="coGet">${CO.get}</button></div>`;
@@ -1112,8 +1123,478 @@ async function openCoach(){const st=coStats();let key="";try{key=(localStorage.g
  try{const ans=await coAsk(key,CO.prompt.replace("{json}",JSON.stringify(st)));if(document.getElementById("coAi")===box)box.innerHTML=coMd(ans.trim())+`<div class="mute small" style="margin-top:10px">${CO.disc}</div>`;}
  catch(e){const msg=String(e.message||e),bad=/API key|API_KEY|permission|invalid/i.test(msg);if(document.getElementById("coAi")===box){box.innerHTML=`<div style="color:var(--bad);font-weight:600;margin-bottom:6px">${CO.fail}</div><div class="mute small">${bad?CO.badkey:esc(msg.slice(0,140))}</div><button class="btn sec" id="coRe" style="margin-top:10px">${CO.retry}</button>`;const re=$("#coRe");if(re)re.onclick=openCoach;}}}
 window.__maple={S:()=>S,ITEMS,LV,startSession,openLesson,sched,pathNext};
+
+window.__PLUS_CFG={app:"fra",member:"francesca",ui:"it",lang:"en-GB",langEn:"British English",uiEn:"Italian",tName:"inglese",
+ url:"https://giacomocorica-sys.github.io/maple-english/francesca/",remTitle:"English on Duty: 15 minuti di inglese",
+ readHint:"Everyday life in the UK or Europe; occasionally police or safety topics.",
+ topics:["Vita quotidiana","Viaggi","Cibo e ristoranti","Amici e tempo libero","Lavoro","Polizia e sicurezza","Notizie semplici","Salute"],
+ scenes:[["🗺️","Helping a lost tourist","The learner is an Italian police officer; you are a British tourist who is lost and asks for directions to the station and the cathedral."],
+  ["🚓","Reporting a theft","The learner is a police officer taking a report; you are a tourist whose wallet was stolen on the metro. Answer her questions."],
+  ["☕","At a London café","The learner orders breakfast in a café in London; you are the waiter."],
+  ["🏨","Hotel check-in","Checking in at a hotel in Edinburgh; you are the receptionist; there is a small problem with the booking."],
+  ["✈️","At the airport","At the airport check-in desk; you are the airline employee (luggage, seat, gate)."],
+  ["🛍️","Returning a jumper","Returning a jumper that doesn't fit in a shop; you are the shop assistant."],
+  ["👋","Meeting new friends","At a party with international students; you are a friendly English guy who asks about her life and job."]]};
+/* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
+   classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
+   Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
+window.PLUS_INIT=function(A){
+"use strict";
+const FB="https://app-studio-197e8-default-rtdb.europe-west1.firebasedatabase.app";
+const FAM="frfzg82j92trvfxx2vmpgpwrgk2exkcj";            /* classifica di famiglia (solo nomi e XP) */
+const MEMBERS={giacomo:"Giacomo",nikolina:"Nikolina",francesca:"Francesca"};
+const de=A.ui==="de";
+const L=(it,d)=>de?d:it;
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
+const toast=m=>{ try{ A.toast(m); }catch(e){} };
+const say=t=>{ try{ A.speak(t); }catch(e){} };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+
+/* ---------- interfaccia: un pannello a tutto schermo ---------- */
+const css=document.createElement("style");
+css.textContent=`#px{position:fixed;inset:0;z-index:99990;background:var(--bg,#fff);color:inherit;display:none;flex-direction:column}
+#px.on{display:flex}#px .pt{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line,#e5e5e5)}
+#px .pt b{flex:1;font-size:18px}#px .px-x{border:0;background:none;font-size:22px;color:inherit;width:36px;height:36px}
+#px .pb{flex:1;overflow:auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 24px);max-width:680px;width:100%;margin:0 auto;box-sizing:border-box}
+#px .pc{background:var(--card,#fff);border:1px solid var(--line,#e5e5e5);border-radius:16px;padding:14px;margin-bottom:12px}
+#px .pg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#px .tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--line,#e5e5e5);background:var(--card,#fff);color:inherit;border-radius:16px;padding:14px;font:inherit;cursor:pointer;min-height:96px}
+#px .tile i{font-style:normal;font-size:26px}#px .tile b{font-size:15px}#px .tile span{font-size:12px;opacity:.7}
+#px .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 14px;font:600 15px system-ui;background:var(--pri,#2563eb);color:#fff;cursor:pointer}
+#px .pbtn.s{background:var(--priSoft,rgba(37,99,235,.12));color:var(--pri2,var(--pri,#2563eb))}#px .pbtn.w{width:100%}#px .pbtn:disabled{opacity:.5}
+#px input,#px textarea,#px select{width:100%;box-sizing:border-box;font:16px system-ui;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit}
+#px textarea{min-height:140px}
+#px .mu{opacity:.68;font-size:13px}#px .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#px .wd{display:inline-block;padding:3px 7px;margin:2px;border-radius:8px;background:rgba(34,197,94,.15)}#px .wd.no{background:rgba(239,68,68,.18);text-decoration:underline wavy rgba(239,68,68,.8)}
+#px .msg{max-width:85%;padding:9px 12px;border-radius:14px;margin:6px 0;line-height:1.4}#px .msg.ai{background:var(--card,#f3f4f6);border:1px solid var(--line,#e5e5e5)}#px .msg.me{margin-left:auto;background:var(--pri,#2563eb);color:#fff}
+#px .msg .tr{display:none;font-size:13px;opacity:.75;margin-top:4px}#px .msg.show .tr{display:block}
+#px .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;font:15px system-ui}
+#px .opt.ok{background:rgba(34,197,94,.18);border-color:#16a34a}#px .opt.bad{background:rgba(239,68,68,.15);border-color:#dc2626}
+#px .cor{border-left:3px solid #dc2626;padding:4px 10px;margin:8px 0}#px .cor s{opacity:.7}#px .cor b{color:#16a34a}
+#px .lb{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line,#eee)}#px .lb:first-child{border-top:0}#px .lb .n{font-size:22px;width:30px;text-align:center}#px .lb .x{flex:1}
+#px .bar{height:8px;border-radius:9px;background:var(--line,#eee);overflow:hidden;margin-top:4px}#px .bar i{display:block;height:100%;background:var(--pri,#2563eb)}
+#px .code{font:600 12px ui-monospace,monospace;word-break:break-all;background:var(--line,#f1f1f1);padding:10px;border-radius:10px;user-select:all;-webkit-user-select:all}
+#px .chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#eee)}#px .chk input{width:20px;height:20px;margin-top:2px;flex:none}
+.plus-cta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.plus-cta>span:nth-child(2){flex:1}`;
+document.head.appendChild(css);
+const P=document.createElement("div"); P.id="px";
+P.innerHTML=`<div class="pt"><button class="px-x" id="pxB" aria-label="${L("Indietro","Zurück")}">‹</button><b id="pxT"></b><button class="px-x" id="pxX" aria-label="${L("Chiudi","Schließen")}">✕</button></div><div class="pb" id="pxC"></div>`;
+document.body.appendChild(P);
+let STACK=[];
+function show(title,html,back){ P.classList.add("on"); P.querySelector("#pxT").textContent=title; const c=P.querySelector("#pxC"); c.innerHTML=html; c.scrollTop=0; P.querySelector("#pxB").style.visibility=back===false?"hidden":"visible"; return c; }
+const $p=s=>P.querySelector(s), $$p=s=>[...P.querySelectorAll(s)];
+P.querySelector("#pxX").onclick=()=>{ P.classList.remove("on"); stopListen(); try{ A.onClose&&A.onClose(); }catch(e){} };
+P.querySelector("#pxB").onclick=()=>hub();
+
+/* ---------- Gemini ---------- */
+const gkey=()=>{ try{ return String(A.gemKey()||"").trim(); }catch(e){ return ""; } };
+async function gModel(key,skip){
+  skip=skip||[]; let m=localStorage.getItem("plus-gem-model"); if(m&&!skip.includes(m)) return m;
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
+  if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(x=>x.startsWith("gemini")&&!skip.includes(x)&&!/image|tts|audio|live|embedding|robotics|computer-use|native/.test(x));
+  const ver=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+  const a=ok.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)), b=ok.filter(n=>/flash/.test(n)), pool=a.length?a:b.length?b:ok;
+  m=pool.sort((x,y)=>ver(y)-ver(x)||x.length-y.length)[0];
+  if(!m) throw new Error("nessun modello"); localStorage.setItem("plus-gem-model",m); return m;
+}
+async function gem(contents,opt){
+  opt=opt||{}; const key=gkey(); if(!key) throw new Error("NOKEY");
+  if(typeof contents==="string") contents=[{role:"user",parts:[{text:contents}]}];
+  const tried=[];
+  for(let n=0;n<3;n++){
+    const m=await gModel(key,tried);
+    const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:opt.max||1500}};
+    if(opt.json) body.generationConfig.responseMimeType="application/json";
+    if(opt.system) body.systemInstruction={parts:[{text:opt.system}]};
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("").trim(); if(s) return opt.json?parseJ(s):s; throw new Error(L("Risposta vuota","Leere Antwort")); }
+    const msg=(j.error&&j.error.message)||("HTTP "+r.status);
+    if([404,429,500,503].includes(r.status)||/not found|quota|deprecated|no longer|not supported/i.test(msg)){ tried.push(m); localStorage.removeItem("plus-gem-model"); continue; }
+    throw new Error(msg);
+  }
+  throw new Error(L("Gemini non disponibile, riprova tra poco","Gemini nicht erreichbar, bitte später versuchen"));
+}
+function parseJ(s){ s=String(s).replace(/^```(json)?/i,"").replace(/```$/,"").trim(); try{ return JSON.parse(s); }catch(e){ const a=s.indexOf("{"), b=s.lastIndexOf("}"); if(a>=0&&b>a) return JSON.parse(s.slice(a,b+1)); throw e; } }
+function needKey(back){
+  show("Gemini",`<div class="pc"><b>${L("Serve la chiave Gemini (gratis)","Du brauchst den Gemini-Schlüssel (gratis)")}</b><p class="mu">${L("È la stessa che usi per «Valuta il mio andamento». Incollala qui una volta sola.","Es ist derselbe Schlüssel wie bei «Meinen Fortschritt bewerten». Nur einmal einfügen.")}</p>
+  <input id="gk" placeholder="AIza…" autocapitalize="off" autocorrect="off"><div class="row2"><button class="pbtn s" id="gkL">${L("Crea chiave gratis","Gratis-Schlüssel erstellen")}</button><button class="pbtn" id="gkS">${L("Salva","Speichern")}</button></div></div>`);
+  $p("#gkL").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
+  $p("#gkS").onclick=()=>{ const v=$p("#gk").value.trim(); if(!/^AIza[\w-]{20,}$/.test(v)){ toast(L("Chiave non valida","Ungültiger Schlüssel")); return; } try{ A.setGemKey(v); }catch(e){} toast(L("Salvata ✓","Gespeichert ✓")); back&&back(); };
+}
+function gemErr(e,back){ if(e&&e.message==="NOKEY"){ needKey(back); return; } toast((e&&e.message)||String(e)); }
+
+/* ---------- microfono ---------- */
+const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null;
+function stopListen(){ try{ REC&&REC.abort(); }catch(e){} REC=null; }
+const canListen=()=>!!(A.listen||SRc);
+function listen(){
+  if(A.listen) return A.listen(A.lang);
+  return new Promise((res,rej)=>{
+    if(!SRc){ rej(new Error("NOSR")); return; }
+    stopListen(); const r=new SRc(); REC=r; r.lang=A.lang; r.interimResults=false; r.maxAlternatives=3; r.continuous=false;
+    let done=false;
+    r.onresult=e=>{ done=true; const alts=[...e.results[0]].map(x=>x.transcript); res(alts.join(" | ")); };
+    r.onerror=e=>{ if(!done){ done=true; rej(new Error(e.error||"error")); } };
+    r.onend=()=>{ if(!done){ done=true; res(""); } };
+    try{ r.start(); }catch(e){ rej(e); }
+  });
+}
+function micErr(e){ const m=e&&e.message;
+  if(m==="NOSR") toast(L("Questo browser non riconosce la voce: usa Chrome (Android) o Safari (iPhone)","Dieser Browser erkennt keine Sprache: bitte Safari (iPhone) oder Chrome verwenden"));
+  else if(/not-allowed|denied|service-not-allowed/i.test(m||"")) toast(L("Consenti l'uso del microfono","Bitte Mikrofon erlauben"));
+  else if(/no-speech/i.test(m||"")) toast(L("Non ho sentito niente, riprova","Nichts gehört, nochmal bitte"));
+  else toast(L("Microfono non disponibile: ","Mikrofon nicht verfügbar: ")+(m||"")); }
+
+/* ---------- parole nuove nel ripasso ---------- */
+function addWords(ws){ ws=(ws||[]).filter(w=>w&&w.t&&w.tr); if(!ws.length) return 0; let n=0; try{ n=A.addWords(ws); }catch(e){} return n||0; }
+function wordsHTML(ws,id){ ws=(ws||[]).filter(w=>w&&w.t); if(!ws.length) return "";
+  return `<div class="pc"><b>${L("Parole da imparare","Neue Wörter")}</b>${ws.map((w,i)=>`<label class="chk"><input type="checkbox" data-w="${i}" checked><span><b>${E(w.t)}</b> <span class="mu">— ${E(w.tr||"")}</span>${w.ex?`<div class="mu">${E(w.ex)}</div>`:""}</span></label>`).join("")}<button class="pbtn w" id="${id}" style="margin-top:8px">➕ ${L("Aggiungi al ripasso","Zur Wiederholung hinzufügen")}</button></div>`; }
+function bindWords(ws,id){ const b=$p("#"+id); if(!b) return; b.onclick=()=>{ const sel=$$p("[data-w]").filter(x=>x.checked).map(x=>ws[+x.dataset.w]); const n=addWords(sel); b.disabled=true; b.textContent=n?(n===1?L("1 parola aggiunta ✓","1 Wort hinzugefügt ✓"):L(`${n} parole aggiunte ✓`,`${n} Wörter hinzugefügt ✓`)):L("Già nel ripasso","Schon in der Wiederholung"); }; }
+
+/* ================= HUB ================= */
+const T=A.tName; /* nome della lingua che si impara, nella lingua dell'interfaccia */
+function hub(){
+  stopListen();
+  const tiles=[
+    ["pron","🎤",L("Pronuncia","Aussprache"),L("Ripeti e scopri cosa non si capisce","Nachsprechen und prüfen")],
+    ["chat","💬",L("Conversazione","Gespräch"),L("Parla con l'AI in situazioni reali","Mit der KI echte Situationen üben")],
+    ["read","📖",L("Letture e ascolto","Lesen & Hören"),L("Testi, domande e dettato","Texte, Fragen und Diktat")],
+    ["write","✍️",L("Scrivi e correggi","Schreiben & korrigieren"),L("Diario, mail, messaggi","Tagebuch, Mails, Nachrichten")],
+    ["photo","📷",L("Foto → parole","Foto → Wörter"),L("Menù, cartelli, lettere","Speisekarten, Schilder, Briefe")]
+  ];
+  if(A.member) tiles.push(["lb","🏆",L("Classifica di famiglia","Familien-Rangliste"),L("XP della settimana","Wochen-XP")]);
+  if(A.backup!==false) tiles.push(["bk","☁️",L("Backup e ripristino","Sicherung"),L("Non perdere i progressi","Fortschritt nie verlieren")]);
+  if(A.reminders!==false) tiles.push(["rem","⏰",L("Promemoria","Erinnerungen"),L("Nel calendario del telefono","Im Kalender des Handys")]);
+  (A.extraTiles||[]).forEach(t=>tiles.push(t));
+  show(L("Extra","Extras"),`<div class="pg">${tiles.map(t=>`<button class="tile" data-go="${t[0]}"><i>${t[1]}</i><b>${E(t[2])}</b><span>${E(t[3])}</span></button>`).join("")}</div>`,false);
+  $$p("[data-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.go; ({pron,chat,read,write,photo,lb,bk,rem})[k]?({pron,chat,read,write,photo,lb,bk,rem})[k]():(A.extraTiles||[]).find(t=>t[0]===k)[4](); });
 }
 
+/* ================= 1. PRONUNCIA ================= */
+function pron(){
+  let list=[]; try{ list=A.sentences(); }catch(e){}
+  list=list.filter(x=>x&&x.t&&x.t.split(" ").length>=2&&x.t.length<120);
+  if(!list.length){ show(L("Pronuncia","Aussprache"),`<div class="pc mu">${L("Completa prima una lezione: qui ripeti le frasi che stai imparando.","Mach zuerst eine Lektion: hier sprichst du die Sätze nach, die du lernst.")}</div>`); return; }
+  list=list.sort(()=>Math.random()-.5).slice(0,8); let i=0, score=0, done=0;
+  const step=()=>{
+    if(i>=list.length){ const pct=done?Math.round(score/done):0; try{ A.addXP(Math.max(5,Math.round(pct/10))); }catch(e){}
+      show(L("Pronuncia","Aussprache"),`<div class="pc" style="text-align:center"><div style="font-size:40px">${pct>=80?"🌟":pct>=50?"👍":"💪"}</div><b style="font-size:22px">${pct}%</b><p class="mu">${L("parole capite in media","Wörter im Schnitt verstanden")}</p></div><button class="pbtn w" id="pA">${L("Altre frasi","Weitere Sätze")}</button>`);
+      $p("#pA").onclick=pron; return; }
+    const x=list[i];
+    show(L("Pronuncia","Aussprache"),`<div class="mu" style="margin-bottom:8px">${i+1}/${list.length}</div>
+<div class="pc"><div style="font-size:21px;font-weight:700;line-height:1.35">${E(x.t)}</div><div class="mu" style="margin-top:6px">${E(x.tr||"")}</div>
+<div class="row2"><button class="pbtn s" id="pS">🔊 ${L("Ascolta","Anhören")}</button><button class="pbtn" id="pM">🎤 ${L("Parla","Sprechen")}</button></div></div>
+<div id="pR"></div><button class="pbtn s w" id="pN">${L("Prossima","Weiter")} ›</button>`);
+    $p("#pS").onclick=()=>say(x.t);
+    $p("#pN").onclick=()=>{ i++; step(); };
+    $p("#pM").onclick=async()=>{
+      if(!canListen()){ micErr(new Error("NOSR")); return; }
+      const b=$p("#pM"); b.disabled=true; b.textContent="🎙️ "+L("Ti ascolto…","Ich höre zu…");
+      try{
+        const heard=await listen(); const alts=heard.split(" | ");
+        const want=fold(x.t).split(" ").filter(Boolean);
+        let best=null;
+        alts.forEach(h=>{ const got=new Set(fold(h).split(" ")); const ok=want.map(w=>got.has(w)); const n=ok.filter(Boolean).length; if(!best||n>best.n) best={h,ok,n}; });
+        const pct=Math.round(100*best.n/Math.max(1,want.length)); score+=pct; done++;
+        const words=x.t.split(/\s+/);
+        $p("#pR").innerHTML=`<div class="pc"><div class="mu">${L("Ho capito","Verstanden")}: «${E(best.h||"…")}»</div><div style="margin-top:8px;font-size:18px">${words.map(w=>{ const f=fold(w); const ix=want.indexOf(f); const okw=!f||ix<0||best.ok[ix]; return `<span class="wd ${okw?"":"no"}" data-sw="${E(w)}">${E(w)}</span>`; }).join(" ")}</div>
+<div style="margin-top:8px;font-weight:700">${pct}% ${pct>=90?"— "+L("perfetto!","perfekt!"):pct>=60?"— "+L("bene, ripeti le parole rosse","gut, übe die roten Wörter"):"— "+L("ascolta e riprova","hör zu und versuch es nochmal")}</div><div class="mu">${L("Tocca una parola per sentirla","Tippe ein Wort an, um es zu hören")}</div></div>`;
+        $$p("[data-sw]").forEach(s=>s.onclick=()=>say(s.dataset.sw.replace(/[.,!?;:«»"]/g,"")));
+      }catch(e){ micErr(e); }
+      b.disabled=false; b.textContent="🎤 "+L("Riprova","Nochmal");
+    };
+  };
+  step();
+}
+
+/* ================= 2. CONVERSAZIONE ================= */
+function chat(){
+  const sc=A.scenes||[];
+  show(L("Conversazione","Gespräch"),`<p class="mu">${L(`Scegli una situazione: l'AI fa l'altra persona e ti risponde in ${T}. Alla fine ti corregge gli errori.`,`Wähle eine Situation: die KI spielt die andere Person und antwortet auf ${T}. Am Ende korrigiert sie deine Fehler.`)}</p>
+${sc.map((s,i)=>`<button class="tile" style="width:100%;min-height:0;margin-bottom:8px" data-sc="${i}"><b>${E(s[0])} ${E(s[1])}</b><span>${E(s[2])}</span></button>`).join("")}
+<div class="pc"><b>${L("Oppure inventa tu la scena","Oder erfinde selbst eine Szene")}</b><input id="scF" placeholder="${L("es. chiedo informazioni in farmacia","z.B. ich frage in der Apotheke nach")}" style="margin-top:8px"><button class="pbtn w" id="scG" style="margin-top:8px">${L("Inizia","Starten")}</button></div>`);
+  $$p("[data-sc]").forEach(b=>b.onclick=()=>talk(sc[+b.dataset.sc][1],sc[+b.dataset.sc][2]));
+  $p("#scG").onclick=()=>{ const v=$p("#scF").value.trim(); if(v) talk(v,v); };
+}
+function talk(title,desc){
+  const lv=(A.level&&A.level())||"A2";
+  const sys=`You are a role-play partner for a language learner. The learner studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}. Scene: ${desc}. You play the other person (not the learner), stay in role, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
+  const hist=[]; let auto=true;
+  const c=show(title,`<div id="cm"></div><div class="pc" style="position:sticky;bottom:0"><div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`Scrivi in ${T}…`,`Auf ${T} schreiben…`)}" autocapitalize="sentences"><button class="pbtn" id="cmic" aria-label="mic" style="flex:none">🎤</button><button class="pbtn" id="cs" style="flex:none">➤</button></div>
+<div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
+  const box=$p("#cm");
+  const add=(who,t,tr)=>{ const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=E(t)+(tr?`<div class="tr">${E(tr)}</div>`:""); if(who==="ai"){ d.title=L("Tocca per la traduzione","Tippen für die Übersetzung"); d.onclick=()=>{ d.classList.toggle("show"); say(t); }; } box.appendChild(d); d.scrollIntoView({block:"end"}); };
+  const busy=v=>{ $p("#cs").disabled=v; $p("#cmic").disabled=v; };
+  async function turn(userText){
+    if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
+    busy(true);
+    try{
+      const contents=hist.length?hist:[{role:"user",parts:[{text:"(Start the scene with your first line.)"}]}];
+      const j=await gem(contents,{system:sys,json:true,temp:0.8,max:400});
+      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); if(auto) say(j.reply||"");
+    }catch(e){ gemErr(e,()=>talk(title,desc)); }
+    busy(false);
+  }
+  $p("#cs").onclick=()=>{ const v=$p("#ci").value.trim(); if(!v) return; $p("#ci").value=""; turn(v); };
+  $p("#ci").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $p("#cs").click(); } };
+  $p("#cmic").onclick=async()=>{ if(!canListen()){ micErr(new Error("NOSR")); return; } $p("#cmic").textContent="🎙️"; try{ const h=(await listen()).split(" | ")[0]; if(h) $p("#ci").value=h; }catch(e){ micErr(e); } $p("#cmic").textContent="🎤"; };
+  $p("#cA").onclick=()=>{ auto=!auto; $p("#cA").textContent="🔊 "+(auto?L("Lettura auto: sì","Vorlesen: an"):L("Lettura auto: no","Vorlesen: aus")); };
+  $p("#cE").onclick=async()=>{
+    const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text);
+    if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
+    $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
+    try{
+      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a role-play ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
+      try{ A.addXP(10+mine.length*2); }catch(e){}
+      const ws=j.words||[];
+      show(L("Correzioni","Korrekturen"),`<div class="pc">${E(j.summary||"")}</div>${(j.corrections||[]).length?`<div class="pc"><b>${L("Da correggere","Zu verbessern")}</b>${j.corrections.map(x=>`<div class="cor"><s>${E(x.wrong)}</s><br><b>${E(x.right)}</b> <button class="pbtn s" data-say="${E(x.right)}" style="padding:4px 8px">🔊</button><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore importante!","Keine wichtigen Fehler!")}</div>`}${wordsHTML(ws,"cW")}<button class="pbtn s w" id="cR">${L("Nuova conversazione","Neues Gespräch")}</button>`);
+      $$p("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say)); bindWords(ws,"cW"); $p("#cR").onclick=chat;
+    }catch(e){ gemErr(e,chat); }
+  };
+  turn("");
+}
+
+/* ================= 5. LETTURE, ASCOLTO, DETTATO ================= */
+function read(){
+  const lv=(A.level&&A.level())||"A2";
+  const topics=A.topics||[];
+  show(L("Letture e ascolto","Lesen & Hören"),`<div class="pc"><b>${L("Nuovo testo con l'AI","Neuer Text mit KI")}</b><p class="mu">${L(`Un testo breve in ${T} al tuo livello, con domande di comprensione, ascolto e dettato.`,`Ein kurzer Text auf ${T} auf deinem Niveau, mit Fragen, Hören und Diktat.`)}</p>
+<select id="rL">${["A1","A2","B1","B2","C1","C2"].map(x=>`<option ${x===lv?"selected":""}>${x}</option>`).join("")}</select>
+<select id="rT" style="margin-top:8px"><option value="">${L("Argomento a sorpresa","Überraschungsthema")}</option>${topics.map(t=>`<option>${E(t)}</option>`).join("")}</select>
+<button class="pbtn w" id="rG" style="margin-top:8px">✨ ${L("Crea il testo","Text erstellen")}</button></div>
+<div class="pc"><b>${L("Senza internet: dettato dai dialoghi delle lezioni","Ohne Internet: Diktat aus den Dialogen")}</b><p class="mu">${L("Ascolta una frase e scrivila.","Hör einen Satz und schreib ihn.")}</p><button class="pbtn s w" id="rD">🎧 ${L("Dettato","Diktat")}</button></div>
+${(()=>{ let saved=[]; try{ saved=JSON.parse(localStorage.getItem("plus-reads-"+A.app)||"[]"); }catch(e){} return saved.length?`<div class="pc"><b>${L("Testi già creati","Frühere Texte")}</b>${saved.map((r,i)=>`<button class="opt" data-old="${i}">${E(r.title)} <span class="mu">· ${E(r.lv)}</span></button>`).join("")}</div>`:""; })()}`);
+  $p("#rG").onclick=async()=>{ const b=$p("#rG"); b.disabled=true; b.textContent=L("Scrivo il testo…","Schreibe den Text…");
+    try{
+      const lvl=$p("#rL").value, tp=$p("#rT").value||L("vita quotidiana, a scelta tua","Alltag, frei gewählt");
+      const j=await gem(`Write a graded reader text in ${A.langEn} for CEFR level ${lvl} (${lvl==="A1"?"60-90":lvl==="A2"?"90-130":lvl==="B1"?"140-190":"190-260"} words), topic: ${tp}. ${A.readHint||""} Return JSON: {"title":"<title in ${A.langEn}>","text":"<the text in ${A.langEn}, paragraphs separated by \\n\\n>","tr":"<full translation in ${A.uiEn}>","questions":[{"q":"<comprehension question in ${A.uiEn}>","o":["<4 options in ${A.uiEn}>"],"a":<index of correct option>}],"dict":["<3 short sentences copied from the text for dictation>"],"words":[{"t":"<key ${A.langEn} word with article if noun>","tr":"<translation in ${A.uiEn}>"}]}. 4 questions, 6-8 words.`,{json:true,temp:0.8,max:2500});
+      j.lv=lvl; let saved=[]; try{ saved=JSON.parse(localStorage.getItem("plus-reads-"+A.app)||"[]"); }catch(e){}
+      saved.unshift(j); localStorage.setItem("plus-reads-"+A.app,JSON.stringify(saved.slice(0,12)));
+      reading(j);
+    }catch(e){ b.disabled=false; b.textContent="✨ "+L("Crea il testo","Text erstellen"); gemErr(e,read); }
+  };
+  $p("#rD").onclick=()=>{ let s=[]; try{ s=A.sentences(true); }catch(e){} dictation(s.filter(x=>x.t&&x.t.length<90).sort(()=>Math.random()-.5).slice(0,6).map(x=>x.t),read); };
+  $$p("[data-old]").forEach(b=>b.onclick=()=>{ const saved=JSON.parse(localStorage.getItem("plus-reads-"+A.app)||"[]"); reading(saved[+b.dataset.old]); });
+}
+function reading(j){
+  show(j.title||L("Lettura","Text"),`<div class="pc"><div class="mu">${E(j.lv||"")}</div><div id="rx" style="font-size:18px;line-height:1.55;white-space:pre-wrap">${E(j.text)}</div>
+<div id="rtr" class="mu" style="display:none;white-space:pre-wrap;margin-top:10px;border-top:1px solid var(--line,#eee);padding-top:10px">${E(j.tr||"")}</div>
+<div class="row2"><button class="pbtn s" id="rS">🔊 ${L("Ascolta","Anhören")}</button><button class="pbtn s" id="rTr">${L("Traduzione","Übersetzung")}</button></div></div>
+<div class="row2"><button class="pbtn" id="rQ">❓ ${L("Domande","Fragen")}</button><button class="pbtn" id="rD">✍️ ${L("Dettato","Diktat")}</button></div>
+<div style="height:10px"></div>${wordsHTML(j.words,"rW")}`);
+  const paras=String(j.text||"").split(/\n+/).filter(Boolean);
+  $p("#rS").onclick=async()=>{ for(const p of paras){ say(p); await sleep(Math.min(20000,p.length*75)); if(!P.classList.contains("on")) break; } };
+  $p("#rTr").onclick=()=>{ const t=$p("#rtr"); t.style.display=t.style.display==="none"?"block":"none"; };
+  $p("#rQ").onclick=()=>quiz(j); $p("#rD").onclick=()=>dictation(j.dict||[],()=>reading(j)); bindWords(j.words,"rW");
+}
+function quiz(j){
+  const qs=j.questions||[]; let i=0, ok=0;
+  const step=()=>{
+    if(i>=qs.length){ try{ A.addXP(5+ok*3); }catch(e){} show(L("Domande","Fragen"),`<div class="pc" style="text-align:center"><b style="font-size:24px">${ok}/${qs.length}</b><p class="mu">${L("risposte giuste","richtige Antworten")}</p></div><button class="pbtn w" id="qB">‹ ${L("Torna al testo","Zurück zum Text")}</button>`); $p("#qB").onclick=()=>reading(j); return; }
+    const q=qs[i];
+    show(L("Domande","Fragen"),`<div class="mu">${i+1}/${qs.length}</div><div class="pc"><b>${E(q.q)}</b>${(q.o||[]).map((o,k)=>`<button class="opt" data-o="${k}">${E(o)}</button>`).join("")}</div><details class="pc"><summary class="mu">${L("Rileggi il testo","Text nochmal lesen")}</summary><div style="white-space:pre-wrap;margin-top:8px">${E(j.text)}</div></details>`);
+    $$p("[data-o]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.o; const right=k===+q.a; if(right) ok++; $$p("[data-o]").forEach(x=>{ x.disabled=true; if(+x.dataset.o===+q.a) x.classList.add("ok"); }); if(!right) b.classList.add("bad"); setTimeout(()=>{ i++; step(); },right?700:1600); });
+  };
+  step();
+}
+function dictation(list,back){
+  if(!list.length){ toast(L("Niente da dettare per ora","Noch nichts für ein Diktat")); return; }
+  let i=0, tot=0;
+  const step=()=>{
+    if(i>=list.length){ const pct=Math.round(tot/list.length); try{ A.addXP(Math.max(5,Math.round(pct/10))); }catch(e){} show(L("Dettato","Diktat"),`<div class="pc" style="text-align:center"><b style="font-size:24px">${pct}%</b><p class="mu">${L("parole giuste","richtige Wörter")}</p></div><button class="pbtn w" id="dB">‹ ${L("Indietro","Zurück")}</button>`); $p("#dB").onclick=back; return; }
+    const s=list[i];
+    show(L("Dettato","Diktat"),`<div class="mu">${i+1}/${list.length}</div><div class="pc"><div class="row2" style="margin-top:0"><button class="pbtn" id="dP">🔊 ${L("Ascolta","Anhören")}</button><button class="pbtn s" id="dSl">🐢 ${L("Lento","Langsam")}</button></div>
+<textarea id="dI" style="min-height:80px;margin-top:10px" placeholder="${L("Scrivi quello che senti…","Schreib, was du hörst…")}" autocapitalize="sentences"></textarea><button class="pbtn w" id="dC" style="margin-top:8px">${L("Controlla","Prüfen")}</button><div id="dR"></div></div>`);
+    const play=slow=>{ if(slow&&A.speakSlow) A.speakSlow(s); else say(s); };
+    $p("#dP").onclick=()=>play(false); $p("#dSl").onclick=()=>play(true); setTimeout(()=>play(false),300);
+    $p("#dC").onclick=()=>{
+      const want=s.split(/\s+/), got=new Set(fold($p("#dI").value).split(" "));
+      const okArr=want.map(w=>!fold(w)||got.has(fold(w))); const pct=Math.round(100*okArr.filter(Boolean).length/want.length); tot+=pct;
+      $p("#dR").innerHTML=`<div style="margin-top:10px;font-size:17px">${want.map((w,k)=>`<span class="wd ${okArr[k]?"":"no"}">${E(w)}</span>`).join(" ")}</div><div style="margin-top:6px;font-weight:700">${pct}%</div><button class="pbtn w" id="dN" style="margin-top:8px">${L("Avanti","Weiter")} ›</button>`;
+      $p("#dC").style.display="none"; $p("#dN").onclick=()=>{ i++; step(); };
+    };
+  };
+  step();
+}
+
+/* ================= 6. SCRIVI E CORREGGI ================= */
+function write(){
+  const kinds=[[L("Diario di oggi","Tagebuch"),"diary entry"],[L("Mail formale","Formelle E-Mail"),"formal email"],[L("Messaggio a un amico","Nachricht an Freunde"),"informal message to a friend"],[L("Testo libero","Freier Text"),"free text"]];
+  let draft=""; try{ draft=localStorage.getItem("plus-draft-"+A.app)||""; }catch(e){}
+  show(L("Scrivi e correggi","Schreiben & korrigieren"),`<div class="pc"><select id="wK">${kinds.map((k,i)=>`<option value="${i}">${E(k[0])}</option>`).join("")}</select>
+<textarea id="wT" style="margin-top:8px;min-height:200px" placeholder="${L(`Scrivi in ${T}…`,`Schreib auf ${T}…`)}" autocapitalize="sentences">${E(draft)}</textarea>
+<button class="pbtn w" id="wG" style="margin-top:8px">✅ ${L("Correggi","Korrigieren")}</button></div><p class="mu">${L("Consiglio: 5–8 frasi al giorno. Il testo resta salvato finché non lo correggi.","Tipp: 5–8 Sätze pro Tag. Der Text bleibt gespeichert, bis du ihn korrigierst.")}</p>`);
+  $p("#wT").oninput=e=>{ try{ localStorage.setItem("plus-draft-"+A.app,e.target.value); }catch(x){} };
+  $p("#wG").onclick=async()=>{
+    const txt=$p("#wT").value.trim(); if(txt.length<10){ toast(L("Scrivi qualcosa in più","Schreib etwas mehr")); return; }
+    const kind=kinds[+$p("#wK").value][1], lv=(A.level&&A.level())||"A2";
+    const b=$p("#wG"); b.disabled=true; b.textContent=L("Correggo…","Korrigiere…");
+    try{
+      const j=await gem(`A learner of ${A.langEn} (CEFR ${lv}, interface language ${A.uiEn}) wrote this ${kind}:\n"""${txt}"""\nReturn JSON: {"corrected":"<the full text corrected, natural ${A.langEn}, keep the learner's meaning and level>","errors":[{"wrong":"<exact wrong fragment>","right":"<correction>","why":"<short rule in ${A.uiEn}>"}],"better":"<one tip in ${A.uiEn} to sound more natural>","words":[{"t":"<useful ${A.langEn} word/expression from the correction, with article if noun>","tr":"<translation in ${A.uiEn}>"}]}. Max 6 words.`,{json:true,temp:0.3,max:2500});
+      try{ A.addXP(10+Math.min(20,Math.round(txt.length/40))); }catch(e){}
+      try{ localStorage.removeItem("plus-draft-"+A.app); }catch(e){}
+      show(L("Correzione","Korrektur"),`<div class="pc"><b>${L("Il tuo testo corretto","Dein korrigierter Text")}</b><div style="white-space:pre-wrap;font-size:17px;line-height:1.5;margin-top:8px">${E(j.corrected)}</div><button class="pbtn s" id="wS" style="margin-top:8px">🔊 ${L("Ascolta","Anhören")}</button></div>
+${(j.errors||[]).length?`<div class="pc"><b>${L("Errori","Fehler")} (${j.errors.length})</b>${j.errors.map(x=>`<div class="cor"><s>${E(x.wrong)}</s> → <b>${E(x.right)}</b><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore!","Keine Fehler!")}</div>`}
+${j.better?`<div class="pc">💡 ${E(j.better)}</div>`:""}${wordsHTML(j.words,"wW")}<button class="pbtn s w" id="wN">${L("Scrivi un altro testo","Neuen Text schreiben")}</button>`);
+      $p("#wS").onclick=()=>say(j.corrected); bindWords(j.words,"wW"); $p("#wN").onclick=write;
+    }catch(e){ b.disabled=false; b.textContent="✅ "+L("Correggi","Korrigieren"); gemErr(e,write); }
+  };
+}
+
+/* ================= 8. FOTO → PAROLE ================= */
+function photo(){
+  show(L("Foto → parole","Foto → Wörter"),`<div class="pc"><p class="mu" style="margin-top:0">${L(`Fotografa un menù, un cartello, una lettera o una pagina in ${T}: l'AI trova le parole utili e le traduce.`,`Fotografiere eine Speisekarte, ein Schild, einen Brief oder eine Seite auf ${T}: die KI findet nützliche Wörter und übersetzt sie.`)}</p>
+<input type="file" id="fI" accept="image/*" capture="environment" style="display:none"><input type="file" id="fG" accept="image/*" style="display:none">
+<div class="row2"><button class="pbtn" id="fC">📷 ${L("Scatta","Foto")}</button><button class="pbtn s" id="fP">🖼️ ${L("Galleria","Galerie")}</button></div><div id="fR"></div></div>`);
+  if(A.ocr){ /* app Android: foto e lettura del testo sul telefono, poi Gemini sceglie e traduce le parole */
+    const viaOcr=async src=>{ const R=$p("#fR"); R.innerHTML=`<p class="mu">${L("Leggo la foto…","Lese das Foto…")}</p>`;
+      try{ const txt=await A.ocr(src); if(!txt){ R.innerHTML=""; return; } R.innerHTML=`<p class="mu">${L("L'AI sceglie le parole…","Die KI wählt die Wörter…")}</p>`;
+        const j=await gem(`This text was read with OCR from a photo (menu, sign, letter…) and should be in ${A.langEn}:\n"""${txt.slice(0,3000)}"""\nExtract up to 15 useful words or short expressions for a learner (CEFR ${(A.level&&A.level())||"A2"}). Return JSON: {"what":"<what it seems to be, in ${A.uiEn}>","words":[{"t":"<${A.langEn} word with article if noun>","tr":"<translation in ${A.uiEn}>","ex":"<short phrase from the text, optional>"}]}`,{json:true,temp:0.2});
+        const ws=j.words||[]; R.innerHTML=`<p><b>${E(j.what||"")}</b></p><details><summary class="mu">${L("Testo letto","Gelesener Text")}</summary><div class="mu" style="white-space:pre-wrap">${E(txt)}</div></details>${wordsHTML(ws,"fW")}`; bindWords(ws,"fW"); try{ if(ws.length) A.addXP(5); }catch(e){}
+      }catch(e){ R.innerHTML=""; gemErr(e,photo); } };
+    $p("#fC").onclick=()=>viaOcr("camera"); $p("#fP").onclick=()=>viaOcr("gallery"); return;
+  }
+  $p("#fC").onclick=()=>$p("#fI").click(); $p("#fP").onclick=()=>$p("#fG").click();
+  const go=async f=>{
+    if(!f) return; const R=$p("#fR"); R.innerHTML=`<p class="mu">${L("Leggo la foto…","Lese das Foto…")}</p>`;
+    try{
+      const b64=await shrink(f);
+      R.innerHTML=`<img src="data:image/jpeg;base64,${b64}" style="width:100%;border-radius:12px;margin-top:10px"><p class="mu">${L("L'AI sta leggendo…","Die KI liest…")}</p>`;
+      const j=await gem([{role:"user",parts:[{inline_data:{mime_type:"image/jpeg",data:b64}},{text:`This photo should contain text in ${A.langEn} (menu, sign, letter, page…). Extract up to 15 useful words or short expressions for a learner (CEFR ${(A.level&&A.level())||"A2"}), skip trivial ones. Return JSON: {"what":"<what the photo shows, in ${A.uiEn}, one sentence>","text":"<the main text you read, max 400 chars>","words":[{"t":"<${A.langEn} word with article if noun>","tr":"<translation in ${A.uiEn}>","ex":"<short phrase from the photo where it appears, optional>"}]}. If there is no ${A.langEn} text, return words: [].`}]}],{json:true,temp:0.2,max:2000});
+      const ws=j.words||[];
+      R.innerHTML=`<img src="data:image/jpeg;base64,${b64}" style="width:100%;border-radius:12px;margin-top:10px"><p><b>${E(j.what||"")}</b></p>${j.text?`<details><summary class="mu">${L("Testo letto","Gelesener Text")}</summary><div style="white-space:pre-wrap" class="mu">${E(j.text)}</div><button class="pbtn s" id="fS" style="margin-top:6px">🔊</button></details>`:""}${ws.length?wordsHTML(ws,"fW"):`<p class="mu">${L(`Non ho trovato testo in ${T}.`,`Kein Text auf ${T} gefunden.`)}</p>`}`;
+      const s=$p("#fS"); if(s) s.onclick=()=>say(j.text); bindWords(ws,"fW"); try{ if(ws.length) A.addXP(5); }catch(e){}
+    }catch(e){ R.innerHTML=""; gemErr(e,photo); }
+  };
+  $p("#fI").onchange=e=>go(e.target.files[0]); $p("#fG").onchange=e=>go(e.target.files[0]);
+}
+function shrink(f){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(f); const im=new Image(); im.onload=()=>{ const k=Math.min(1,1280/Math.max(im.width,im.height)); const c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg",0.82).split(",")[1]); }; im.onerror=()=>rej(new Error(L("Immagine non leggibile","Bild nicht lesbar"))); im.src=u; }); }
+
+/* ================= 9. CLASSIFICA DI FAMIGLIA ================= */
+function isoWeek(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y=d.getUTCFullYear(); const w=Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7); return y+"-W"+String(w).padStart(2,"0"); }
+function weekXP(off){ const xp=(A.xpDays&&A.xpDays())||{}; const now=new Date(); now.setDate(now.getDate()-7*off); const wk=isoWeek(now); let s=0; Object.keys(xp).forEach(k=>{ if(isoWeek(new Date(k+"T12:00:00"))===wk) s+=+xp[k]||0; }); return {wk,s}; }
+async function lbPush(){ if(!A.member) return; try{ for(const off of [0,1]){ const {wk,s}=weekXP(off); await fetch(`${FB}/c/${FAM}/lb/${A.member}/${wk}.json`,{method:"PUT",body:JSON.stringify(s)}); } await fetch(`${FB}/c/${FAM}/lb/${A.member}/seen.json`,{method:"PUT",body:JSON.stringify(Date.now())}); }catch(e){} }
+async function lb(){
+  show(L("Classifica di famiglia","Familien-Rangliste"),`<p class="mu">${L("Carico…","Lade…")}</p>`);
+  await lbPush();
+  let d={}; try{ d=await (await fetch(`${FB}/c/${FAM}/lb.json`)).json()||{}; }catch(e){ show(L("Classifica di famiglia","Familien-Rangliste"),`<div class="pc">${L("Serve la connessione internet.","Internetverbindung nötig.")}</div>`); return; }
+  const wk=weekXP(0).wk, pw=weekXP(1).wk;
+  const rows=Object.keys(MEMBERS).map(k=>({k,n:MEMBERS[k],s:+((d[k]||{})[wk]||0),p:+((d[k]||{})[pw]||0),seen:(d[k]||{}).seen}));
+  rows.sort((a,b)=>b.s-a.s); const mx=Math.max(50,...rows.map(r=>r.s));
+  const last=rows.slice().sort((a,b)=>b.p-a.p)[0];
+  const daysLeft=7-((new Date().getDay()+6)%7)-1;
+  show(L("Classifica di famiglia","Familien-Rangliste"),`<div class="pc"><b>${L("Questa settimana","Diese Woche")}</b> <span class="mu">· ${daysLeft>1?L(`mancano ${daysLeft} giorni`,`noch ${daysLeft} Tage`):daysLeft===1?L("manca 1 giorno","noch 1 Tag"):L("ultimo giorno!","letzter Tag!")}</span>
+${rows.map((r,i)=>`<div class="lb"><span class="n">${["🥇","🥈","🥉"][i]||"·"}</span><div class="x"><b>${E(r.n)}${r.k===A.member?L(" (tu)"," (du)"):""}</b> <span class="mu">${r.s} XP</span><div class="bar"><i style="width:${Math.round(100*r.s/mx)}%"></i></div>${r.seen?"":`<div class="mu">${L("non ha ancora aperto la classifica","hat die Rangliste noch nicht geöffnet")}</div>`}</div></div>`).join("")}</div>
+${last&&last.p>0?`<div class="pc">🏆 ${L("La settimana scorsa ha vinto","Letzte Woche hat gewonnen:")} <b>${E(last.n)}</b> ${L("con","mit")} ${last.p} XP</div>`:""}
+<div class="pc mu">${L("La classifica si aggiorna quando aprite l'app. Ogni lingua conta allo stesso modo: vince chi fa più XP dal lunedì alla domenica.","Die Rangliste aktualisiert sich, wenn ihr die App öffnet. Jede Sprache zählt gleich: gewinnt, wer von Montag bis Sonntag die meisten XP macht.")}</div>`);
+}
+
+/* ================= 4. BACKUP ================= */
+const BKK="plus-bk-"+A.app;
+function bkCfg(){ try{ return JSON.parse(localStorage.getItem(BKK)||"null"); }catch(e){ return null; } }
+function bkCode(k){ return "BK1."+btoa(JSON.stringify({a:A.app,k})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function bkRead(s){ const m=String(s||"").match(/BK1\.([A-Za-z0-9_\-]+)/); if(!m) return null; try{ let b=m[1].replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; const o=JSON.parse(atob(b)); return o.k&&o.k.length>=24?o:null; }catch(e){ return null; } }
+let bkLast="";
+async function bkPush(force){
+  const c=bkCfg(); if(!c||!A.getState) return false;
+  const st=A.getState(); const j=JSON.stringify(st); if(!force&&j===bkLast) return true;
+  try{ const r=await fetch(`${FB}/c/${c.k}/backup/${A.app}.json`,{method:"PUT",body:JSON.stringify({t:Date.now(),s:j})}); if(!r.ok) throw 0; bkLast=j; c.at=Date.now(); localStorage.setItem(BKK,JSON.stringify(c)); return true; }catch(e){ return false; }
+}
+async function bkGet(k){ const r=await fetch(`${FB}/c/${k}/backup/${A.app}.json`); if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }
+function rnd(){ const a=new Uint8Array(32); crypto.getRandomValues(a); return Array.from(a,b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join(""); }
+function bk(){
+  const c=bkCfg();
+  show(L("Backup e ripristino","Sicherung"),(c?`<div class="pc">✅ <b>${L("Backup automatico attivo","Automatische Sicherung aktiv")}</b><p class="mu">${L("I progressi si salvano online da soli. Ultimo salvataggio","Der Fortschritt wird automatisch online gespeichert. Zuletzt")}: ${c.at?new Date(c.at).toLocaleString(de?"de-AT":"it-IT"):"—"}</p>
+<b>${L("Codice di ripristino","Wiederherstellungs-Code")}</b><p class="mu">${L("Conservalo (es. mandalo a te stesso su WhatsApp): serve per recuperare tutto su un altro telefono.","Bewahre ihn auf (z.B. dir selbst per WhatsApp schicken): damit holst du alles auf ein neues Handy.")}</p><div class="code">${bkCode(c.k)}</div>
+<div class="row2"><button class="pbtn s" id="bC">${L("Copia","Kopieren")}</button><button class="pbtn" id="bN">☁️ ${L("Salva ora","Jetzt sichern")}</button></div></div>`
+:`<div class="pc"><b>${L("Attiva il backup","Sicherung einschalten")}</b><p class="mu">${L("Oggi i progressi stanno solo su questo telefono. Con il backup si salvano online e li recuperi anche cambiando telefono.","Dein Fortschritt ist nur auf diesem Handy. Mit der Sicherung wird er online gespeichert – auch für ein neues Handy.")}</p><button class="pbtn w" id="bOn">☁️ ${L("Attiva","Einschalten")}</button></div>`)
+  +`<div class="pc"><b>${L("Recupera da un codice","Mit Code wiederherstellen")}</b><input id="bI" placeholder="BK1.…" autocapitalize="off" style="margin-top:8px"><button class="pbtn s w" id="bR" style="margin-top:8px">${L("Recupera","Wiederherstellen")}</button></div>`);
+  const on=$p("#bOn"); if(on) on.onclick=async()=>{ localStorage.setItem(BKK,JSON.stringify({k:rnd()})); const ok=await bkPush(true); toast(ok?L("Backup attivato ✓","Sicherung aktiv ✓"):L("Attivato: salverò appena c'è internet","Aktiv: Sicherung sobald Internet da ist")); bk(); };
+  const cp=$p("#bC"); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(bkCode(c.k)); toast(L("Copiato ✓","Kopiert ✓")); }catch(e){ toast(L("Seleziona il codice e copialo","Code markieren und kopieren")); } };
+  const nw=$p("#bN"); if(nw) nw.onclick=async()=>{ toast(await bkPush(true)?L("Salvato ✓","Gesichert ✓"):L("Nessuna connessione","Keine Verbindung")); bk(); };
+  $p("#bR").onclick=async()=>{ const o=bkRead($p("#bI").value); if(!o){ toast(L("Codice non valido","Ungültiger Code")); return; }
+    try{ const d=await bkGet(o.k); if(!d||!d.s){ toast(L("Nessun backup con questo codice","Keine Sicherung mit diesem Code")); return; }
+      if(!confirm(L(`Sostituire i progressi di questo telefono con il backup del ${new Date(d.t).toLocaleString("it-IT")}?`,`Fortschritt auf diesem Handy durch die Sicherung vom ${new Date(d.t).toLocaleString("de-AT")} ersetzen?`))) return;
+      localStorage.setItem(BKK,JSON.stringify({k:o.k,at:d.t})); A.setState(JSON.parse(d.s)); bkLast=d.s; toast(L("Progressi recuperati ✓","Wiederhergestellt ✓")); setTimeout(()=>location.reload(),600);
+    }catch(e){ toast(L("Errore: ","Fehler: ")+e.message); } };
+}
+if(A.backup!==false&&A.getState){
+  setInterval(()=>{ if(document.visibilityState==="visible") bkPush(); },180000);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") bkPush(); });
+  /* progressi più recenti su un altro dispositivo? */
+  setTimeout(async()=>{ const c=bkCfg(); if(!c) return; try{ const d=await bkGet(c.k); const loc=(A.getState()||{}).t||0; if(d&&d.s&&d.t>Math.max(loc,c.at||0)+60000){
+    if(confirm(L("Ci sono progressi più recenti salvati da un altro telefono. Li carico qui?","Auf einem anderen Handy gibt es neueren Fortschritt. Hier laden?"))){ A.setState(JSON.parse(d.s)); c.at=d.t; localStorage.setItem(BKK,JSON.stringify(c)); location.reload(); } } }catch(e){} },4000);
+}
+
+/* ================= 7. PROMEMORIA ================= */
+function rem(){
+  const days=[["MO",L("Lun","Mo")],["TU",L("Mar","Di")],["WE",L("Mer","Mi")],["TH",L("Gio","Do")],["FR",L("Ven","Fr")],["SA",L("Sab","Sa")],["SU",L("Dom","So")]];
+  show(L("Promemoria","Erinnerungen"),`<div class="pc"><p class="mu" style="margin-top:0">${L("Il modo più affidabile: un evento ripetuto nel calendario del telefono, con avviso. Funziona anche ad app chiusa.","Am zuverlässigsten: ein wiederkehrender Termin im Handy-Kalender mit Erinnerung. Funktioniert auch bei geschlossener App.")}</p>
+<label class="mu">${L("Ora","Uhrzeit")}</label><input type="time" id="rT" value="19:00">
+<label class="mu" style="display:block;margin-top:10px">${L("Giorni","Tage")}</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${days.map(d=>`<label style="display:flex;gap:4px;align-items:center;border:1px solid var(--line,#ddd);border-radius:99px;padding:4px 10px"><input type="checkbox" data-d="${d[0]}" checked style="width:auto">${d[1]}</label>`).join("")}</div>
+<label class="mu" style="display:block;margin-top:10px">${L("Durata","Dauer")}</label><select id="rM"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="30">30 min</option></select>
+<button class="pbtn w" id="rG" style="margin-top:12px">📅 ${L("Aggiungi al calendario","Zum Kalender hinzufügen")}</button>
+<p class="mu">${L("Si apre il file del calendario: conferma con «Aggiungi».","Die Kalenderdatei öffnet sich: mit «Hinzufügen» bestätigen.")} ${/iPhone|iPad/.test(navigator.userAgent)&&navigator.standalone?L("Se non si apre, usa questa pagina da Safari.","Wenn nichts passiert: diese Seite in Safari öffnen."):""}</p></div>`);
+  $p("#rG").onclick=()=>{
+    const t=$p("#rT").value||"19:00", [hh,mm]=t.split(":").map(Number), dur=+$p("#rM").value;
+    const by=$$p("[data-d]").filter(x=>x.checked).map(x=>x.dataset.d); if(!by.length){ toast(L("Scegli almeno un giorno","Mindestens einen Tag wählen")); return; }
+    const d=new Date(); d.setHours(hh,mm,0,0); if(d<new Date()) d.setDate(d.getDate()+1);
+    const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0")+"T"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")+"00";
+    const e=new Date(d.getTime()+dur*60000), url=A.url||location.href.split("#")[0];
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lingue//IT","BEGIN:VEVENT","UID:"+A.app+"-"+Date.now()+"@lingue","DTSTAMP:"+f(new Date()),"DTSTART:"+f(d),"DTEND:"+f(e),"RRULE:FREQ=WEEKLY;BYDAY="+by.join(","),
+      "SUMMARY:"+(A.remTitle||L("Studia "+T,T+" lernen")),"DESCRIPTION:"+L(`${dur} minuti con l'app. `,`${dur} Minuten mit der App. `)+url,"URL:"+url,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+(A.remTitle||L("Studia "+T,T+" lernen")),"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+    const blob=new Blob([ics],{type:"text/calendar"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="promemoria-"+A.app+".ics"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
+    if(A.onIcs) A.onIcs(ics);
+  };
+}
+
+/* ---------- avvio ---------- */
+if(A.member){ setTimeout(lbPush,8000); setInterval(()=>{ if(document.visibilityState==="visible") lbPush(); },300000); }
+const api={open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
+  cta:()=>`<button class="card plus-cta" id="plusCta"><span style="font-size:26px">✨</span><span><b>${L("Extra: parla, leggi, scrivi","Extras: sprechen, lesen, schreiben")}</b><span class="mu small" style="display:block;opacity:.7;font-size:13px">${L("Pronuncia, conversazione con l'AI, letture, foto…","Aussprache, KI-Gespräch, Texte, Fotos…")}</span></span><span style="font-size:22px;opacity:.5">›</span></button>`};
+window.PLUS=api; return api;
+};
+
+/* ===== Extra (adattatore per le app PWA: Ciao, Maple, Francesca) ===== */
+(function(){
+  try{ Object.values(S.custom||{}).forEach(it=>{ if(it&&it.key&&!ITEMS[it.key]) add(it); }); }catch(e){}
+  const C=window.__PLUS_CFG||{};
+  const lvNow=()=>{ try{ return (S.pathLv&&LVS.includes(S.pathLv))?S.pathLv:sched().curLv; }catch(e){ return "A2"; } };
+  const learnedS=()=>{ try{ return Object.keys(S.srs).map(k=>ITEMS[k]).filter(it=>it&&it.kind==="s"); }catch(e){ return []; } };
+  const A=Object.assign({
+    toast:m=>toast(m), speak:t=>speak(t),
+    speakSlow:t=>{ const r=S.set.rate; S.set.rate=0.7; speak(t); setTimeout(()=>{ S.set.rate=r; },400); },
+    addXP:n=>{ addXP(n); save(); try{ render(); }catch(e){} },
+    xpDays:()=>S.xp||{},
+    level:lvNow,
+    gemKey:()=>localStorage.getItem(GKEY)||"", setGemKey:v=>localStorage.setItem(GKEY,v),
+    getState:()=>S, setState:o=>{ S=Object.assign(defState(),o||{}); save(); },
+    sentences:(withDialogue)=>{
+      let a=learnedS().map(it=>({t:it.en,tr:it.it}));
+      const lv=lvNow(); const us=(LV[lv]||[]).filter(u=>u.S);
+      if(a.length<6) us.forEach(u=>u.S.forEach(it=>a.push({t:it.en,tr:it.it})));
+      if(withDialogue) us.forEach(u=>(u.D||[]).forEach(d=>a.push({t:d.en,tr:d.it})));
+      const seen=new Set(); return a.filter(x=>x.t&&!seen.has(x.t)&&seen.add(x.t));
+    },
+    addWords:ws=>{ let n=0; S.custom=S.custom||{};
+      ws.forEach(w=>{ const t=String(w.t).trim(); if(!t) return; const kind=t.split(/\s+/).length>3?"s":"w"; const key=(kind==="s"?"s:":"w:")+t;
+        if(!ITEMS[key]){ const it={key,kind,en:t,it:String(w.tr||"").trim(),ex:w.ex||"",exIt:"",lv:"custom",unit:"custom"}; S.custom[key]=it; add(it); }
+        if(!S.srs[key]){ S.srs[key]={b:0,d:Date.now()}; n++; } });
+      save(); return n; }
+  },C);
+  const api=PLUS_INIT(A);
+  const _r=render;
+  render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("plusCta")){ const v=document.getElementById("view"); v.insertAdjacentHTML("afterbegin",api.cta()); document.getElementById("plusCta").onclick=api.open; } }catch(e){} };
+  try{ render(); }catch(e){}
+})();
+
+}
 </script>
+<script>try{if("serviceWorker" in navigator&&location.protocol==="https:"&&!/claude\.ai|claudeusercontent/.test(location.host))navigator.serviceWorker.register("sw.js");if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}</script>
 </body>
 </html>

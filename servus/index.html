@@ -16818,5 +16818,795 @@ document.addEventListener("click",e=>{
 },true);
 })();
 </script>
+<!--PLUS-->
+<script>
+/* ===== EXTRA (pronuncia, conversazione, letture, scrittura, foto, classifica), tedesco medico/austriaco, compiti per Nikolina ===== */
+/* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
+   classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
+   Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
+window.PLUS_INIT=function(A){
+"use strict";
+const FB="https://app-studio-197e8-default-rtdb.europe-west1.firebasedatabase.app";
+const FAM="frfzg82j92trvfxx2vmpgpwrgk2exkcj";            /* classifica di famiglia (solo nomi e XP) */
+const MEMBERS={giacomo:"Giacomo",nikolina:"Nikolina",francesca:"Francesca"};
+const de=A.ui==="de";
+const L=(it,d)=>de?d:it;
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9' ]+/g," ").replace(/\s+/g," ").trim();
+const toast=m=>{ try{ A.toast(m); }catch(e){} };
+const say=t=>{ try{ A.speak(t); }catch(e){} };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+
+/* ---------- interfaccia: un pannello a tutto schermo ---------- */
+const css=document.createElement("style");
+css.textContent=`#px{position:fixed;inset:0;z-index:99990;background:var(--bg,#fff);color:inherit;display:none;flex-direction:column}
+#px.on{display:flex}#px .pt{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line,#e5e5e5)}
+#px .pt b{flex:1;font-size:18px}#px .px-x{border:0;background:none;font-size:22px;color:inherit;width:36px;height:36px}
+#px .pb{flex:1;overflow:auto;padding:14px 14px calc(env(safe-area-inset-bottom) + 24px);max-width:680px;width:100%;margin:0 auto;box-sizing:border-box}
+#px .pc{background:var(--card,#fff);border:1px solid var(--line,#e5e5e5);border-radius:16px;padding:14px;margin-bottom:12px}
+#px .pg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#px .tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--line,#e5e5e5);background:var(--card,#fff);color:inherit;border-radius:16px;padding:14px;font:inherit;cursor:pointer;min-height:96px}
+#px .tile i{font-style:normal;font-size:26px}#px .tile b{font-size:15px}#px .tile span{font-size:12px;opacity:.7}
+#px .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 14px;font:600 15px system-ui;background:var(--pri,#2563eb);color:#fff;cursor:pointer}
+#px .pbtn.s{background:var(--priSoft,rgba(37,99,235,.12));color:var(--pri2,var(--pri,#2563eb))}#px .pbtn.w{width:100%}#px .pbtn:disabled{opacity:.5}
+#px input,#px textarea,#px select{width:100%;box-sizing:border-box;font:16px system-ui;padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit}
+#px textarea{min-height:140px}
+#px .mu{opacity:.68;font-size:13px}#px .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#px .wd{display:inline-block;padding:3px 7px;margin:2px;border-radius:8px;background:rgba(34,197,94,.15)}#px .wd.no{background:rgba(239,68,68,.18);text-decoration:underline wavy rgba(239,68,68,.8)}
+#px .msg{max-width:85%;padding:9px 12px;border-radius:14px;margin:6px 0;line-height:1.4}#px .msg.ai{background:var(--card,#f3f4f6);border:1px solid var(--line,#e5e5e5)}#px .msg.me{margin-left:auto;background:var(--pri,#2563eb);color:#fff}
+#px .msg .tr{display:none;font-size:13px;opacity:.75;margin-top:4px}#px .msg.show .tr{display:block}
+#px .opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:inherit;font:15px system-ui}
+#px .opt.ok{background:rgba(34,197,94,.18);border-color:#16a34a}#px .opt.bad{background:rgba(239,68,68,.15);border-color:#dc2626}
+#px .cor{border-left:3px solid #dc2626;padding:4px 10px;margin:8px 0}#px .cor s{opacity:.7}#px .cor b{color:#16a34a}
+#px .lb{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line,#eee)}#px .lb:first-child{border-top:0}#px .lb .n{font-size:22px;width:30px;text-align:center}#px .lb .x{flex:1}
+#px .bar{height:8px;border-radius:9px;background:var(--line,#eee);overflow:hidden;margin-top:4px}#px .bar i{display:block;height:100%;background:var(--pri,#2563eb)}
+#px .code{font:600 12px ui-monospace,monospace;word-break:break-all;background:var(--line,#f1f1f1);padding:10px;border-radius:10px;user-select:all;-webkit-user-select:all}
+#px .chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line,#eee)}#px .chk input{width:20px;height:20px;margin-top:2px;flex:none}
+.plus-cta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.plus-cta>span:nth-child(2){flex:1}`;
+document.head.appendChild(css);
+const P=document.createElement("div"); P.id="px";
+P.innerHTML=`<div class="pt"><button class="px-x" id="pxB" aria-label="${L("Indietro","Zurück")}">‹</button><b id="pxT"></b><button class="px-x" id="pxX" aria-label="${L("Chiudi","Schließen")}">✕</button></div><div class="pb" id="pxC"></div>`;
+document.body.appendChild(P);
+let STACK=[];
+function show(title,html,back){ P.classList.add("on"); P.querySelector("#pxT").textContent=title; const c=P.querySelector("#pxC"); c.innerHTML=html; c.scrollTop=0; P.querySelector("#pxB").style.visibility=back===false?"hidden":"visible"; return c; }
+const $p=s=>P.querySelector(s), $$p=s=>[...P.querySelectorAll(s)];
+P.querySelector("#pxX").onclick=()=>{ P.classList.remove("on"); stopListen(); try{ A.onClose&&A.onClose(); }catch(e){} };
+P.querySelector("#pxB").onclick=()=>hub();
+
+/* ---------- Gemini ---------- */
+const gkey=()=>{ try{ return String(A.gemKey()||"").trim(); }catch(e){ return ""; } };
+async function gModel(key,skip){
+  skip=skip||[]; let m=localStorage.getItem("plus-gem-model"); if(m&&!skip.includes(m)) return m;
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key="+encodeURIComponent(key)); const j=await r.json();
+  if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+  const ok=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes("generateContent")).map(x=>x.name.replace("models/","")).filter(x=>x.startsWith("gemini")&&!skip.includes(x)&&!/image|tts|audio|live|embedding|robotics|computer-use|native/.test(x));
+  const ver=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[0,0])[1]);
+  const a=ok.filter(n=>/flash/.test(n)&&!/lite|exp|preview/.test(n)), b=ok.filter(n=>/flash/.test(n)), pool=a.length?a:b.length?b:ok;
+  m=pool.sort((x,y)=>ver(y)-ver(x)||x.length-y.length)[0];
+  if(!m) throw new Error("nessun modello"); localStorage.setItem("plus-gem-model",m); return m;
+}
+async function gem(contents,opt){
+  opt=opt||{}; const key=gkey(); if(!key) throw new Error("NOKEY");
+  if(typeof contents==="string") contents=[{role:"user",parts:[{text:contents}]}];
+  const tried=[];
+  for(let n=0;n<3;n++){
+    const m=await gModel(key,tried);
+    const body={contents,generationConfig:{temperature:opt.temp==null?0.6:opt.temp,maxOutputTokens:opt.max||1500}};
+    if(opt.json) body.generationConfig.responseMimeType="application/json";
+    if(opt.system) body.systemInstruction={parts:[{text:opt.system}]};
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok){ const s=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||"").join("").trim(); if(s) return opt.json?parseJ(s):s; throw new Error(L("Risposta vuota","Leere Antwort")); }
+    const msg=(j.error&&j.error.message)||("HTTP "+r.status);
+    if([404,429,500,503].includes(r.status)||/not found|quota|deprecated|no longer|not supported/i.test(msg)){ tried.push(m); localStorage.removeItem("plus-gem-model"); continue; }
+    throw new Error(msg);
+  }
+  throw new Error(L("Gemini non disponibile, riprova tra poco","Gemini nicht erreichbar, bitte später versuchen"));
+}
+function parseJ(s){ s=String(s).replace(/^```(json)?/i,"").replace(/```$/,"").trim(); try{ return JSON.parse(s); }catch(e){ const a=s.indexOf("{"), b=s.lastIndexOf("}"); if(a>=0&&b>a) return JSON.parse(s.slice(a,b+1)); throw e; } }
+function needKey(back){
+  show("Gemini",`<div class="pc"><b>${L("Serve la chiave Gemini (gratis)","Du brauchst den Gemini-Schlüssel (gratis)")}</b><p class="mu">${L("È la stessa che usi per «Valuta il mio andamento». Incollala qui una volta sola.","Es ist derselbe Schlüssel wie bei «Meinen Fortschritt bewerten». Nur einmal einfügen.")}</p>
+  <input id="gk" placeholder="AIza…" autocapitalize="off" autocorrect="off"><div class="row2"><button class="pbtn s" id="gkL">${L("Crea chiave gratis","Gratis-Schlüssel erstellen")}</button><button class="pbtn" id="gkS">${L("Salva","Speichern")}</button></div></div>`);
+  $p("#gkL").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
+  $p("#gkS").onclick=()=>{ const v=$p("#gk").value.trim(); if(!/^AIza[\w-]{20,}$/.test(v)){ toast(L("Chiave non valida","Ungültiger Schlüssel")); return; } try{ A.setGemKey(v); }catch(e){} toast(L("Salvata ✓","Gespeichert ✓")); back&&back(); };
+}
+function gemErr(e,back){ if(e&&e.message==="NOKEY"){ needKey(back); return; } toast((e&&e.message)||String(e)); }
+
+/* ---------- microfono ---------- */
+const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null;
+function stopListen(){ try{ REC&&REC.abort(); }catch(e){} REC=null; }
+const canListen=()=>!!(A.listen||SRc);
+function listen(){
+  if(A.listen) return A.listen(A.lang);
+  return new Promise((res,rej)=>{
+    if(!SRc){ rej(new Error("NOSR")); return; }
+    stopListen(); const r=new SRc(); REC=r; r.lang=A.lang; r.interimResults=false; r.maxAlternatives=3; r.continuous=false;
+    let done=false;
+    r.onresult=e=>{ done=true; const alts=[...e.results[0]].map(x=>x.transcript); res(alts.join(" | ")); };
+    r.onerror=e=>{ if(!done){ done=true; rej(new Error(e.error||"error")); } };
+    r.onend=()=>{ if(!done){ done=true; res(""); } };
+    try{ r.start(); }catch(e){ rej(e); }
+  });
+}
+function micErr(e){ const m=e&&e.message;
+  if(m==="NOSR") toast(L("Questo browser non riconosce la voce: usa Chrome (Android) o Safari (iPhone)","Dieser Browser erkennt keine Sprache: bitte Safari (iPhone) oder Chrome verwenden"));
+  else if(/not-allowed|denied|service-not-allowed/i.test(m||"")) toast(L("Consenti l'uso del microfono","Bitte Mikrofon erlauben"));
+  else if(/no-speech/i.test(m||"")) toast(L("Non ho sentito niente, riprova","Nichts gehört, nochmal bitte"));
+  else toast(L("Microfono non disponibile: ","Mikrofon nicht verfügbar: ")+(m||"")); }
+
+/* ---------- parole nuove nel ripasso ---------- */
+function addWords(ws){ ws=(ws||[]).filter(w=>w&&w.t&&w.tr); if(!ws.length) return 0; let n=0; try{ n=A.addWords(ws); }catch(e){} return n||0; }
+function wordsHTML(ws,id){ ws=(ws||[]).filter(w=>w&&w.t); if(!ws.length) return "";
+  return `<div class="pc"><b>${L("Parole da imparare","Neue Wörter")}</b>${ws.map((w,i)=>`<label class="chk"><input type="checkbox" data-w="${i}" checked><span><b>${E(w.t)}</b> <span class="mu">— ${E(w.tr||"")}</span>${w.ex?`<div class="mu">${E(w.ex)}</div>`:""}</span></label>`).join("")}<button class="pbtn w" id="${id}" style="margin-top:8px">➕ ${L("Aggiungi al ripasso","Zur Wiederholung hinzufügen")}</button></div>`; }
+function bindWords(ws,id){ const b=$p("#"+id); if(!b) return; b.onclick=()=>{ const sel=$$p("[data-w]").filter(x=>x.checked).map(x=>ws[+x.dataset.w]); const n=addWords(sel); b.disabled=true; b.textContent=n?(n===1?L("1 parola aggiunta ✓","1 Wort hinzugefügt ✓"):L(`${n} parole aggiunte ✓`,`${n} Wörter hinzugefügt ✓`)):L("Già nel ripasso","Schon in der Wiederholung"); }; }
+
+/* ================= HUB ================= */
+const T=A.tName; /* nome della lingua che si impara, nella lingua dell'interfaccia */
+function hub(){
+  stopListen();
+  const tiles=[
+    ["pron","🎤",L("Pronuncia","Aussprache"),L("Ripeti e scopri cosa non si capisce","Nachsprechen und prüfen")],
+    ["chat","💬",L("Conversazione","Gespräch"),L("Parla con l'AI in situazioni reali","Mit der KI echte Situationen üben")],
+    ["read","📖",L("Letture e ascolto","Lesen & Hören"),L("Testi, domande e dettato","Texte, Fragen und Diktat")],
+    ["write","✍️",L("Scrivi e correggi","Schreiben & korrigieren"),L("Diario, mail, messaggi","Tagebuch, Mails, Nachrichten")],
+    ["photo","📷",L("Foto → parole","Foto → Wörter"),L("Menù, cartelli, lettere","Speisekarten, Schilder, Briefe")]
+  ];
+  if(A.member) tiles.push(["lb","🏆",L("Classifica di famiglia","Familien-Rangliste"),L("XP della settimana","Wochen-XP")]);
+  if(A.backup!==false) tiles.push(["bk","☁️",L("Backup e ripristino","Sicherung"),L("Non perdere i progressi","Fortschritt nie verlieren")]);
+  if(A.reminders!==false) tiles.push(["rem","⏰",L("Promemoria","Erinnerungen"),L("Nel calendario del telefono","Im Kalender des Handys")]);
+  (A.extraTiles||[]).forEach(t=>tiles.push(t));
+  show(L("Extra","Extras"),`<div class="pg">${tiles.map(t=>`<button class="tile" data-go="${t[0]}"><i>${t[1]}</i><b>${E(t[2])}</b><span>${E(t[3])}</span></button>`).join("")}</div>`,false);
+  $$p("[data-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.go; ({pron,chat,read,write,photo,lb,bk,rem})[k]?({pron,chat,read,write,photo,lb,bk,rem})[k]():(A.extraTiles||[]).find(t=>t[0]===k)[4](); });
+}
+
+/* ================= 1. PRONUNCIA ================= */
+function pron(){
+  let list=[]; try{ list=A.sentences(); }catch(e){}
+  list=list.filter(x=>x&&x.t&&x.t.split(" ").length>=2&&x.t.length<120);
+  if(!list.length){ show(L("Pronuncia","Aussprache"),`<div class="pc mu">${L("Completa prima una lezione: qui ripeti le frasi che stai imparando.","Mach zuerst eine Lektion: hier sprichst du die Sätze nach, die du lernst.")}</div>`); return; }
+  list=list.sort(()=>Math.random()-.5).slice(0,8); let i=0, score=0, done=0;
+  const step=()=>{
+    if(i>=list.length){ const pct=done?Math.round(score/done):0; try{ A.addXP(Math.max(5,Math.round(pct/10))); }catch(e){}
+      show(L("Pronuncia","Aussprache"),`<div class="pc" style="text-align:center"><div style="font-size:40px">${pct>=80?"🌟":pct>=50?"👍":"💪"}</div><b style="font-size:22px">${pct}%</b><p class="mu">${L("parole capite in media","Wörter im Schnitt verstanden")}</p></div><button class="pbtn w" id="pA">${L("Altre frasi","Weitere Sätze")}</button>`);
+      $p("#pA").onclick=pron; return; }
+    const x=list[i];
+    show(L("Pronuncia","Aussprache"),`<div class="mu" style="margin-bottom:8px">${i+1}/${list.length}</div>
+<div class="pc"><div style="font-size:21px;font-weight:700;line-height:1.35">${E(x.t)}</div><div class="mu" style="margin-top:6px">${E(x.tr||"")}</div>
+<div class="row2"><button class="pbtn s" id="pS">🔊 ${L("Ascolta","Anhören")}</button><button class="pbtn" id="pM">🎤 ${L("Parla","Sprechen")}</button></div></div>
+<div id="pR"></div><button class="pbtn s w" id="pN">${L("Prossima","Weiter")} ›</button>`);
+    $p("#pS").onclick=()=>say(x.t);
+    $p("#pN").onclick=()=>{ i++; step(); };
+    $p("#pM").onclick=async()=>{
+      if(!canListen()){ micErr(new Error("NOSR")); return; }
+      const b=$p("#pM"); b.disabled=true; b.textContent="🎙️ "+L("Ti ascolto…","Ich höre zu…");
+      try{
+        const heard=await listen(); const alts=heard.split(" | ");
+        const want=fold(x.t).split(" ").filter(Boolean);
+        let best=null;
+        alts.forEach(h=>{ const got=new Set(fold(h).split(" ")); const ok=want.map(w=>got.has(w)); const n=ok.filter(Boolean).length; if(!best||n>best.n) best={h,ok,n}; });
+        const pct=Math.round(100*best.n/Math.max(1,want.length)); score+=pct; done++;
+        const words=x.t.split(/\s+/);
+        $p("#pR").innerHTML=`<div class="pc"><div class="mu">${L("Ho capito","Verstanden")}: «${E(best.h||"…")}»</div><div style="margin-top:8px;font-size:18px">${words.map(w=>{ const f=fold(w); const ix=want.indexOf(f); const okw=!f||ix<0||best.ok[ix]; return `<span class="wd ${okw?"":"no"}" data-sw="${E(w)}">${E(w)}</span>`; }).join(" ")}</div>
+<div style="margin-top:8px;font-weight:700">${pct}% ${pct>=90?"— "+L("perfetto!","perfekt!"):pct>=60?"— "+L("bene, ripeti le parole rosse","gut, übe die roten Wörter"):"— "+L("ascolta e riprova","hör zu und versuch es nochmal")}</div><div class="mu">${L("Tocca una parola per sentirla","Tippe ein Wort an, um es zu hören")}</div></div>`;
+        $$p("[data-sw]").forEach(s=>s.onclick=()=>say(s.dataset.sw.replace(/[.,!?;:«»"]/g,"")));
+      }catch(e){ micErr(e); }
+      b.disabled=false; b.textContent="🎤 "+L("Riprova","Nochmal");
+    };
+  };
+  step();
+}
+
+/* ================= 2. CONVERSAZIONE ================= */
+function chat(){
+  const sc=A.scenes||[];
+  show(L("Conversazione","Gespräch"),`<p class="mu">${L(`Scegli una situazione: l'AI fa l'altra persona e ti risponde in ${T}. Alla fine ti corregge gli errori.`,`Wähle eine Situation: die KI spielt die andere Person und antwortet auf ${T}. Am Ende korrigiert sie deine Fehler.`)}</p>
+${sc.map((s,i)=>`<button class="tile" style="width:100%;min-height:0;margin-bottom:8px" data-sc="${i}"><b>${E(s[0])} ${E(s[1])}</b><span>${E(s[2])}</span></button>`).join("")}
+<div class="pc"><b>${L("Oppure inventa tu la scena","Oder erfinde selbst eine Szene")}</b><input id="scF" placeholder="${L("es. chiedo informazioni in farmacia","z.B. ich frage in der Apotheke nach")}" style="margin-top:8px"><button class="pbtn w" id="scG" style="margin-top:8px">${L("Inizia","Starten")}</button></div>`);
+  $$p("[data-sc]").forEach(b=>b.onclick=()=>talk(sc[+b.dataset.sc][1],sc[+b.dataset.sc][2]));
+  $p("#scG").onclick=()=>{ const v=$p("#scF").value.trim(); if(v) talk(v,v); };
+}
+function talk(title,desc){
+  const lv=(A.level&&A.level())||"A2";
+  const sys=`You are a role-play partner for a language learner. The learner studies ${A.langEn} at CEFR level ${lv}; their native/interface language is ${A.uiEn}. Scene: ${desc}. You play the other person (not the learner), stay in role, speak ONLY ${A.langEn}, use simple ${lv}-appropriate language, 1-3 short sentences per turn, ask a question to keep the conversation going. Do not correct mistakes during the conversation. Always answer as JSON: {"reply":"<your line in ${A.langEn}>","tr":"<translation in ${A.uiEn}>"}.`;
+  const hist=[]; let auto=true;
+  const c=show(title,`<div id="cm"></div><div class="pc" style="position:sticky;bottom:0"><div style="display:flex;gap:8px"><input id="ci" placeholder="${L(`Scrivi in ${T}…`,`Auf ${T} schreiben…`)}" autocapitalize="sentences"><button class="pbtn" id="cmic" aria-label="mic" style="flex:none">🎤</button><button class="pbtn" id="cs" style="flex:none">➤</button></div>
+<div class="row2"><button class="pbtn s" id="cE">✅ ${L("Finisci e correggi","Beenden & korrigieren")}</button><button class="pbtn s" id="cA">🔊 ${L("Lettura auto: sì","Vorlesen: an")}</button></div></div>`);
+  const box=$p("#cm");
+  const add=(who,t,tr)=>{ const d=document.createElement("div"); d.className="msg "+who; d.innerHTML=E(t)+(tr?`<div class="tr">${E(tr)}</div>`:""); if(who==="ai"){ d.title=L("Tocca per la traduzione","Tippen für die Übersetzung"); d.onclick=()=>{ d.classList.toggle("show"); say(t); }; } box.appendChild(d); d.scrollIntoView({block:"end"}); };
+  const busy=v=>{ $p("#cs").disabled=v; $p("#cmic").disabled=v; };
+  async function turn(userText){
+    if(userText){ hist.push({role:"user",parts:[{text:userText}]}); add("me",userText); }
+    busy(true);
+    try{
+      const contents=hist.length?hist:[{role:"user",parts:[{text:"(Start the scene with your first line.)"}]}];
+      const j=await gem(contents,{system:sys,json:true,temp:0.8,max:400});
+      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…",j.tr||""); if(auto) say(j.reply||"");
+    }catch(e){ gemErr(e,()=>talk(title,desc)); }
+    busy(false);
+  }
+  $p("#cs").onclick=()=>{ const v=$p("#ci").value.trim(); if(!v) return; $p("#ci").value=""; turn(v); };
+  $p("#ci").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $p("#cs").click(); } };
+  $p("#cmic").onclick=async()=>{ if(!canListen()){ micErr(new Error("NOSR")); return; } $p("#cmic").textContent="🎙️"; try{ const h=(await listen()).split(" | ")[0]; if(h) $p("#ci").value=h; }catch(e){ micErr(e); } $p("#cmic").textContent="🎤"; };
+  $p("#cA").onclick=()=>{ auto=!auto; $p("#cA").textContent="🔊 "+(auto?L("Lettura auto: sì","Vorlesen: an"):L("Lettura auto: no","Vorlesen: aus")); };
+  $p("#cE").onclick=async()=>{
+    const mine=hist.filter(h=>h.role==="user").map(h=>h.parts[0].text);
+    if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
+    $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
+    try{
+      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a role-play ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
+      try{ A.addXP(10+mine.length*2); }catch(e){}
+      const ws=j.words||[];
+      show(L("Correzioni","Korrekturen"),`<div class="pc">${E(j.summary||"")}</div>${(j.corrections||[]).length?`<div class="pc"><b>${L("Da correggere","Zu verbessern")}</b>${j.corrections.map(x=>`<div class="cor"><s>${E(x.wrong)}</s><br><b>${E(x.right)}</b> <button class="pbtn s" data-say="${E(x.right)}" style="padding:4px 8px">🔊</button><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore importante!","Keine wichtigen Fehler!")}</div>`}${wordsHTML(ws,"cW")}<button class="pbtn s w" id="cR">${L("Nuova conversazione","Neues Gespräch")}</button>`);
+      $$p("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say)); bindWords(ws,"cW"); $p("#cR").onclick=chat;
+    }catch(e){ gemErr(e,chat); }
+  };
+  turn("");
+}
+
+/* ================= 5. LETTURE, ASCOLTO, DETTATO ================= */
+function read(){
+  const lv=(A.level&&A.level())||"A2";
+  const topics=A.topics||[];
+  show(L("Letture e ascolto","Lesen & Hören"),`<div class="pc"><b>${L("Nuovo testo con l'AI","Neuer Text mit KI")}</b><p class="mu">${L(`Un testo breve in ${T} al tuo livello, con domande di comprensione, ascolto e dettato.`,`Ein kurzer Text auf ${T} auf deinem Niveau, mit Fragen, Hören und Diktat.`)}</p>
+<select id="rL">${["A1","A2","B1","B2","C1","C2"].map(x=>`<option ${x===lv?"selected":""}>${x}</option>`).join("")}</select>
+<select id="rT" style="margin-top:8px"><option value="">${L("Argomento a sorpresa","Überraschungsthema")}</option>${topics.map(t=>`<option>${E(t)}</option>`).join("")}</select>
+<button class="pbtn w" id="rG" style="margin-top:8px">✨ ${L("Crea il testo","Text erstellen")}</button></div>
+<div class="pc"><b>${L("Senza internet: dettato dai dialoghi delle lezioni","Ohne Internet: Diktat aus den Dialogen")}</b><p class="mu">${L("Ascolta una frase e scrivila.","Hör einen Satz und schreib ihn.")}</p><button class="pbtn s w" id="rD">🎧 ${L("Dettato","Diktat")}</button></div>
+${(()=>{ let saved=[]; try{ saved=JSON.parse(localStorage.getItem("plus-reads-"+A.app)||"[]"); }catch(e){} return saved.length?`<div class="pc"><b>${L("Testi già creati","Frühere Texte")}</b>${saved.map((r,i)=>`<button class="opt" data-old="${i}">${E(r.title)} <span class="mu">· ${E(r.lv)}</span></button>`).join("")}</div>`:""; })()}`);
+  $p("#rG").onclick=async()=>{ const b=$p("#rG"); b.disabled=true; b.textContent=L("Scrivo il testo…","Schreibe den Text…");
+    try{
+      const lvl=$p("#rL").value, tp=$p("#rT").value||L("vita quotidiana, a scelta tua","Alltag, frei gewählt");
+      const j=await gem(`Write a graded reader text in ${A.langEn} for CEFR level ${lvl} (${lvl==="A1"?"60-90":lvl==="A2"?"90-130":lvl==="B1"?"140-190":"190-260"} words), topic: ${tp}. ${A.readHint||""} Return JSON: {"title":"<title in ${A.langEn}>","text":"<the text in ${A.langEn}, paragraphs separated by \\n\\n>","tr":"<full translation in ${A.uiEn}>","questions":[{"q":"<comprehension question in ${A.uiEn}>","o":["<4 options in ${A.uiEn}>"],"a":<index of correct option>}],"dict":["<3 short sentences copied from the text for dictation>"],"words":[{"t":"<key ${A.langEn} word with article if noun>","tr":"<translation in ${A.uiEn}>"}]}. 4 questions, 6-8 words.`,{json:true,temp:0.8,max:2500});
+      j.lv=lvl; let saved=[]; try{ saved=JSON.parse(localStorage.getItem("plus-reads-"+A.app)||"[]"); }catch(e){}
+      saved.unshift(j); localStorage.setItem("plus-reads-"+A.app,JSON.stringify(saved.slice(0,12)));
+      reading(j);
+    }catch(e){ b.disabled=false; b.textContent="✨ "+L("Crea il testo","Text erstellen"); gemErr(e,read); }
+  };
+  $p("#rD").onclick=()=>{ let s=[]; try{ s=A.sentences(true); }catch(e){} dictation(s.filter(x=>x.t&&x.t.length<90).sort(()=>Math.random()-.5).slice(0,6).map(x=>x.t),read); };
+  $$p("[data-old]").forEach(b=>b.onclick=()=>{ const saved=JSON.parse(localStorage.getItem("plus-reads-"+A.app)||"[]"); reading(saved[+b.dataset.old]); });
+}
+function reading(j){
+  show(j.title||L("Lettura","Text"),`<div class="pc"><div class="mu">${E(j.lv||"")}</div><div id="rx" style="font-size:18px;line-height:1.55;white-space:pre-wrap">${E(j.text)}</div>
+<div id="rtr" class="mu" style="display:none;white-space:pre-wrap;margin-top:10px;border-top:1px solid var(--line,#eee);padding-top:10px">${E(j.tr||"")}</div>
+<div class="row2"><button class="pbtn s" id="rS">🔊 ${L("Ascolta","Anhören")}</button><button class="pbtn s" id="rTr">${L("Traduzione","Übersetzung")}</button></div></div>
+<div class="row2"><button class="pbtn" id="rQ">❓ ${L("Domande","Fragen")}</button><button class="pbtn" id="rD">✍️ ${L("Dettato","Diktat")}</button></div>
+<div style="height:10px"></div>${wordsHTML(j.words,"rW")}`);
+  const paras=String(j.text||"").split(/\n+/).filter(Boolean);
+  $p("#rS").onclick=async()=>{ for(const p of paras){ say(p); await sleep(Math.min(20000,p.length*75)); if(!P.classList.contains("on")) break; } };
+  $p("#rTr").onclick=()=>{ const t=$p("#rtr"); t.style.display=t.style.display==="none"?"block":"none"; };
+  $p("#rQ").onclick=()=>quiz(j); $p("#rD").onclick=()=>dictation(j.dict||[],()=>reading(j)); bindWords(j.words,"rW");
+}
+function quiz(j){
+  const qs=j.questions||[]; let i=0, ok=0;
+  const step=()=>{
+    if(i>=qs.length){ try{ A.addXP(5+ok*3); }catch(e){} show(L("Domande","Fragen"),`<div class="pc" style="text-align:center"><b style="font-size:24px">${ok}/${qs.length}</b><p class="mu">${L("risposte giuste","richtige Antworten")}</p></div><button class="pbtn w" id="qB">‹ ${L("Torna al testo","Zurück zum Text")}</button>`); $p("#qB").onclick=()=>reading(j); return; }
+    const q=qs[i];
+    show(L("Domande","Fragen"),`<div class="mu">${i+1}/${qs.length}</div><div class="pc"><b>${E(q.q)}</b>${(q.o||[]).map((o,k)=>`<button class="opt" data-o="${k}">${E(o)}</button>`).join("")}</div><details class="pc"><summary class="mu">${L("Rileggi il testo","Text nochmal lesen")}</summary><div style="white-space:pre-wrap;margin-top:8px">${E(j.text)}</div></details>`);
+    $$p("[data-o]").forEach(b=>b.onclick=()=>{ const k=+b.dataset.o; const right=k===+q.a; if(right) ok++; $$p("[data-o]").forEach(x=>{ x.disabled=true; if(+x.dataset.o===+q.a) x.classList.add("ok"); }); if(!right) b.classList.add("bad"); setTimeout(()=>{ i++; step(); },right?700:1600); });
+  };
+  step();
+}
+function dictation(list,back){
+  if(!list.length){ toast(L("Niente da dettare per ora","Noch nichts für ein Diktat")); return; }
+  let i=0, tot=0;
+  const step=()=>{
+    if(i>=list.length){ const pct=Math.round(tot/list.length); try{ A.addXP(Math.max(5,Math.round(pct/10))); }catch(e){} show(L("Dettato","Diktat"),`<div class="pc" style="text-align:center"><b style="font-size:24px">${pct}%</b><p class="mu">${L("parole giuste","richtige Wörter")}</p></div><button class="pbtn w" id="dB">‹ ${L("Indietro","Zurück")}</button>`); $p("#dB").onclick=back; return; }
+    const s=list[i];
+    show(L("Dettato","Diktat"),`<div class="mu">${i+1}/${list.length}</div><div class="pc"><div class="row2" style="margin-top:0"><button class="pbtn" id="dP">🔊 ${L("Ascolta","Anhören")}</button><button class="pbtn s" id="dSl">🐢 ${L("Lento","Langsam")}</button></div>
+<textarea id="dI" style="min-height:80px;margin-top:10px" placeholder="${L("Scrivi quello che senti…","Schreib, was du hörst…")}" autocapitalize="sentences"></textarea><button class="pbtn w" id="dC" style="margin-top:8px">${L("Controlla","Prüfen")}</button><div id="dR"></div></div>`);
+    const play=slow=>{ if(slow&&A.speakSlow) A.speakSlow(s); else say(s); };
+    $p("#dP").onclick=()=>play(false); $p("#dSl").onclick=()=>play(true); setTimeout(()=>play(false),300);
+    $p("#dC").onclick=()=>{
+      const want=s.split(/\s+/), got=new Set(fold($p("#dI").value).split(" "));
+      const okArr=want.map(w=>!fold(w)||got.has(fold(w))); const pct=Math.round(100*okArr.filter(Boolean).length/want.length); tot+=pct;
+      $p("#dR").innerHTML=`<div style="margin-top:10px;font-size:17px">${want.map((w,k)=>`<span class="wd ${okArr[k]?"":"no"}">${E(w)}</span>`).join(" ")}</div><div style="margin-top:6px;font-weight:700">${pct}%</div><button class="pbtn w" id="dN" style="margin-top:8px">${L("Avanti","Weiter")} ›</button>`;
+      $p("#dC").style.display="none"; $p("#dN").onclick=()=>{ i++; step(); };
+    };
+  };
+  step();
+}
+
+/* ================= 6. SCRIVI E CORREGGI ================= */
+function write(){
+  const kinds=[[L("Diario di oggi","Tagebuch"),"diary entry"],[L("Mail formale","Formelle E-Mail"),"formal email"],[L("Messaggio a un amico","Nachricht an Freunde"),"informal message to a friend"],[L("Testo libero","Freier Text"),"free text"]];
+  let draft=""; try{ draft=localStorage.getItem("plus-draft-"+A.app)||""; }catch(e){}
+  show(L("Scrivi e correggi","Schreiben & korrigieren"),`<div class="pc"><select id="wK">${kinds.map((k,i)=>`<option value="${i}">${E(k[0])}</option>`).join("")}</select>
+<textarea id="wT" style="margin-top:8px;min-height:200px" placeholder="${L(`Scrivi in ${T}…`,`Schreib auf ${T}…`)}" autocapitalize="sentences">${E(draft)}</textarea>
+<button class="pbtn w" id="wG" style="margin-top:8px">✅ ${L("Correggi","Korrigieren")}</button></div><p class="mu">${L("Consiglio: 5–8 frasi al giorno. Il testo resta salvato finché non lo correggi.","Tipp: 5–8 Sätze pro Tag. Der Text bleibt gespeichert, bis du ihn korrigierst.")}</p>`);
+  $p("#wT").oninput=e=>{ try{ localStorage.setItem("plus-draft-"+A.app,e.target.value); }catch(x){} };
+  $p("#wG").onclick=async()=>{
+    const txt=$p("#wT").value.trim(); if(txt.length<10){ toast(L("Scrivi qualcosa in più","Schreib etwas mehr")); return; }
+    const kind=kinds[+$p("#wK").value][1], lv=(A.level&&A.level())||"A2";
+    const b=$p("#wG"); b.disabled=true; b.textContent=L("Correggo…","Korrigiere…");
+    try{
+      const j=await gem(`A learner of ${A.langEn} (CEFR ${lv}, interface language ${A.uiEn}) wrote this ${kind}:\n"""${txt}"""\nReturn JSON: {"corrected":"<the full text corrected, natural ${A.langEn}, keep the learner's meaning and level>","errors":[{"wrong":"<exact wrong fragment>","right":"<correction>","why":"<short rule in ${A.uiEn}>"}],"better":"<one tip in ${A.uiEn} to sound more natural>","words":[{"t":"<useful ${A.langEn} word/expression from the correction, with article if noun>","tr":"<translation in ${A.uiEn}>"}]}. Max 6 words.`,{json:true,temp:0.3,max:2500});
+      try{ A.addXP(10+Math.min(20,Math.round(txt.length/40))); }catch(e){}
+      try{ localStorage.removeItem("plus-draft-"+A.app); }catch(e){}
+      show(L("Correzione","Korrektur"),`<div class="pc"><b>${L("Il tuo testo corretto","Dein korrigierter Text")}</b><div style="white-space:pre-wrap;font-size:17px;line-height:1.5;margin-top:8px">${E(j.corrected)}</div><button class="pbtn s" id="wS" style="margin-top:8px">🔊 ${L("Ascolta","Anhören")}</button></div>
+${(j.errors||[]).length?`<div class="pc"><b>${L("Errori","Fehler")} (${j.errors.length})</b>${j.errors.map(x=>`<div class="cor"><s>${E(x.wrong)}</s> → <b>${E(x.right)}</b><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore!","Keine Fehler!")}</div>`}
+${j.better?`<div class="pc">💡 ${E(j.better)}</div>`:""}${wordsHTML(j.words,"wW")}<button class="pbtn s w" id="wN">${L("Scrivi un altro testo","Neuen Text schreiben")}</button>`);
+      $p("#wS").onclick=()=>say(j.corrected); bindWords(j.words,"wW"); $p("#wN").onclick=write;
+    }catch(e){ b.disabled=false; b.textContent="✅ "+L("Correggi","Korrigieren"); gemErr(e,write); }
+  };
+}
+
+/* ================= 8. FOTO → PAROLE ================= */
+function photo(){
+  show(L("Foto → parole","Foto → Wörter"),`<div class="pc"><p class="mu" style="margin-top:0">${L(`Fotografa un menù, un cartello, una lettera o una pagina in ${T}: l'AI trova le parole utili e le traduce.`,`Fotografiere eine Speisekarte, ein Schild, einen Brief oder eine Seite auf ${T}: die KI findet nützliche Wörter und übersetzt sie.`)}</p>
+<input type="file" id="fI" accept="image/*" capture="environment" style="display:none"><input type="file" id="fG" accept="image/*" style="display:none">
+<div class="row2"><button class="pbtn" id="fC">📷 ${L("Scatta","Foto")}</button><button class="pbtn s" id="fP">🖼️ ${L("Galleria","Galerie")}</button></div><div id="fR"></div></div>`);
+  if(A.ocr){ /* app Android: foto e lettura del testo sul telefono, poi Gemini sceglie e traduce le parole */
+    const viaOcr=async src=>{ const R=$p("#fR"); R.innerHTML=`<p class="mu">${L("Leggo la foto…","Lese das Foto…")}</p>`;
+      try{ const txt=await A.ocr(src); if(!txt){ R.innerHTML=""; return; } R.innerHTML=`<p class="mu">${L("L'AI sceglie le parole…","Die KI wählt die Wörter…")}</p>`;
+        const j=await gem(`This text was read with OCR from a photo (menu, sign, letter…) and should be in ${A.langEn}:\n"""${txt.slice(0,3000)}"""\nExtract up to 15 useful words or short expressions for a learner (CEFR ${(A.level&&A.level())||"A2"}). Return JSON: {"what":"<what it seems to be, in ${A.uiEn}>","words":[{"t":"<${A.langEn} word with article if noun>","tr":"<translation in ${A.uiEn}>","ex":"<short phrase from the text, optional>"}]}`,{json:true,temp:0.2});
+        const ws=j.words||[]; R.innerHTML=`<p><b>${E(j.what||"")}</b></p><details><summary class="mu">${L("Testo letto","Gelesener Text")}</summary><div class="mu" style="white-space:pre-wrap">${E(txt)}</div></details>${wordsHTML(ws,"fW")}`; bindWords(ws,"fW"); try{ if(ws.length) A.addXP(5); }catch(e){}
+      }catch(e){ R.innerHTML=""; gemErr(e,photo); } };
+    $p("#fC").onclick=()=>viaOcr("camera"); $p("#fP").onclick=()=>viaOcr("gallery"); return;
+  }
+  $p("#fC").onclick=()=>$p("#fI").click(); $p("#fP").onclick=()=>$p("#fG").click();
+  const go=async f=>{
+    if(!f) return; const R=$p("#fR"); R.innerHTML=`<p class="mu">${L("Leggo la foto…","Lese das Foto…")}</p>`;
+    try{
+      const b64=await shrink(f);
+      R.innerHTML=`<img src="data:image/jpeg;base64,${b64}" style="width:100%;border-radius:12px;margin-top:10px"><p class="mu">${L("L'AI sta leggendo…","Die KI liest…")}</p>`;
+      const j=await gem([{role:"user",parts:[{inline_data:{mime_type:"image/jpeg",data:b64}},{text:`This photo should contain text in ${A.langEn} (menu, sign, letter, page…). Extract up to 15 useful words or short expressions for a learner (CEFR ${(A.level&&A.level())||"A2"}), skip trivial ones. Return JSON: {"what":"<what the photo shows, in ${A.uiEn}, one sentence>","text":"<the main text you read, max 400 chars>","words":[{"t":"<${A.langEn} word with article if noun>","tr":"<translation in ${A.uiEn}>","ex":"<short phrase from the photo where it appears, optional>"}]}. If there is no ${A.langEn} text, return words: [].`}]}],{json:true,temp:0.2,max:2000});
+      const ws=j.words||[];
+      R.innerHTML=`<img src="data:image/jpeg;base64,${b64}" style="width:100%;border-radius:12px;margin-top:10px"><p><b>${E(j.what||"")}</b></p>${j.text?`<details><summary class="mu">${L("Testo letto","Gelesener Text")}</summary><div style="white-space:pre-wrap" class="mu">${E(j.text)}</div><button class="pbtn s" id="fS" style="margin-top:6px">🔊</button></details>`:""}${ws.length?wordsHTML(ws,"fW"):`<p class="mu">${L(`Non ho trovato testo in ${T}.`,`Kein Text auf ${T} gefunden.`)}</p>`}`;
+      const s=$p("#fS"); if(s) s.onclick=()=>say(j.text); bindWords(ws,"fW"); try{ if(ws.length) A.addXP(5); }catch(e){}
+    }catch(e){ R.innerHTML=""; gemErr(e,photo); }
+  };
+  $p("#fI").onchange=e=>go(e.target.files[0]); $p("#fG").onchange=e=>go(e.target.files[0]);
+}
+function shrink(f){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(f); const im=new Image(); im.onload=()=>{ const k=Math.min(1,1280/Math.max(im.width,im.height)); const c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg",0.82).split(",")[1]); }; im.onerror=()=>rej(new Error(L("Immagine non leggibile","Bild nicht lesbar"))); im.src=u; }); }
+
+/* ================= 9. CLASSIFICA DI FAMIGLIA ================= */
+function isoWeek(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y=d.getUTCFullYear(); const w=Math.ceil(((d-Date.UTC(y,0,1))/864e5+1)/7); return y+"-W"+String(w).padStart(2,"0"); }
+function weekXP(off){ const xp=(A.xpDays&&A.xpDays())||{}; const now=new Date(); now.setDate(now.getDate()-7*off); const wk=isoWeek(now); let s=0; Object.keys(xp).forEach(k=>{ if(isoWeek(new Date(k+"T12:00:00"))===wk) s+=+xp[k]||0; }); return {wk,s}; }
+async function lbPush(){ if(!A.member) return; try{ for(const off of [0,1]){ const {wk,s}=weekXP(off); await fetch(`${FB}/c/${FAM}/lb/${A.member}/${wk}.json`,{method:"PUT",body:JSON.stringify(s)}); } await fetch(`${FB}/c/${FAM}/lb/${A.member}/seen.json`,{method:"PUT",body:JSON.stringify(Date.now())}); }catch(e){} }
+async function lb(){
+  show(L("Classifica di famiglia","Familien-Rangliste"),`<p class="mu">${L("Carico…","Lade…")}</p>`);
+  await lbPush();
+  let d={}; try{ d=await (await fetch(`${FB}/c/${FAM}/lb.json`)).json()||{}; }catch(e){ show(L("Classifica di famiglia","Familien-Rangliste"),`<div class="pc">${L("Serve la connessione internet.","Internetverbindung nötig.")}</div>`); return; }
+  const wk=weekXP(0).wk, pw=weekXP(1).wk;
+  const rows=Object.keys(MEMBERS).map(k=>({k,n:MEMBERS[k],s:+((d[k]||{})[wk]||0),p:+((d[k]||{})[pw]||0),seen:(d[k]||{}).seen}));
+  rows.sort((a,b)=>b.s-a.s); const mx=Math.max(50,...rows.map(r=>r.s));
+  const last=rows.slice().sort((a,b)=>b.p-a.p)[0];
+  const daysLeft=7-((new Date().getDay()+6)%7)-1;
+  show(L("Classifica di famiglia","Familien-Rangliste"),`<div class="pc"><b>${L("Questa settimana","Diese Woche")}</b> <span class="mu">· ${daysLeft>1?L(`mancano ${daysLeft} giorni`,`noch ${daysLeft} Tage`):daysLeft===1?L("manca 1 giorno","noch 1 Tag"):L("ultimo giorno!","letzter Tag!")}</span>
+${rows.map((r,i)=>`<div class="lb"><span class="n">${["🥇","🥈","🥉"][i]||"·"}</span><div class="x"><b>${E(r.n)}${r.k===A.member?L(" (tu)"," (du)"):""}</b> <span class="mu">${r.s} XP</span><div class="bar"><i style="width:${Math.round(100*r.s/mx)}%"></i></div>${r.seen?"":`<div class="mu">${L("non ha ancora aperto la classifica","hat die Rangliste noch nicht geöffnet")}</div>`}</div></div>`).join("")}</div>
+${last&&last.p>0?`<div class="pc">🏆 ${L("La settimana scorsa ha vinto","Letzte Woche hat gewonnen:")} <b>${E(last.n)}</b> ${L("con","mit")} ${last.p} XP</div>`:""}
+<div class="pc mu">${L("La classifica si aggiorna quando aprite l'app. Ogni lingua conta allo stesso modo: vince chi fa più XP dal lunedì alla domenica.","Die Rangliste aktualisiert sich, wenn ihr die App öffnet. Jede Sprache zählt gleich: gewinnt, wer von Montag bis Sonntag die meisten XP macht.")}</div>`);
+}
+
+/* ================= 4. BACKUP ================= */
+const BKK="plus-bk-"+A.app;
+function bkCfg(){ try{ return JSON.parse(localStorage.getItem(BKK)||"null"); }catch(e){ return null; } }
+function bkCode(k){ return "BK1."+btoa(JSON.stringify({a:A.app,k})).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
+function bkRead(s){ const m=String(s||"").match(/BK1\.([A-Za-z0-9_\-]+)/); if(!m) return null; try{ let b=m[1].replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; const o=JSON.parse(atob(b)); return o.k&&o.k.length>=24?o:null; }catch(e){ return null; } }
+let bkLast="";
+async function bkPush(force){
+  const c=bkCfg(); if(!c||!A.getState) return false;
+  const st=A.getState(); const j=JSON.stringify(st); if(!force&&j===bkLast) return true;
+  try{ const r=await fetch(`${FB}/c/${c.k}/backup/${A.app}.json`,{method:"PUT",body:JSON.stringify({t:Date.now(),s:j})}); if(!r.ok) throw 0; bkLast=j; c.at=Date.now(); localStorage.setItem(BKK,JSON.stringify(c)); return true; }catch(e){ return false; }
+}
+async function bkGet(k){ const r=await fetch(`${FB}/c/${k}/backup/${A.app}.json`); if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }
+function rnd(){ const a=new Uint8Array(32); crypto.getRandomValues(a); return Array.from(a,b=>"abcdefghijkmnpqrstuvwxyz23456789"[b%32]).join(""); }
+function bk(){
+  const c=bkCfg();
+  show(L("Backup e ripristino","Sicherung"),(c?`<div class="pc">✅ <b>${L("Backup automatico attivo","Automatische Sicherung aktiv")}</b><p class="mu">${L("I progressi si salvano online da soli. Ultimo salvataggio","Der Fortschritt wird automatisch online gespeichert. Zuletzt")}: ${c.at?new Date(c.at).toLocaleString(de?"de-AT":"it-IT"):"—"}</p>
+<b>${L("Codice di ripristino","Wiederherstellungs-Code")}</b><p class="mu">${L("Conservalo (es. mandalo a te stesso su WhatsApp): serve per recuperare tutto su un altro telefono.","Bewahre ihn auf (z.B. dir selbst per WhatsApp schicken): damit holst du alles auf ein neues Handy.")}</p><div class="code">${bkCode(c.k)}</div>
+<div class="row2"><button class="pbtn s" id="bC">${L("Copia","Kopieren")}</button><button class="pbtn" id="bN">☁️ ${L("Salva ora","Jetzt sichern")}</button></div></div>`
+:`<div class="pc"><b>${L("Attiva il backup","Sicherung einschalten")}</b><p class="mu">${L("Oggi i progressi stanno solo su questo telefono. Con il backup si salvano online e li recuperi anche cambiando telefono.","Dein Fortschritt ist nur auf diesem Handy. Mit der Sicherung wird er online gespeichert – auch für ein neues Handy.")}</p><button class="pbtn w" id="bOn">☁️ ${L("Attiva","Einschalten")}</button></div>`)
+  +`<div class="pc"><b>${L("Recupera da un codice","Mit Code wiederherstellen")}</b><input id="bI" placeholder="BK1.…" autocapitalize="off" style="margin-top:8px"><button class="pbtn s w" id="bR" style="margin-top:8px">${L("Recupera","Wiederherstellen")}</button></div>`);
+  const on=$p("#bOn"); if(on) on.onclick=async()=>{ localStorage.setItem(BKK,JSON.stringify({k:rnd()})); const ok=await bkPush(true); toast(ok?L("Backup attivato ✓","Sicherung aktiv ✓"):L("Attivato: salverò appena c'è internet","Aktiv: Sicherung sobald Internet da ist")); bk(); };
+  const cp=$p("#bC"); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText(bkCode(c.k)); toast(L("Copiato ✓","Kopiert ✓")); }catch(e){ toast(L("Seleziona il codice e copialo","Code markieren und kopieren")); } };
+  const nw=$p("#bN"); if(nw) nw.onclick=async()=>{ toast(await bkPush(true)?L("Salvato ✓","Gesichert ✓"):L("Nessuna connessione","Keine Verbindung")); bk(); };
+  $p("#bR").onclick=async()=>{ const o=bkRead($p("#bI").value); if(!o){ toast(L("Codice non valido","Ungültiger Code")); return; }
+    try{ const d=await bkGet(o.k); if(!d||!d.s){ toast(L("Nessun backup con questo codice","Keine Sicherung mit diesem Code")); return; }
+      if(!confirm(L(`Sostituire i progressi di questo telefono con il backup del ${new Date(d.t).toLocaleString("it-IT")}?`,`Fortschritt auf diesem Handy durch die Sicherung vom ${new Date(d.t).toLocaleString("de-AT")} ersetzen?`))) return;
+      localStorage.setItem(BKK,JSON.stringify({k:o.k,at:d.t})); A.setState(JSON.parse(d.s)); bkLast=d.s; toast(L("Progressi recuperati ✓","Wiederhergestellt ✓")); setTimeout(()=>location.reload(),600);
+    }catch(e){ toast(L("Errore: ","Fehler: ")+e.message); } };
+}
+if(A.backup!==false&&A.getState){
+  setInterval(()=>{ if(document.visibilityState==="visible") bkPush(); },180000);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") bkPush(); });
+  /* progressi più recenti su un altro dispositivo? */
+  setTimeout(async()=>{ const c=bkCfg(); if(!c) return; try{ const d=await bkGet(c.k); const loc=(A.getState()||{}).t||0; if(d&&d.s&&d.t>Math.max(loc,c.at||0)+60000){
+    if(confirm(L("Ci sono progressi più recenti salvati da un altro telefono. Li carico qui?","Auf einem anderen Handy gibt es neueren Fortschritt. Hier laden?"))){ A.setState(JSON.parse(d.s)); c.at=d.t; localStorage.setItem(BKK,JSON.stringify(c)); location.reload(); } } }catch(e){} },4000);
+}
+
+/* ================= 7. PROMEMORIA ================= */
+function rem(){
+  const days=[["MO",L("Lun","Mo")],["TU",L("Mar","Di")],["WE",L("Mer","Mi")],["TH",L("Gio","Do")],["FR",L("Ven","Fr")],["SA",L("Sab","Sa")],["SU",L("Dom","So")]];
+  show(L("Promemoria","Erinnerungen"),`<div class="pc"><p class="mu" style="margin-top:0">${L("Il modo più affidabile: un evento ripetuto nel calendario del telefono, con avviso. Funziona anche ad app chiusa.","Am zuverlässigsten: ein wiederkehrender Termin im Handy-Kalender mit Erinnerung. Funktioniert auch bei geschlossener App.")}</p>
+<label class="mu">${L("Ora","Uhrzeit")}</label><input type="time" id="rT" value="19:00">
+<label class="mu" style="display:block;margin-top:10px">${L("Giorni","Tage")}</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${days.map(d=>`<label style="display:flex;gap:4px;align-items:center;border:1px solid var(--line,#ddd);border-radius:99px;padding:4px 10px"><input type="checkbox" data-d="${d[0]}" checked style="width:auto">${d[1]}</label>`).join("")}</div>
+<label class="mu" style="display:block;margin-top:10px">${L("Durata","Dauer")}</label><select id="rM"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="20">20 min</option><option value="30">30 min</option></select>
+<button class="pbtn w" id="rG" style="margin-top:12px">📅 ${L("Aggiungi al calendario","Zum Kalender hinzufügen")}</button>
+<p class="mu">${L("Si apre il file del calendario: conferma con «Aggiungi».","Die Kalenderdatei öffnet sich: mit «Hinzufügen» bestätigen.")} ${/iPhone|iPad/.test(navigator.userAgent)&&navigator.standalone?L("Se non si apre, usa questa pagina da Safari.","Wenn nichts passiert: diese Seite in Safari öffnen."):""}</p></div>`);
+  $p("#rG").onclick=()=>{
+    const t=$p("#rT").value||"19:00", [hh,mm]=t.split(":").map(Number), dur=+$p("#rM").value;
+    const by=$$p("[data-d]").filter(x=>x.checked).map(x=>x.dataset.d); if(!by.length){ toast(L("Scegli almeno un giorno","Mindestens einen Tag wählen")); return; }
+    const d=new Date(); d.setHours(hh,mm,0,0); if(d<new Date()) d.setDate(d.getDate()+1);
+    const f=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0")+"T"+String(x.getHours()).padStart(2,"0")+String(x.getMinutes()).padStart(2,"0")+"00";
+    const e=new Date(d.getTime()+dur*60000), url=A.url||location.href.split("#")[0];
+    const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Lingue//IT","BEGIN:VEVENT","UID:"+A.app+"-"+Date.now()+"@lingue","DTSTAMP:"+f(new Date()),"DTSTART:"+f(d),"DTEND:"+f(e),"RRULE:FREQ=WEEKLY;BYDAY="+by.join(","),
+      "SUMMARY:"+(A.remTitle||L("Studia "+T,T+" lernen")),"DESCRIPTION:"+L(`${dur} minuti con l'app. `,`${dur} Minuten mit der App. `)+url,"URL:"+url,"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+(A.remTitle||L("Studia "+T,T+" lernen")),"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+    const blob=new Blob([ics],{type:"text/calendar"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="promemoria-"+A.app+".ics"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
+    if(A.onIcs) A.onIcs(ics);
+  };
+}
+
+/* ---------- avvio ---------- */
+if(A.member){ setTimeout(lbPush,8000); setInterval(()=>{ if(document.visibilityState==="visible") lbPush(); },300000); }
+const api={open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
+  cta:()=>`<button class="card plus-cta" id="plusCta"><span style="font-size:26px">✨</span><span><b>${L("Extra: parla, leggi, scrivi","Extras: sprechen, lesen, schreiben")}</b><span class="mu small" style="display:block;opacity:.7;font-size:13px">${L("Pronuncia, conversazione con l'AI, letture, foto…","Aussprache, KI-Gespräch, Texte, Fotos…")}</span></span><span style="font-size:22px;opacity:.5">›</span></button>`};
+window.PLUS=api; return api;
+};
+
+
+/* ===== Compiti d'italiano: Giacomo (ServusDeutsch, ruolo «teacher») assegna, Nikolina (Ciao Italiano, ruolo «student») ripassa e fa la verifica.
+   Dati nel Firebase della Lernkontrolle, sotto /c/<chiave>/it/ ===== */
+window.ITASKS_INIT=function(O){
+"use strict";
+const ROLE=O.role, de=ROLE==="student";
+const L=(it,d)=>de?d:it;
+const P=window.PLUS; if(!P) return;
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const toast=m=>{ try{ O.toast(m); }catch(e){} };
+const say=t=>{ try{ O.speakIt(t); }catch(e){} };
+const dk=d=>{ const x=new Date(d); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+const today=()=>dk(Date.now());
+const addDays=(s,n)=>{ const d=new Date(s+"T12:00:00"); d.setDate(d.getDate()+n); return dk(d); };
+const fmtD=s=>s?new Date(s+"T12:00:00").toLocaleDateString(de?"de-AT":"it-IT",{weekday:"short",day:"numeric",month:"short"}):"";
+const fmtT=sec=>{ sec=Math.round(sec||0); const h=Math.floor(sec/3600), m=Math.round((sec%3600)/60); return h?`${h} h ${m} min`:`${m} min`; };
+const EVERY={1:L("ogni giorno","jeden Tag"),2:L("ogni 2 giorni","jeden 2. Tag"),3:L("ogni 3 giorni","jeden 3. Tag"),7:L("una volta a settimana","einmal pro Woche")};
+const TY={w:L("Parola","Wort"),v:L("Verbo","Verb"),s:L("Frase","Satz"),q:L("Tema libero","Freies Thema")};
+const FORMS=["Presente (io)","Passato prossimo (io)"];
+
+/* ---------- collegamento (stesso codice NK1 della Lernkontrolle) ---------- */
+const CFGK=O.cfgKey;
+let C=null; try{ C=JSON.parse(localStorage.getItem(CFGK)||"null"); }catch(e){}
+if(!C&&O.altCfgKey){ try{ C=JSON.parse(localStorage.getItem(O.altCfgKey)||"null"); if(C) localStorage.setItem(CFGK,JSON.stringify(C)); }catch(e){} }
+function readCode(s){ const m=String(s||"").match(/NK1\.([A-Za-z0-9_\-]+)/); if(!m) return null; try{ let b=m[1].replace(/-/g,"+").replace(/_/g,"/"); while(b.length%4) b+="="; const o=JSON.parse(atob(b)); return o.u&&o.k&&o.k.length>=24?{u:o.u,k:o.k}:null; }catch(e){ return null; } }
+async function fb(path,method,body){
+  const r=await fetch(`${C.u}/c/${C.k}/it/${path}.json`,{method:method||"GET",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
+  if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+}
+let D={pk:{},usage:{}};
+try{ D=JSON.parse(localStorage.getItem("itasks-cache-"+ROLE)||"null")||D; }catch(e){}
+async function load(){ if(!C) return false; try{ D=Object.assign({pk:{},usage:{}},await fb("")||{}); localStorage.setItem("itasks-cache-"+ROLE,JSON.stringify(D)); return true; }catch(e){ return false; } }
+const items=p=>(Array.isArray(p.items)?p.items:Object.values(p.items||{})).filter(Boolean);
+const tests=p=>Object.entries(p.tests||{}).map(([id,t])=>Object.assign({id},t)).sort((a,b)=>a.ts-b.ts);
+function planDays(p){ const o=[]; if(!p.start||!p.due) return o; let d=p.start,g=0; while(d<=p.due&&g++<400){ o.push(d); d=addDays(d,+p.every||1); } return o; }
+function info(p){ const T=today(), ts=tests(p), last=ts[ts.length-1], rv=p.reviews||{};
+  const passed=!!(p.verdict&&p.verdict.ok), waiting=p.status==="submitted"&&last&&!(p.verdict&&p.verdict.ts>last.ts);
+  const lastV=p.verdict&&!p.verdict.ok?p.verdict.ts:0, fresh=v=>+v>lastV;
+  const revSince=Object.keys(rv).filter(d=>d>=(p.start||"")&&fresh(rv[d])).length;
+  return {passed,waiting,last,revSince,rvToday:!passed&&!waiting&&(planDays(p).includes(T)||p.due<T)&&!(rv[T]&&fresh(rv[T])),canTest:!passed&&!waiting&&revSince>0,overdue:!passed&&!waiting&&p.due<T}; }
+function chip(p){ const i=info(p);
+  if(i.passed) return `<span class="chip" style="background:rgba(34,197,94,.18)">✅ ${L("Superato","Bestanden")}</span>`;
+  if(i.waiting) return `<span class="chip" style="background:rgba(59,130,246,.18)">📝 ${L("Verifica da valutare","Wartet auf Bewertung")}</span>`;
+  if(i.overdue) return `<span class="chip" style="background:rgba(239,68,68,.18)">⏰ ${L("Scaduto","Überfällig")}</span>`;
+  if(p.status==="retry") return `<span class="chip" style="background:rgba(245,158,11,.2)">🔁 ${L("Da ripetere","Wiederholen")}</span>`;
+  return `<span class="chip">📖 ${L("In corso","Läuft")}</span>`; }
+const PXQ=s=>document.getElementById("px").querySelector(s), PXA=s=>document.getElementById("px").querySelectorAll(s);
+const css=document.createElement("style"); css.textContent=`#px .chip{display:inline-block;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(127,127,127,.15);white-space:nowrap}#px .it2{border:1px solid var(--line,#e5e5e5);border-radius:12px;padding:10px;margin-bottom:8px}#px .pk{display:flex;gap:8px;align-items:center;cursor:pointer}#px .pk .t{flex:1;min-width:0}`; document.head.appendChild(css);
+
+function pairView(after){
+  P.show(L("Collega con Nikolina","Mit Giacomo verbinden"),`<div class="pc"><p class="mu" style="margin-top:0">${L("Serve lo stesso codice di collegamento della Lernkontrolle (inizia con NK1.).","Du brauchst denselben Kopplungscode wie in der Lernkontrolle (beginnt mit NK1.). Du findest ihn dort unter «Kopplung».")}</p><input id="itC" placeholder="NK1.…" autocapitalize="off"><button class="pbtn w" id="itG" style="margin-top:8px">${L("Collega","Verbinden")}</button></div>`);
+  PXQ("#itG").onclick=async()=>{ const c=readCode(PXQ("#itC").value); if(!c){ toast(L("Codice non valido","Ungültiger Code")); return; } C=c; localStorage.setItem(CFGK,JSON.stringify(C)); await load(); toast(L("Collegato ✓","Verbunden ✓")); after(); };
+}
+
+/* =================== GIACOMO: assegna e valuta =================== */
+let VW=null;
+function vocLoad(){ if(window.VOC_IT) return Promise.resolve(); return new Promise(r=>{ const s=document.createElement("script"); s.src="https://giacomocorica-sys.github.io/maple-english/coach/vocab-it.js"; s.onload=r; s.onerror=r; document.head.appendChild(s); }); }
+const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/\s+/g," ").trim();
+function voc(){ if(VW) return VW; if(!window.VOC_IT) return null; VW=window.VOC_IT.map(r=>{ const [x,tr,k,f1,f2]=r.split("|"); return {x,tr,k,f1,f2,n:fold(x),nt:fold(tr)}; }); return VW; }
+function vsearch(q){ const v=voc(); if(!v) return null; q=fold(q).replace(/^(il|lo|la|l'|i|gli|le|un|uno|una|un') ?/,""); if(q.length<2) return [];
+  const a=[],b=[],c=[]; for(const e of v){ const n=e.n.replace(/^(il|lo|la|l'|i|gli|le) ?/,""); if(n===q||e.nt===q) a.push(e); else if(n.startsWith(q)) b.push(e); else if(e.k!=="s"&&(e.nt.split(/[ ,;\/()]+/).includes(q)||e.nt.startsWith(q))) c.push(e); else if(q.length>=4&&e.n.includes(q)) c.push(e); }
+  return [...a,...b,...c].slice(0,25); }
+async function autoTr(x){ const f=(voc()||[]).find(e=>e.n===fold(x)); if(f) return f.tr;
+  try{ const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=it&tl=de&dt=t&q="+encodeURIComponent(x)); if(r.ok){ const j=await r.json(); const s=((j&&j[0])||[]).map(y=>y&&y[0]||"").join("").trim(); if(s) return s; } }catch(e){}
+  try{ const r=await fetch("https://api.mymemory.translated.net/get?langpair=it|de&q="+encodeURIComponent(x)); if(r.ok){ const j=await r.json(); const s=j&&j.responseData&&j.responseData.translatedText; if(s&&!/MYMEMORY/i.test(s)) return String(s).trim(); } }catch(e){}
+  return ""; }
+
+async function teacherHome(){
+  if(!C){ pairView(teacherHome); return; }
+  P.show("Compiti d'italiano per Nikolina",`<p class="mu">Carico…</p>`);
+  await load();
+  const u=D.usage||{}; let w=0; for(let i=0;i<7;i++){ w+=((u[addDays(today(),-i)]||{}).s)||0; } const td=((u[today()]||{}).s)||0;
+  const pks=Object.entries(D.pk||{}).map(([id,p])=>({id,p})).sort((a,b)=>(info(a.p).passed-info(b.p).passed)||String(a.p.due).localeCompare(String(b.p.due)));
+  P.show("Compiti d'italiano per Nikolina",`<div class="pc"><div class="mu">Nikolina oggi su Ciao Italiano</div><b style="font-size:24px">${fmtT(td)}</b> <span class="mu">· ultimi 7 giorni: ${fmtT(w)}</span>${(D.meta||{}).seen?`<div class="mu">Ultima attività: ${new Date(D.meta.seen).toLocaleString("it-IT",{weekday:"short",hour:"2-digit",minute:"2-digit"})}</div>`:""}</div>
+<button class="pbtn w" id="tN">➕ Nuovo compito</button><div style="height:10px"></div>
+${pks.length?pks.map(x=>`<div class="it2 pk" data-o="${x.id}"><div class="t"><b>${E(x.p.title)}</b><div class="mu">${items(x.p).length} elementi · verifica entro ${fmtD(x.p.due)} · ripassi ${info(x.p).revSince}</div></div>${chip(x.p)}</div>`).join(""):`<div class="pc mu">Ancora nessun compito. Nikolina lo vedrà in Ciao Italiano, nella scheda «Aufgaben von Giacomo».</div>`}`);
+  PXQ("#tN").onclick=()=>teacherForm(null);
+  PXA("[data-o]").forEach(b=>b.onclick=()=>teacherDetail(b.dataset.o));
+}
+let FI=[], VQ="";
+async function teacherForm(id){
+  const p=id?D.pk[id]:null; FI=p?items(p).map(x=>Object.assign({},x)):[]; VQ="";
+  await vocLoad();
+  const T=today();
+  const draw=()=>{
+    P.show(p?"Modifica compito":"Nuovo compito",`<div class="pc"><input id="fT" placeholder="Titolo, es. Al ristorante" value="${E(p?p.title:"")}"><input id="fN" placeholder="Nota per lei (facoltativa)" value="${E(p?p.note||"":"")}" style="margin-top:8px">
+<div class="row2"><select id="fE">${[1,2,3,7].map(n=>`<option value="${n}" ${(p?+p.every:1)===n?"selected":""}>Ripasso ${EVERY[n]}</option>`).join("")}</select><input type="date" id="fD" min="${T}" value="${p?p.due:addDays(T,7)}"></div></div>
+<div class="pc"><b>📖 Cerca nel vocabolario di Ciao Italiano</b><input id="vq" placeholder="es. mela, andare, Bahnhof…" style="margin-top:8px" value="${E(VQ)}" autocapitalize="off"><div id="vr"></div></div>
+<div class="pc"><b>Contenuto (${FI.length})</b><div id="fi">${FI.map((x,i)=>`<div class="it2"><div style="display:flex;gap:6px;align-items:center"><span class="chip">${TY[x.t]}</span><b style="flex:1">${E(x.x)}</b><button class="pbtn s" data-del="${i}" style="padding:4px 9px">✕</button></div><div class="mu">${E(x.tr||"🤖 traduzione automatica")}</div>${x.t==="v"&&x.forms?`<div class="mu">${FORMS.map(f=>`<label style="margin-right:10px"><input type="checkbox" data-fm="${i}|${f}" ${(x.tenses||[]).includes(f)?"checked":""} style="width:auto"> ${f}: ${E(x.forms[f])}</label>`).join("")}</div>`:""}</div>`).join("")||`<p class="mu">Aggiungi parole dal vocabolario o qui sotto.</p>`}</div>
+<div style="display:flex;gap:6px;margin-top:8px"><select id="aT" style="width:auto">${Object.keys(TY).map(k=>`<option value="${k}">${TY[k]}</option>`).join("")}</select><input id="aX" placeholder="In italiano (tema: titolo)"></div><input id="aR" placeholder="Traduzione tedesca (vuota = automatica) · tema: consegna" style="margin-top:6px"><button class="pbtn s w" id="aG" style="margin-top:6px">➕ Aggiungi</button></div>
+<button class="pbtn w" id="fS">${p?"Salva":"Manda a Nikolina 💌"}</button>`);
+    const vr=()=>{ const r=vsearch(VQ); const box=PXQ("#vr"); if(!box) return; box.innerHTML=r===null?`<p class="mu">Vocabolario non disponibile (serve internet).</p>`:r.map((e,i)=>`<div class="it2" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${E(e.x)}</b><div class="mu">${E(e.tr)} · ${e.k==="v"?"verbo":e.k==="s"?"frase":"parola"}</div></div><button class="pbtn" data-va="${i}" style="padding:6px 12px">+</button></div>`).join("");
+      box.querySelectorAll("[data-va]").forEach(b=>b.onclick=()=>{ const e=vsearch(VQ)[+b.dataset.va]; sync(); FI.push(e.k==="v"?{t:"v",x:e.x,tr:e.tr,forms:{[FORMS[0]]:e.f1,[FORMS[1]]:e.f2},tenses:FORMS.slice()}:{t:e.k==="s"?"s":"w",x:e.x,tr:e.tr}); toast("«"+e.x+"» aggiunto"); draw(); }); };
+    const sync=()=>{ const g=id=>PXQ(id); p0.title=g("#fT").value; p0.note=g("#fN").value; p0.every=g("#fE").value; p0.due=g("#fD").value; };
+    vr(); let t0; PXQ("#vq").oninput=e=>{ VQ=e.target.value; clearTimeout(t0); t0=setTimeout(vr,150); };
+    PXA("[data-del]").forEach(b=>b.onclick=()=>{ sync(); FI.splice(+b.dataset.del,1); draw(); });
+    PXA("[data-fm]").forEach(b=>b.onchange=()=>{ const [i,f]=b.dataset.fm.split("|"); const x=FI[+i]; x.tenses=FORMS.filter(k=>k===f?b.checked:(x.tenses||[]).includes(k)); });
+    PXQ("#aG").onclick=()=>{ const t=PXQ("#aT").value, x=PXQ("#aX").value.trim(), tr=PXQ("#aR").value.trim(); if(!x){ toast("Scrivi il testo in italiano"); return; } sync(); FI.push({t,x,tr}); draw(); };
+    PXQ("#fS").onclick=save;
+    if(p0.title!=null){ const g=id=>PXQ(id); g("#fT").value=p0.title; g("#fN").value=p0.note; g("#fE").value=p0.every; g("#fD").value=p0.due; }
+  };
+  const p0={};
+  async function save(){
+    const g=s=>PXQ(s); const title=g("#fT").value.trim(); if(!title){ toast("Manca il titolo"); return; } if(!FI.length){ toast("Aggiungi almeno un elemento"); return; }
+    g("#fS").disabled=true;
+    for(const x of FI){ if(!x.tr&&x.t!=="q"){ toast("Traduco «"+x.x+"»…"); x.tr=await autoTr(x.x); x.auto=true; if(!x.tr){ toast("Nessuna traduzione per «"+x.x+"»: scrivila tu"); g("#fS").disabled=false; return; } } }
+    const due=g("#fD").value||addDays(today(),7);
+    const data={sent:Date.now(),title,note:g("#fN").value.trim(),every:+g("#fE").value,due,items:FI.map(x=>{ const o={t:x.t,x:x.x,tr:x.tr||""}; if(x.auto) o.auto=true; if(x.t==="v"&&x.forms&&(x.tenses||[]).length){ o.forms={}; x.tenses.forEach(f=>o.forms[f]=x.forms[f]); } return o; })};
+    try{ if(p){ data.start=p.start&&p.start<=due?p.start:today(); await fb("pk/"+id,"PATCH",data); }
+      else{ Object.assign(data,{start:today(),created:Date.now(),status:"open"}); await fb("pk","POST",data); }
+      toast(p?"Salvato ✓":"Mandato a Nikolina 💌"); teacherHome(); }catch(e){ g("#fS").disabled=false; toast("Errore: "+e.message); }
+  }
+  draw();
+}
+function teacherDetail(id){
+  const p=D.pk[id]; if(!p) return teacherHome(); const i=info(p), ts=tests(p), rv=p.reviews||{}, T=today();
+  P.show(p.title,`<div class="pc">${chip(p)}${p.note?`<p class="mu">${E(p.note)}</p>`:""}<p class="mu">Ripasso ${EVERY[p.every]||""} · verifica entro <b>${fmtD(p.due)}</b> · ripassi fatti: ${Object.keys(rv).length} (${planDays(p).filter(d=>d<=T).length} previsti finora)</p></div>
+<div class="pc"><b>Contenuto</b>${items(p).map(x=>`<div class="it2"><span class="chip">${TY[x.t]}</span> <b>${E(x.x)}</b> <span class="mu">= ${E(x.tr)}${x.auto?" 🤖":""}</span>${x.forms?`<div class="mu">${Object.entries(x.forms).map(([f,v])=>E(f+": "+v)).join(" · ")}</div>`:""}</div>`).join("")}</div>
+${ts.slice().reverse().map(t=>{ const au=t.auto||[], g=au.filter(a=>a===0||a===1).length, ok=au.filter(a=>a===1).length; return `<div class="pc"><b>Verifica del ${new Date(t.ts).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</b> ${g?`<span class="chip">${ok}/${g} giuste</span>`:""}${(t.answers||[]).map((a,k)=>{ const q=(t.q||[])[k]||{}; return `<div class="it2"><div class="mu">${E(q.p)}</div><b>${au[k]===1?"✅":au[k]===0?"❌":"✍️"} ${E(a)||"<span class='mu'>(vuota)</span>"}</b>${au[k]!==1&&q.e?`<div class="mu">Atteso: ${E(q.e)}</div>`:""}</div>`; }).join("")}</div>`; }).join("")||`<div class="pc mu">Nessuna verifica ancora: la sblocca dopo il primo ripasso.</div>`}
+${ts.length&&!i.passed?`<div class="pc"><b>Il tuo giudizio</b><input id="vN" placeholder="Commento per lei (facoltativo)" style="margin-top:8px"><div class="row2"><button class="pbtn" id="vO">✅ Superato</button><button class="pbtn s" id="vR">🔁 Da ripetere</button></div><label class="mu">Nuova scadenza se da ripetere</label><input type="date" id="vD" value="${addDays(T,3)}"></div>`:""}
+<div class="row2"><button class="pbtn s" id="dE">✏️ Modifica</button><button class="pbtn s" id="dX" style="color:#dc2626">🗑️ Elimina</button></div><button class="pbtn s w" id="dB" style="margin-top:8px">‹ Tutti i compiti</button>`);
+  const g=s=>PXQ(s);
+  const verdict=async ok=>{ const last=ts[ts.length-1]; const v={ok,note:(g("#vN").value||"").trim(),ts:Date.now(),tid:last&&last.id}; const patch={verdict:v,status:ok?"passed":"retry"}; if(!ok){ patch.due=g("#vD").value||addDays(today(),3); patch.start=today(); }
+    try{ await fb("pk/"+id,"PATCH",patch); Object.assign(p,patch); toast(ok?"Superato ✓":"Da ripetere: glielo dico"); teacherDetail(id); }catch(e){ toast("Errore: "+e.message); } };
+  if(g("#vO")) g("#vO").onclick=()=>verdict(true); if(g("#vR")) g("#vR").onclick=()=>verdict(false);
+  g("#dE").onclick=()=>teacherForm(id); g("#dB").onclick=teacherHome;
+  g("#dX").onclick=async()=>{ if(!confirm("Eliminare questo compito?")) return; try{ await fb("pk/"+id,"DELETE"); delete D.pk[id]; teacherHome(); }catch(e){ toast("Errore: "+e.message); } };
+}
+
+/* =================== NIKOLINA: ripasso, verifica, tempo =================== */
+function nrm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[.,!?;:"«»„“()]/g," ").replace(/[’']/g,"'").replace(/\s+/g," ").trim(); }
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let pr=Array.from({length:n+1},(_,j)=>j); for(let i=1;i<=m;i++){ const cu=[i]; for(let j=1;j<=n;j++) cu[j]=Math.min(pr[j]+1,cu[j-1]+1,pr[j-1]+(a[i-1]===b[j-1]?0:1)); pr=cu; } return pr[n]; }
+function check(ans,exp){ exp=String(exp);
+  if(/o\/a$/.test(exp)){ const base=nrm(exp.replace(/o\/a$/,"")), a0=nrm(ans).replace(/^io /,""); if(a0===base+"o"||a0===base+"a") return {ok:1}; exp=exp.replace(/o\/a$/,"o"); }
+  const raw=String(ans||"").trim().toLowerCase(), alts=exp.split(/\s+\/\s+|\s*;\s*/).concat([exp]);
+  const ex=alts.map(x=>String(x).trim().toLowerCase()); if(ex.includes(raw)) return {ok:1};
+  const a=nrm(ans).replace(/^io /,""); let best={ok:0};
+  for(const x of alts){ const e=nrm(x).replace(/^io /,""); if(!e) continue; if(a===e) return {ok:1,typo:true}; const d=lev(a,e), tol=e.length>=10?2:e.length>=5?1:0; if(d<=tol) best={ok:1,typo:true}; }
+  return best; }
+function buildQ(p){ const q=[]; items(p).forEach(it=>{
+  if(it.t==="w") q.push({p:`Wie sagt man auf Italienisch «${it.tr}»? (mit Artikel, falls vorhanden)`,e:it.x});
+  else if(it.t==="s") q.push({p:`Übersetze ins Italienische: «${it.tr}»`,e:it.x});
+  else if(it.t==="v"){ q.push({p:`Verb: «${it.tr}» im Infinitiv`,e:it.x}); Object.entries(it.forms||{}).forEach(([f,v])=>q.push({p:`${it.x} — ${f}`,e:v})); }
+  else q.push({p:`Thema: ${it.x}${it.tr?" — "+it.tr:""}`,free:1}); }); return q; }
+
+let acc=0,lastAct=0,bg=false;
+function act(){ if(bg||document.visibilityState!=="visible"||!C) return; const n=Date.now(), g=(n-lastAct)/1000; acc+=lastAct&&g<=90?g:10; lastAct=n; }
+async function flushT(){ if(!C||acc<1) return; const s=Math.round(acc); acc=0; const d=today();
+  try{ await fb(`usage/${d}/s`,"PUT",{".sv":{"increment":s}}); await fb("meta/seen","PUT",Date.now()); }catch(e){ acc+=s; } }
+if(ROLE==="student"){
+  ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,act,{passive:true,capture:true}));
+  setInterval(()=>{ if(document.visibilityState==="visible") flushT(); },60000);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ bg=true; lastAct=0; flushT(); } else { bg=false; lastAct=0; } });
+}
+async function studentHome(){
+  if(!C){ pairView(studentHome); return; }
+  await load();
+  const pks=Object.entries(D.pk||{}).map(([id,p])=>({id,p,i:info(p)})).sort((a,b)=>(a.i.passed-b.i.passed)||String(a.p.due).localeCompare(String(b.p.due)));
+  P.show("Aufgaben von Giacomo",pks.length?pks.map(x=>{ const p=x.p,i=x.i,v=p.verdict; return `<div class="pc"><div style="display:flex;gap:8px;align-items:flex-start"><b style="flex:1;font-size:17px">${E(p.title)}</b>${chip(p)}</div>${p.note?`<div>💬 ${E(p.note)}</div>`:""}
+<div class="mu">${items(p).length} Elemente · Wiederholen ${EVERY[p.every]||""} · Test bis <b>${fmtD(p.due)}</b></div>${(p.reviews||{})[today()]?`<div style="color:#16a34a;font-weight:700">✅ Heute schon wiederholt</div>`:""}
+${v&&!v.ok&&p.status==="retry"?`<div class="mu">Giacomo: nochmal üben${v.note?" — «"+E(v.note)+"»":""}</div>`:""}${v&&v.ok?`<div class="mu">Giacomo: bestanden!${v.note?" — «"+E(v.note)+"»":""}</div>`:""}
+${i.passed?"":`<div class="row2"><button class="pbtn ${i.rvToday?"":"s"}" data-rv="${x.id}">📖 Wiederholen</button><button class="pbtn s" data-ts="${x.id}" ${i.canTest?"":"disabled"}>📝 Test</button></div>${!i.canTest&&!i.waiting?`<div class="mu">Der Test wird nach dem ${p.status==="retry"?"nächsten":"ersten"} Wiederholen freigeschaltet.</div>`:""}`}</div>`; }).join(""):`<div class="pc mu">Noch keine Aufgaben. Wenn Giacomo dir etwas schickt, erscheint es hier.</div>`);
+  PXA("[data-rv]").forEach(b=>b.onclick=()=>review(b.dataset.rv));
+  PXA("[data-ts]").forEach(b=>b.onclick=()=>testRun(b.dataset.ts));
+}
+function review(id){
+  const p=D.pk[id]; const deck=items(p).map(it=>({it})).sort(()=>Math.random()-.5); const total=deck.length; let k=0,shown=false,seen=0,saved=false;
+  const mark=async()=>{ if(saved||seen<total) return; saved=true; const d=today(); p.reviews=p.reviews||{}; p.reviews[d]=Date.now(); try{ O.addXP(Math.min(20,total*2)); }catch(e){} try{ await fb(`pk/${id}/reviews/${d}`,"PUT",Date.now()); toast("Wiederholung gespeichert ✓ Giacomo sieht es"); }catch(e){ toast("Offline: bitte später nochmal wiederholen"); } };
+  const step=()=>{
+    if(k>=deck.length){ P.show("Wiederholen",`<div class="pc" style="text-align:center"><div style="font-size:40px">🎉</div><b>Fertig!</b></div><button class="pbtn w" id="rB">‹ Zurück</button>`); PXQ("#rB").onclick=studentHome; return; }
+    const c=deck[k], it=c.it;
+    P.show("Wiederholen",`<div class="mu">${E(p.title)} · ${Math.min(seen+1,total)}/${total}</div><div class="pc" style="text-align:center;padding:26px 14px"><div class="mu">${TY[it.t]}</div><div style="font-size:22px;font-weight:700">${E(it.t==="q"?it.x:it.tr)}</div>${it.t==="q"&&it.tr?`<div>${E(it.tr)}</div>`:""}
+${shown?(it.t==="q"?`<p class="mu">Könntest du darüber 3–4 Sätze auf Italienisch sagen?</p>`:`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#eee);font-size:22px;font-weight:700">${E(it.x)} <button class="pbtn s" id="rS" style="padding:4px 9px">🔊</button></div>${it.forms?`<div class="mu">${Object.entries(it.forms).map(([f,v])=>E(f+": "+v)).join("<br>")}</div>`:""}`):""}</div>
+${shown?`<div class="row2"><button class="pbtn s" id="rNo">Noch nicht</button><button class="pbtn" id="rOk">Kann ich ✓</button></div>`:`<button class="pbtn w" id="rSh">Antwort zeigen</button>`}<button class="pbtn s w" id="rX" style="margin-top:10px">‹ Zurück</button>`);
+    const g=s=>PXQ(s);
+    g("#rX").onclick=studentHome;
+    if(!shown){ g("#rSh").onclick=()=>{ shown=true; step(); if(it.t!=="q") say(it.x); }; return; }
+    if(g("#rS")) g("#rS").onclick=()=>say(it.x);
+    g("#rOk").onclick=()=>{ if(!c.d){ seen++; c.d=1; } k++; shown=false; mark(); step(); };
+    g("#rNo").onclick=()=>{ if(!c.d){ seen++; c.d=1; } c.m=(c.m||0)+1; if(c.m<3) deck.push(c); k++; shown=false; mark(); step(); };
+  };
+  step();
+}
+function testRun(id){
+  const p=D.pk[id]; const q=buildQ(p), ans=q.map(()=>""); let k=0; const t0=Date.now();
+  const step=()=>{ const x=q[k];
+    P.show("Test",`<div class="mu">${E(p.title)} · Frage ${k+1}/${q.length}</div><div class="pc"><b style="font-size:18px">${E(x.p)}</b>${x.free?`<textarea id="tA" style="margin-top:10px" placeholder="Auf Italienisch schreiben…">${E(ans[k])}</textarea><div class="mu">Diese Antwort bewertet Giacomo.</div>`:`<input id="tA" value="${E(ans[k])}" style="margin-top:10px" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`}
+<div style="display:flex;gap:6px;margin-top:8px">${["à","è","é","ì","ò","ù"].map(c=>`<button class="pbtn s" data-ch="${c}" style="flex:1;padding:8px 0">${c}</button>`).join("")}</div></div>
+<div class="row2"><button class="pbtn s" id="tP" ${k?"":"disabled"}>‹ Zurück</button><button class="pbtn" id="tN">${k<q.length-1?"Weiter ›":"An Giacomo schicken 💌"}</button></div><button class="pbtn s w" id="tX" style="margin-top:10px">Abbrechen</button>`);
+    const A=PXQ("#tA"); A.focus();
+    PXA("[data-ch]").forEach(b=>b.onmousedown=b.ontouchstart=e=>{ e.preventDefault(); const s=A.selectionStart??A.value.length; A.value=A.value.slice(0,s)+b.dataset.ch+A.value.slice(A.selectionEnd??s); A.selectionStart=A.selectionEnd=s+1; });
+    if(!x.free) A.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); PXQ("#tN").click(); } };
+    PXQ("#tP").onclick=()=>{ ans[k]=A.value; if(k){ k--; step(); } };
+    PXQ("#tN").onclick=()=>{ ans[k]=A.value; if(k<q.length-1){ k++; step(); } else submit(); };
+    PXQ("#tX").onclick=()=>{ if(confirm("Abbrechen? Die Antworten werden nicht gespeichert.")) studentHome(); };
+  };
+  const submit=async()=>{
+    const res=q.map((x,i)=>x.free?null:check(ans[i],x.e)), auto=res.map(r=>r?r.ok:null);
+    const t={ts:Date.now(),q:q.map((x,i)=>{ const o={p:x.p}; if(x.e) o.e=x.e; if(res[i]&&res[i].typo) o.typo=true; return o; }),answers:ans.map(a=>a.trim()),auto,min:Math.max(1,Math.round((Date.now()-t0)/60000))};
+    let sent=true; try{ const r=await fb(`pk/${id}/tests`,"POST",t); await fb(`pk/${id}`,"PATCH",{status:"submitted"}); p.tests=p.tests||{}; p.tests[r.name]=t; p.status="submitted"; }catch(e){ sent=false; }
+    if(sent){ try{ O.addXP(15); }catch(e){} }
+    const g=auto.filter(a=>a!==null), ok=g.filter(a=>a===1).length;
+    P.show("Test",`<div class="pc" style="text-align:center"><div style="font-size:40px">${sent?"📨":"⚠️"}</div><b>${sent?"An Giacomo geschickt":"Senden fehlgeschlagen"}</b>${g.length?`<div style="font-size:26px;font-weight:800">${ok}/${g.length}</div>`:""}</div>
+<div class="pc">${q.map((x,i)=>`<div class="it2"><div class="mu">${E(x.p)}</div><b>${auto[i]===1?"✅":auto[i]===0?"❌":"✍️"} ${E(ans[i])||"—"}</b>${auto[i]===0?`<div style="color:#16a34a">Richtig: ${E(x.e)}</div>`:res[i]&&res[i].typo?`<div class="mu">Kleiner Fehler: ${E(x.e)}</div>`:""}</div>`).join("")}</div>
+${sent?"":`<button class="pbtn w" id="tR">Nochmal senden</button>`}<button class="pbtn s w" id="tB" style="margin-top:8px">‹ Zurück</button>`);
+    const r=PXQ("#tR"); if(r) r.onclick=submit; PXQ("#tB").onclick=studentHome;
+  };
+  step();
+}
+function cta(){ if(ROLE==="teacher") return ""; let sub="Mit Giacomo verbinden", n=0;
+  if(C){ const ps=Object.values(D.pk||{}).map(info); const rv=ps.filter(i=>i.rvToday).length, ov=ps.filter(i=>i.overdue).length; n=rv; sub=[rv?rv+" heute zu wiederholen":"",ov?ov+" überfällig":""].filter(Boolean).join(" · ")||(ps.length?"Alles erledigt ✓":"Noch keine Aufgaben"); }
+  return `<button class="card plus-cta" id="itCta"><span style="font-size:26px">📮</span><span><b>Aufgaben von Giacomo</b><span style="display:block;opacity:.7;font-size:13px">${E(sub)}</span></span>${n?`<span style="background:#dc2626;color:#fff;border-radius:99px;padding:2px 8px;font-weight:800;font-size:12px">${n}</span>`:""}<span style="font-size:22px;opacity:.5">›</span></button>`; }
+if(ROLE==="student"&&C) load().then(()=>{ try{ O.rerender&&O.rerender(); }catch(e){} });
+return {open:ROLE==="teacher"?teacherHome:studentHome,cta};
+};
+
+
+/* ===== ServusDeutsch: percorso di tedesco medico (anestesia) e tedesco austriaco ===== */
+window.MED_UNITS=[
+{id:"med1",title:"Anamnese",sub:"Raccogliere la storia clinica · domande con W- e sì/no",
+ words:["die Anamnese|l'anamnesi|f|Ich mache jetzt die Anamnese.|Adesso faccio l'anamnesi.","die Beschwerden|i disturbi|p|Welche Beschwerden haben Sie?|Che disturbi ha?","der Schmerz|il dolore|m|Wo genau ist der Schmerz?|Dove è esattamente il dolore?","seit wann|da quando||Seit wann haben Sie das?|Da quando ce l'ha?","die Vorerkrankung|la malattia pregressa|f","die Allergie|l'allergia|f|Haben Sie Allergien?|Ha allergie?","das Medikament|il farmaco|n|Welche Medikamente nehmen Sie?|Che farmaci prende?","der Blutverdünner|l'anticoagulante|m|Nehmen Sie Blutverdünner?|Prende anticoagulanti?","rauchen|fumare||Rauchen Sie?|Fuma?","der Alkohol|l'alcol|m","die Familienanamnese|l'anamnesi familiare|f","ausstrahlen|irradiarsi||Strahlt der Schmerz aus?|Il dolore si irradia?"],
+ sentences:["Was führt Sie heute zu uns?|Cosa la porta da noi oggi?","Seit wann haben Sie die Beschwerden?|Da quando ha i disturbi?","Können Sie den Schmerz beschreiben: stechend, drückend oder brennend?|Può descrivere il dolore: pungente, oppressivo o bruciante?","Wie stark ist der Schmerz von null bis zehn?|Quanto è forte il dolore da zero a dieci?","Sind Sie schon einmal operiert worden?|È già stato operato?","Gibt es Krankheiten in Ihrer Familie?|Ci sono malattie in famiglia?"],
+ dialogue:["Tu|Guten Tag, ich bin Dr. Corica. Was führt Sie zu uns?|Buongiorno, sono il dott. Corica. Cosa la porta da noi?","Paziente|Ich habe seit gestern starke Bauchschmerzen.|Da ieri ho forti dolori alla pancia.","Tu|Wo genau tut es weh? Strahlt der Schmerz aus?|Dove fa male esattamente? Il dolore si irradia?","Paziente|Rechts unten, und es wird immer schlimmer.|In basso a destra, e peggiora sempre di più.","Tu|Haben Sie Fieber, Übelkeit oder Erbrechen?|Ha febbre, nausea o vomito?","Paziente|Mir ist übel, Fieber habe ich nicht.|Ho nausea, febbre no."],
+ tip:{title:"Fare domande al paziente",html:`<p><b>Domande W-</b>: il verbo va al 2° posto — <i>Wo <b>tut</b> es weh? Seit wann <b>haben</b> Sie das?</i></p><p><b>Domande sì/no</b>: il verbo va al 1° posto — <i><b>Haben</b> Sie Fieber? <b>Nehmen</b> Sie Medikamente?</i></p><p>Con il paziente si usa sempre <b>Sie</b>. Per i dolori: <i>stechend</i> (pungente), <i>drückend</i> (oppressivo), <i>brennend</i> (bruciante), <i>ziehend</i> (tirante), <i>krampfartig</i> (crampiforme).</p>`}},
+{id:"med2",title:"Körper und Symptome",sub:"Il corpo, i sintomi · tut weh / Schmerzen haben",
+ words:["der Kopf|la testa|m","der Hals|il collo / la gola|m","die Brust|il petto|f","der Bauch|la pancia|m","der Rücken|la schiena|m","das Herz|il cuore|n","die Lunge|il polmone|f","die Atemnot|la dispnea|f|Haben Sie Atemnot?|Ha fiato corto?","der Schwindel|le vertigini|m","die Übelkeit|la nausea|f","das Erbrechen|il vomito|n","der Husten|la tosse|m"],
+ sentences:["Mir tut der Kopf weh.|Mi fa male la testa.","Ich habe Schmerzen in der Brust.|Ho dolore al petto.","Ist Ihnen schwindelig?|Ha le vertigini?","Bekommen Sie gut Luft?|Respira bene?","Haben Sie Herzrasen?|Ha il cuore che batte forte?","Bitte zeigen Sie mir, wo es weh tut.|Mi mostri dove fa male, per favore."],
+ dialogue:["Tu|Was haben Sie für Beschwerden?|Che disturbi ha?","Paziente|Ich bekomme schlecht Luft und huste viel.|Respiro male e tossisco molto.","Tu|Seit wann ist das so?|Da quando è così?","Paziente|Seit drei Tagen. In der Nacht ist es schlimmer.|Da tre giorni. Di notte è peggio.","Tu|Haben Sie auch Schmerzen in der Brust?|Ha anche dolore al petto?","Paziente|Ja, beim Einatmen sticht es.|Sì, quando inspiro mi punge."],
+ tip:{title:"tut weh · Schmerzen haben · mir ist…",html:`<p><b>Mir tut … weh</b> (singolare) / <b>Mir tun … weh</b> (plurale): <i>Mir tut der Bauch weh. Mir tun die Beine weh.</i></p><p><b>Ich habe …schmerzen</b>: Kopfschmerzen, Bauchschmerzen, Rückenschmerzen.</p><p><b>Mir ist + aggettivo</b> (dativo!): <i>Mir ist übel / schwindelig / kalt.</i></p>`}},
+{id:"med3",title:"Prämedikation",sub:"La visita preanestesiologica · Perfekt",
+ words:["die Narkose|l'anestesia|f","die Prämedikation|la premedicazione|f","nüchtern|a digiuno||Bitte bleiben Sie ab Mitternacht nüchtern.|Rimanga a digiuno da mezzanotte.","der Eingriff|l'intervento|m","die Vollnarkose|l'anestesia generale|f","die Spinalanästhesie|l'anestesia spinale|f","der Zahnersatz|la protesi dentaria|m|Haben Sie lockere Zähne oder Zahnersatz?|Ha denti mobili o protesi?","das Schlafapnoe-Syndrom|la sindrome delle apnee notturne|n","schnarchen|russare","die Belastbarkeit|la tolleranza allo sforzo|f|Schaffen Sie zwei Stockwerke ohne Pause?|Riesce a fare due piani senza fermarsi?","die Gerinnung|la coagulazione|f","das Beruhigungsmittel|il sedativo|n"],
+ sentences:["Hatten Sie schon einmal eine Narkose?|Ha già fatto un'anestesia?","Gab es dabei Probleme?|Ci sono stati problemi?","Haben Sie lockere Zähne?|Ha denti mobili?","Können Sie zwei Stockwerke ohne Pause gehen?|Riesce a salire due piani senza fermarsi?","Am Morgen nehmen Sie die Blutdrucktablette mit einem Schluck Wasser.|La mattina prenda la pastiglia della pressione con un sorso d'acqua.","Sie bekommen vorher eine Tablette zur Beruhigung.|Prima riceverà una pastiglia per rilassarsi."],
+ dialogue:["Tu|Hatten Sie schon einmal eine Operation?|Ha già avuto un'operazione?","Paziente|Ja, vor zehn Jahren am Knie.|Sì, dieci anni fa al ginocchio.","Tu|Haben Sie die Narkose gut vertragen?|Ha tollerato bene l'anestesia?","Paziente|Danach war mir sehr übel.|Dopo avevo molta nausea.","Tu|Dann geben wir Ihnen diesmal etwas gegen Übelkeit.|Allora questa volta le diamo qualcosa contro la nausea.","Paziente|Danke, das beruhigt mich.|Grazie, mi tranquillizza."],
+ tip:{title:"Perfekt: chiedere del passato",html:`<p><b>haben/sein + Partizip II</b> alla fine: <i>Ich <b>habe</b> die Narkose gut <b>vertragen</b>. Ich <b>bin</b> 2015 <b>operiert worden</b>.</i></p><p>Con i verbi di movimento e cambiamento si usa <b>sein</b>: <i>Ich bin gestürzt (sono caduto).</i></p><p>In Austria, a voce, il Perfekt si usa quasi sempre al posto del Präteritum. Eccezioni frequenti: <i>war, hatte</i>.</p>`}},
+{id:"med4",title:"Aufklärung",sub:"Il consenso informato · frasi con dass e wenn",
+ words:["die Aufklärung|il colloquio informativo / consenso|f","die Einwilligung|il consenso|f","unterschreiben|firmare||Bitte unterschreiben Sie hier.|Firmi qui, per favore.","das Risiko|il rischio|n","die Komplikation|la complicanza|f","selten|raro","häufig|frequente","die Heiserkeit|la raucedine|f","die Zahnschädigung|il danno dentale|f","die Beatmung|la ventilazione|f","der Beatmungsschlauch|il tubo endotracheale|m","die Bluttransfusion|la trasfusione|f"],
+ sentences:["Ich möchte Sie über die Narkose aufklären.|Vorrei informarla sull'anestesia.","Häufig kommt es zu Halsschmerzen oder Heiserkeit.|Spesso compaiono mal di gola o raucedine.","Sehr selten kann ein Zahn beschädigt werden.|Molto raramente si può danneggiare un dente.","Haben Sie noch Fragen?|Ha ancora domande?","Wenn Sie einverstanden sind, unterschreiben Sie bitte hier.|Se è d'accordo, firmi qui per favore.","Sie können Ihre Einwilligung jederzeit widerrufen.|Può revocare il consenso in qualsiasi momento."],
+ dialogue:["Tu|Ich erkläre Ihnen jetzt den Ablauf der Narkose.|Ora le spiego come si svolge l'anestesia.","Paziente|Ist das gefährlich?|È pericoloso?","Tu|Die Narkose ist heute sehr sicher, aber es gibt Risiken.|L'anestesia oggi è molto sicura, ma ci sono rischi.","Paziente|Welche denn?|Quali?","Tu|Häufig sind Halsschmerzen. Sehr selten werden Zähne beschädigt.|Frequente è il mal di gola. Molto raramente si danneggiano i denti.","Paziente|Gut, ich habe verstanden. Wo unterschreibe ich?|Bene, ho capito. Dove firmo?"],
+ tip:{title:"dass, wenn, ob: il verbo va in fondo",html:`<p>Nelle subordinate il verbo coniugato va <b>alla fine</b>:</p><table><tr><td>dass</td><td><i>Es ist wichtig, dass Sie nüchtern <b>bleiben</b>.</i></td></tr><tr><td>wenn</td><td><i>Wenn Sie Schmerzen <b>haben</b>, drücken Sie die Klingel.</i></td></tr><tr><td>ob</td><td><i>Ich weiß nicht, ob er allergisch <b>ist</b>.</i></td></tr></table><p>Per il consenso: <i>häufig</i> (frequente), <i>gelegentlich</i> (occasionale), <i>selten</i> (raro), <i>sehr selten</i> (molto raro).</p>`}},
+{id:"med5",title:"Im OP",sub:"Induzione e comunicazione in sala · imperativo con Sie",
+ words:["der OP|la sala operatoria|m","die Einleitung|l'induzione|f","die Maske|la maschera|f","der Sauerstoff|l'ossigeno|m","die Infusion|l'infusione|f","der Zugang|l'accesso venoso|m|Ich lege Ihnen jetzt einen Zugang.|Adesso le metto un accesso venoso.","intubieren|intubare","die Sättigung|la saturazione|f","der Blutdruck|la pressione arteriosa|m","der Puls|il polso / la frequenza|m","einatmen|inspirare","ausatmen|espirare"],
+ sentences:["Bitte atmen Sie tief ein und aus.|Inspiri ed espiri profondamente.","Es piekst jetzt kurz.|Adesso punge un attimo.","Das ist nur Sauerstoff.|È solo ossigeno.","Sie werden jetzt gleich müde.|Adesso le verrà sonno.","Sättigung fällt, bitte Maske dicht halten!|La saturazione scende, tenga la maschera ben chiusa!","Tubus liegt, beidseits belüftet.|Tubo in sede, ventilazione bilaterale."],
+ dialogue:["Tu|Guten Morgen! Wir kleben jetzt die EKG-Elektroden.|Buongiorno! Adesso attacchiamo gli elettrodi dell'ECG.","Paziente|Ich bin ein bisschen nervös.|Sono un po' nervoso.","Tu|Das ist ganz normal. Wir passen gut auf Sie auf.|È normalissimo. Ci prendiamo cura di lei.","Pflege|Zugang liegt, Infusion läuft.|Accesso in sede, infusione in corso.","Tu|Danke. Bitte atmen Sie jetzt tief durch die Maske.|Grazie. Adesso respiri profondamente nella maschera.","Paziente|Mir wird schwindelig…|Mi gira la testa…"],
+ tip:{title:"Imperativo con Sie e frasi brevi in sala",html:`<p>Imperativo di cortesia: <b>verbo + Sie</b> — <i>Atmen <b>Sie</b> tief ein. Öffnen <b>Sie</b> den Mund.</i> Più gentile con <i>bitte</i>.</p><p>Tra colleghi in sala si parla in stile telegrafico: <i>Tubus liegt. Sättigung 94. Blutdruck fällt. Noradrenalin bitte.</i></p><p>Verbi separabili: <i>ein</i>atmen → <i>Atmen Sie <b>ein</b></i>.</p>`}},
+{id:"med6",title:"Aufwachraum und Schmerz",sub:"Sala risveglio, dolore, nausea · modali",
+ words:["der Aufwachraum|la sala risveglio|m","das Schmerzmittel|l'analgesico|n","die Schmerzskala|la scala del dolore|f","die Übelkeit|la nausea|f","frieren|avere freddo / tremare","das Kältezittern|il brivido post-operatorio|n","die Klingel|il campanello|f","der Katheter|il catetere|m","die Schmerzpumpe|la pompa antalgica (PCA)|f","verlegen|trasferire||Sie werden gleich auf die Station verlegt.|Tra poco viene trasferito in reparto.","die Überwachung|il monitoraggio|f","der Verband|la medicazione|m"],
+ sentences:["Die Operation ist gut verlaufen.|L'operazione è andata bene.","Wie stark sind Ihre Schmerzen von null bis zehn?|Quanto è forte il dolore da zero a dieci?","Sie dürfen jetzt einen Schluck Wasser trinken.|Adesso può bere un sorso d'acqua.","Wenn Sie Schmerzen haben, drücken Sie hier.|Se ha dolore, prema qui.","Ihnen ist kalt, wir geben Ihnen eine warme Decke.|Ha freddo, le diamo una coperta calda.","Sie müssen noch eine Stunde zur Überwachung bleiben.|Deve restare ancora un'ora in osservazione."],
+ dialogue:["Paziente|Wo bin ich? Ist es schon vorbei?|Dove sono? È già finito?","Tu|Ja, Sie sind im Aufwachraum. Alles ist gut gegangen.|Sì, è in sala risveglio. È andato tutto bene.","Paziente|Ich habe Schmerzen am Bauch.|Ho dolore alla pancia.","Tu|Von null bis zehn, wie stark?|Da zero a dieci, quanto?","Paziente|Ungefähr sechs.|Circa sei.","Tu|Ich gebe Ihnen jetzt ein Schmerzmittel in die Infusion.|Adesso le do un analgesico nella flebo."],
+ tip:{title:"Verbi modali: dürfen, müssen, können, sollen",html:`<table><tr><td><b>dürfen</b></td><td>avere il permesso: <i>Sie dürfen trinken.</i></td></tr><tr><td><b>müssen</b></td><td>dovere: <i>Sie müssen liegen bleiben.</i></td></tr><tr><td><b>nicht dürfen</b></td><td>divieto: <i>Sie dürfen noch nicht aufstehen.</i></td></tr><tr><td><b>nicht müssen</b></td><td>non serve: <i>Sie müssen nicht nüchtern sein.</i></td></tr><tr><td><b>sollen</b></td><td>indicazione di altri: <i>Sie sollen viel trinken.</i></td></tr></table><p>Il verbo principale va all'infinito <b>in fondo</b>.</p>`}},
+{id:"med7",title:"Übergabe",sub:"Consegne a un collega (SBAR) · Präteritum nei rapporti",
+ words:["die Übergabe|la consegna|f","der Nachtdienst|il turno di notte|m","die Diagnose|la diagnosi|f","der Verlauf|il decorso|m","die Vitalparameter|i parametri vitali|p","stabil|stabile","kreislaufinstabil|emodinamicamente instabile","die Katecholamine|le catecolamine|p","der Befund|il referto|m","das Labor|il laboratorio / gli esami|n","die Empfehlung|la raccomandazione|f","beobachten|osservare / monitorare"],
+ sentences:["Ich übergebe Ihnen Herrn Huber, 72 Jahre.|Le consegno il signor Huber, 72 anni.","Er wurde heute an der Hüfte operiert.|Oggi è stato operato all'anca.","Intraoperativ war er kurz hypoton.|Durante l'intervento è stato brevemente ipoteso.","Aktuell ist er kreislaufstabil.|Attualmente è emodinamicamente stabile.","Das Hämoglobin liegt bei 9,2.|L'emoglobina è a 9,2.","Bitte kontrollieren Sie um 22 Uhr das Blutbild.|Per favore controlli l'emocromo alle 22."],
+ dialogue:["Tu|Kurze Übergabe: Frau Berger, 65, nach Darmoperation.|Consegna breve: signora Berger, 65 anni, dopo intervento intestinale.","Collega|Wie war der Verlauf?|Com'è stato il decorso?","Tu|Unauffällig, aber sie hatte Schmerzen. Sie hat eine Schmerzpumpe.|Regolare, ma aveva dolore. Ha una pompa antalgica.","Collega|Gibt es offene Befunde?|Ci sono referti in sospeso?","Tu|Das Labor von 18 Uhr steht noch aus.|Gli esami delle 18 sono ancora in attesa.","Collega|Alles klar, ich schaue es mir an.|Tutto chiaro, lo guardo io."],
+ tip:{title:"SBAR in tedesco",html:`<table><tr><td><b>S</b> Situation</td><td><i>Ich übergebe Frau X, 65, nach …</i></td></tr><tr><td><b>B</b> Background</td><td><i>Vorerkrankungen: … Sie nimmt …</i></td></tr><tr><td><b>A</b> Assessment</td><td><i>Aktuell stabil, Schmerz 3/10, …</i></td></tr><tr><td><b>R</b> Recommendation</td><td><i>Bitte kontrollieren Sie … / Bei … bitte …</i></td></tr></table><p>Nei rapporti scritti si usa il <b>Präteritum</b> e il passivo: <i>Die Patientin <b>wurde</b> operiert. Sie <b>war</b> kurz hypoton.</i></p>`}},
+{id:"med8",title:"Arztbrief und Dokumentation",sub:"Lettera di dimissione e cartella · passivo e Nominalstil",
+ words:["der Arztbrief|la lettera clinica|m","der Entlassungsbrief|la lettera di dimissione|m","die Aufnahme|il ricovero|f","die Entlassung|la dimissione|f","die Therapie|la terapia|f","die Weiterbehandlung|il proseguimento delle cure|f","der Hausarzt|il medico di base|m","komplikationslos|senza complicanze","postoperativ|postoperatorio","die Wundkontrolle|il controllo della ferita|f","die Medikation|la terapia farmacologica|f","die Wiedervorstellung|la nuova visita (controllo)|f"],
+ sentences:["Die stationäre Aufnahme erfolgte am 3. März.|Il ricovero è avvenuto il 3 marzo.","Der postoperative Verlauf gestaltete sich komplikationslos.|Il decorso postoperatorio è stato senza complicanze.","Die Patientin wurde in gutem Allgemeinzustand entlassen.|La paziente è stata dimessa in buone condizioni generali.","Wir empfehlen eine Wundkontrolle beim Hausarzt.|Raccomandiamo un controllo della ferita dal medico di base.","Eine Wiedervorstellung bei Beschwerden ist jederzeit möglich.|In caso di disturbi è sempre possibile tornare.","Mit freundlichen kollegialen Grüßen|Cordiali saluti tra colleghi"],
+ dialogue:["Oberärztin|Haben Sie den Arztbrief für Herrn Novak fertig?|Ha finito la lettera del signor Novak?","Tu|Fast. Ich schreibe gerade den Verlauf.|Quasi. Sto scrivendo il decorso.","Oberärztin|Schreiben Sie bitte auch die Medikation bei Entlassung dazu.|Scriva anche la terapia alla dimissione.","Tu|Natürlich. Soll ich eine Wiedervorstellung empfehlen?|Certo. Devo raccomandare una nuova visita?","Oberärztin|Ja, in zwei Wochen in unserer Ambulanz.|Sì, tra due settimane nel nostro ambulatorio.","Tu|Gut, dann schicke ich Ihnen den Brief zur Kontrolle.|Bene, allora le mando la lettera da controllare."],
+ tip:{title:"Lo stile della lettera clinica",html:`<p><b>Passivo</b>: <i>Der Patient <b>wurde</b> … <b>aufgenommen / operiert / entlassen</b>.</i></p><p><b>Nominalstil</b> (sostantivi invece di verbi): <i>Die Aufnahme <b>erfolgte</b> … · Die Operation <b>verlief</b> komplikationslos.</i></p><p>Struttura tipica: Diagnosen · Anamnese · Befunde · Therapie und Verlauf · Procedere / Empfehlung · Medikation bei Entlassung.</p>`}},
+{id:"med9",title:"Fachsprachprüfung",sub:"L'esame di tedesco medico: le tre parti",
+ words:["die Fachsprachprüfung|l'esame di lingua tecnica (FSP)|f","das Arzt-Patienten-Gespräch|il colloquio medico-paziente|n","das Arzt-Arzt-Gespräch|il colloquio tra medici|n","die Patientenvorstellung|la presentazione del caso|f","die Verdachtsdiagnose|la diagnosi di sospetto|f","die Differentialdiagnose|la diagnosi differenziale|f","das weitere Procedere|il procedere / i prossimi passi|n","die Ärztekammer|l'Ordine dei medici|f","laienverständlich|comprensibile ai non medici","der Fachbegriff|il termine tecnico|m","erklären|spiegare","zusammenfassen|riassumere"],
+ sentences:["Ich möchte Ihnen kurz eine Patientin vorstellen.|Vorrei presentarle brevemente una paziente.","Die Verdachtsdiagnose lautet akute Appendizitis.|La diagnosi di sospetto è appendicite acuta.","Differentialdiagnostisch kommt eine Gastroenteritis in Frage.|In diagnosi differenziale entra una gastroenterite.","Als weiteres Procedere schlage ich ein Abdomen-CT vor.|Come prossimo passo propongo una TC addome.","Das bedeutet, dass der Blinddarm entzündet ist.|Significa che l'appendice è infiammata.","Habe ich das richtig verstanden, dass …?|Ho capito bene che …?"],
+ dialogue:["Esaminatore|Bitte stellen Sie mir den Patienten vor.|Mi presenti il paziente, per favore.","Tu|Herr Wagner, 58 Jahre, stellte sich mit Thoraxschmerzen seit zwei Stunden vor.|Il signor Wagner, 58 anni, si è presentato con dolore toracico da due ore.","Esaminatore|Welche Verdachtsdiagnose haben Sie?|Che diagnosi di sospetto ha?","Tu|Ich denke an ein akutes Koronarsyndrom.|Penso a una sindrome coronarica acuta.","Esaminatore|Und wie erklären Sie das dem Patienten?|E come lo spiega al paziente?","Tu|Ein Herzkranzgefäß ist wahrscheinlich verengt, deshalb bekommt das Herz zu wenig Blut.|Probabilmente un'arteria del cuore è ristretta, per questo il cuore riceve poco sangue."],
+ tip:{title:"Come è fatta la FSP in Austria",html:`<p>Per lavorare come medico in Austria serve il tedesco a livello <b>C1</b> per la medicina, che si dimostra con l'esame dell'<b>Ärztekammer</b>. Le parti tipiche:</p><p><b>1. Arzt-Patienten-Gespräch</b>: anamnesi e spiegazione in parole semplici.<br><b>2. Dokumentation</b>: scrivere un breve rapporto o una lettera.<br><b>3. Arzt-Arzt-Gespräch</b>: presentare il caso a un collega con i termini tecnici.</p><p>Trucco: allena il <b>doppio registro</b>: <i>Appendizitis</i> col collega, <i>Blinddarmentzündung</i> col paziente.</p>`}}
+];
+window.AT_UNITS=[
+{id:"at1",title:"Wien im Alltag",sub:"Le parole austriache di tutti i giorni",
+ words:["der Paradeiser|il pomodoro (D: Tomate)|m","der Erdapfel|la patata (D: Kartoffel)|m","das Sackerl|il sacchetto (D: Tüte)|n|Brauchen Sie ein Sackerl?|Le serve un sacchetto?","die Semmel|il panino (D: Brötchen)|f","der Topfen|la ricotta / quark (D: Quark)|m","die Marille|l'albicocca (D: Aprikose)|f","das Obers|la panna (D: Sahne)|n","die Kassa|la cassa (D: Kasse)|f","der Jänner|gennaio (D: Januar)|m","heuer|quest'anno (D: dieses Jahr)","das Stiegenhaus|la tromba delle scale (D: Treppenhaus)|n","der Mistkübel|il bidone della spazzatura (D: Mülleimer)|m"],
+ sentences:["Zwei Semmeln und ein Kipferl, bitte.|Due panini e un cornetto, per favore.","Brauchen Sie ein Sackerl?|Le serve un sacchetto?","Heuer fahren wir im Jänner Ski.|Quest'anno a gennaio andiamo a sciare.","Bitte zahlen Sie an der Kassa.|Paghi alla cassa, per favore.","Einen Marillenknödel mit Obers, bitte.|Un canederlo all'albicocca con panna, per favore.","Der Mistkübel steht im Hof.|Il bidone è nel cortile."],
+ dialogue:["Verkäuferin|Grüß Gott! Was darf's sein?|Buongiorno! Cosa desidera?","Tu|Zwei Semmeln und ein halbes Kilo Paradeiser, bitte.|Due panini e mezzo chilo di pomodori, per favore.","Verkäuferin|Gern. Sonst noch was?|Volentieri. Altro?","Tu|Ein Topfengolatsche, bitte.|Una sfogliatina alla ricotta, per favore.","Verkäuferin|Brauchen Sie ein Sackerl?|Le serve un sacchetto?","Tu|Nein danke, ich hab eins mit. Baba!|No grazie, ce l'ho. Ciao!"],
+ tip:{title:"Österreichisches Deutsch",html:`<p>In Austria si parla tedesco standard, ma con un lessico proprio, soprattutto per il cibo e la vita quotidiana. Nei negozi e in ospedale a Vienna sentirai queste parole ogni giorno.</p><table><tr><td>Grüß Gott / Servus / Baba</td><td>buongiorno / ciao / ciao (saluto)</td></tr><tr><td>Paradeiser, Erdäpfel, Karfiol</td><td>pomodori, patate, cavolfiore</td></tr><tr><td>Jänner, heuer</td><td>gennaio, quest'anno</td></tr></table>`}},
+{id:"at2",title:"Behörden und Wohnung",sub:"Magistrat, Meldezettel, e-card, Hausverwaltung",
+ words:["der Meldezettel|il certificato di residenza|m","sich anmelden|registrare la residenza","das Magistrat|il comune / l'ufficio comunale|n","die e-card|la tessera sanitaria austriaca|f","die Sozialversicherung|la previdenza sociale|f","die ÖGK|la cassa malattia austriaca|f","die Hausverwaltung|l'amministrazione condominiale|f","die Betriebskosten|le spese condominiali|p","die Kaution|la cauzione|f","der Termin|l'appuntamento|m|Ich hätte gern einen Termin.|Vorrei un appuntamento.","das Formular|il modulo|n","ausfüllen|compilare"],
+ sentences:["Ich möchte mich anmelden.|Vorrei registrare la residenza.","Innerhalb von drei Tagen muss man sich anmelden.|Bisogna registrarsi entro tre giorni.","Meine e-card ist noch nicht angekommen.|La mia e-card non è ancora arrivata.","Sind die Betriebskosten in der Miete inbegriffen?|Le spese condominiali sono incluse nell'affitto?","Die Heizung funktioniert nicht, bitte schicken Sie jemanden.|Il riscaldamento non funziona, mandi qualcuno per favore.","Welche Unterlagen brauche ich?|Che documenti mi servono?"],
+ dialogue:["Tu|Grüß Gott, ich möchte mich in Wien anmelden.|Buongiorno, vorrei registrarmi a Vienna.","Impiegata|Haben Sie den Meldezettel ausgefüllt?|Ha compilato il Meldezettel?","Tu|Ja, und der Vermieter hat unterschrieben.|Sì, e il padrone di casa ha firmato.","Impiegata|Ihren Reisepass oder Personalausweis, bitte.|Il suo passaporto o carta d'identità, per favore.","Tu|Hier, bitte. Brauche ich sonst noch etwas?|Ecco. Mi serve altro?","Impiegata|Nein, das passt so. Hier ist Ihre Bestätigung.|No, va bene così. Ecco la sua conferma."],
+ tip:{title:"Konjunktiv II per chiedere con gentilezza",html:`<p>Negli uffici si chiede in modo cortese con il <b>Konjunktiv II</b>:</p><table><tr><td>Ich <b>hätte</b> gern einen Termin.</td><td>Vorrei un appuntamento.</td></tr><tr><td><b>Könnten</b> Sie mir helfen?</td><td>Potrebbe aiutarmi?</td></tr><tr><td><b>Wäre</b> es möglich, …?</td><td>Sarebbe possibile …?</td></tr></table><p>«Das passt so» è molto austriaco: va bene così.</p>`}},
+{id:"at3",title:"Im Spital in Österreich",sub:"Le parole austriache dell'ospedale",
+ words:["das Spital|l'ospedale (D: Krankenhaus)|n","die Ordination|lo studio medico (D: Praxis)|f","der Primar|il primario (D: Chefarzt)|m","der Oberarzt|il medico strutturato senior|m","der Assistenzarzt|il medico in formazione|m","der Turnusarzt|il medico in formazione generale|m","der Krankenstand|la malattia / assenza per malattia|m|Ich bin im Krankenstand.|Sono in malattia.","die Visite|il giro visita|f","der Journaldienst|il turno di guardia|m","die Ambulanz|l'ambulatorio ospedaliero|f","der Befund|il referto|m","die Rettung|l'ambulanza (D: Rettungsdienst)|f"],
+ sentences:["Ich arbeite im AKH auf der Anästhesie.|Lavoro all'AKH in anestesia.","Heute habe ich Journaldienst.|Oggi ho il turno di guardia.","Die Visite ist um acht Uhr.|Il giro visita è alle otto.","Der Primar möchte Sie sprechen.|Il primario vuole parlarle.","Die Rettung bringt einen Patienten in die Ambulanz.|L'ambulanza porta un paziente in ambulatorio.","Können Sie mir den Befund schicken?|Può mandarmi il referto?"],
+ dialogue:["Oberarzt|Servus, bist du heute im Journaldienst?|Ciao, oggi sei di guardia?","Tu|Ja, bis morgen früh.|Sì, fino a domattina.","Oberarzt|Die Rettung kündigt einen Polytrauma-Patienten an.|L'ambulanza annuncia un politraumatizzato.","Tu|Wann kommt er?|Quando arriva?","Oberarzt|In zehn Minuten. Kommst du mit in den Schockraum?|Tra dieci minuti. Vieni con me in shock room?","Tu|Natürlich, ich bin gleich da.|Certo, arrivo subito."],
+ tip:{title:"Du o Sie tra colleghi?",html:`<p>In molti ospedali austriaci tra medici ci si dà subito del <b>du</b> («Servus, ich bin der Thomas»), soprattutto in anestesia e in sala. Con il <b>Primar</b> e con i pazienti si usa <b>Sie</b>, finché non ti propongono il du.</p><p>Titoli: in Austria i titoli contano — <i>Herr Primar, Frau Oberärztin, Herr Doktor</i>.</p>`}}
+];
+
+
+/* ===== ServusDeutsch: adattatore per gli Extra, percorso medico/austriaco e compiti per Nikolina ===== */
+(function(){
+  const ARTS={der:"m",die:"f",das:"n"};
+  /* --- 3. unità di tedesco medico e austriaco, registrate come le altre lezioni --- */
+  function reg(list,lv){
+    (list||[]).forEach((u,i)=>{
+      u.lv=lv; u.week=i+1;
+      u.W=u.words.map(s=>{ let [de,it,g,ex,exIt]=s.split("|"); const m=de.match(/^(der|die|das) (.+)$/);
+        if(m&&(g==="m"||g==="f"||g==="n")) de=m[2]; if(g==="p") g="";
+        return addItem({key:"w:"+de,kind:"w",de,it,g:g||"",ex:ex||"",exIt:exIt||"",unit:u.id}); });
+      u.S=u.sentences.map(s=>{ const [de,it]=s.split("|"); return addItem({key:"s:"+de,kind:"s",de,it,unit:u.id}); });
+      u.D=u.dialogue.map(s=>{ const [who,de,it]=s.split("|"); return {who,de,it,me:who==="Tu"}; });
+      const hw=new Set(ALLW.map(x=>x.key)), hs=new Set(ALLS.map(x=>x.key));
+      u.W.forEach(it=>{ if(!hw.has(it.key)) ALLW.push(it); }); u.S.forEach(it=>{ if(!hs.has(it.key)) ALLS.push(it); });
+    });
+  }
+  try{ reg(window.MED_UNITS,"MED"); reg(window.AT_UNITS,"AT"); }catch(e){}
+
+  const X=()=>window.servusX||{};
+  const lvNow=()=>{ try{ return S.pathLv||"A1"; }catch(e){ return "A1"; } };
+  const A={
+    app:"servus",member:"giacomo",ui:"it",lang:"de-AT",langEn:"German (Austrian standard, as spoken in Vienna)",uiEn:"Italian",tName:"tedesco",
+    backup:false,reminders:false,
+    toast:m=>toast(m), speak:t=>speak(t),
+    addXP:n=>{ addXP(n); try{ render(); }catch(e){} },
+    xpDays:()=>S.xp||{}, level:lvNow,
+    gemKey:()=>localStorage.getItem("servus-gemini-key")||"", setGemKey:v=>localStorage.setItem("servus-gemini-key",v),
+    readHint:"Settings in Vienna and Austria; sometimes hospital life. Use Austrian vocabulary where natural (Jänner, Paradeiser…).",
+    topics:["Vita a Vienna","In ospedale","Al supermercato","Uffici e burocrazia","Casa e vicini","Trasporti (Wiener Linien)","Tempo libero","Notizie semplici"],
+    scenes:[["☕","Im Kaffeehaus","At a traditional Viennese coffee house; you are the waiter (Herr Ober): Melange, Verlängerter, Kipferl, paying."],
+      ["🛒","Beim Billa","At a Billa supermarket checkout in Vienna; you are the cashier (Sackerl, jö-Bonus card, paying)."],
+      ["🏛️","Am Magistrat","At the Vienna Magistrat registering residence (Meldezettel); you are the clerk."],
+      ["🩺","Prämedikationsgespräch","Pre-anaesthesia consultation: the learner is the anaesthetist; you are a 60-year-old patient before knee surgery with hypertension and a penicillin allergy."],
+      ["📝","Aufklärung","Informed consent for general anaesthesia: you are an anxious patient asking about risks; the learner is the anaesthetist."],
+      ["🔁","Übergabe","Handover in an Austrian hospital: the learner hands over a post-op patient to you, the night colleague; ask clarifying questions (du among colleagues)."],
+      ["🏠","Mit der Hausverwaltung","Phone call with the property management because the heating is broken; you are the clerk."],
+      ["🚇","Wiener Linien","Asking for directions in the U-Bahn; you are a friendly Viennese passenger."]],
+    sentences:(withD)=>{ const a=[];
+      try{ Object.keys(S.srs).forEach(k=>{ const it=ITEMS[k]; if(it&&it.kind==="s") a.push({t:it.de,tr:it.it}); }); }catch(e){}
+      try{ const LU=window.__LU||{}; const us=(LU[lvNow()]||LU.A1||[]); if(a.length<6) us.forEach(u=>(u.S||[]).forEach(it=>a.push({t:it.de,tr:it.it}))); if(withD) us.forEach(u=>(u.D||[]).forEach(d=>a.push({t:d.de,tr:d.it}))); }catch(e){}
+      const seen=new Set(); return a.filter(x=>x.t&&!seen.has(x.t)&&seen.add(x.t)); },
+    addWords:ws=>{ let n=0; const add=X().addWord;
+      ws.forEach(w=>{ const k=add?add(w.t,w.tr,w.ex||"","","extra"):null; if(k) n++; }); save(); return n; },
+    listen:lang=>{ const l=X().listen; if(!l) return Promise.reject(new Error("NOSR")); return l(lang).then(r=>{ if(r&&r.ok) return (r.alts||[]).join(" | "); throw new Error(r&&r.err||"no-speech"); }); },
+    extraTiles:[["med","🩺","Tedesco medico","Anestesia, reparto, Fachsprachprüfung",()=>unitsView("med")],["at","🇦🇹","Tedesco austriaco","Le parole di Vienna",()=>unitsView("at")],["itk","📮","Compiti per Nikolina","Italiano: assegna e valuta",()=>IT&&IT.open()]]
+  };
+  /* foto: in app la lettura del testo avviene sul telefono (ML Kit) */
+  if(window.AndroidTTS&&AndroidTTS.ocrPhoto){
+    const OCB={}; let ON=0; const _o=window.__ocrResult;
+    window.__ocrResult=function(id,json){ if(OCB[id]){ const f=OCB[id]; delete OCB[id]; let r={}; try{ r=JSON.parse(json); }catch(e){} f(r); return; } return _o&&_o.apply(this,arguments); };
+    A.ocr=src=>new Promise((res,rej)=>{ const id="px"+(++ON); OCB[id]=r=>{ if(r&&r.ok) res(r.text||""); else rej(new Error((r&&r.err)||"OCR")); }; AndroidTTS.ocrPhoto(src,id); });
+  }
+  const api=PLUS_INIT(A);
+  const P=window.PLUS;
+  function unitsView(kind){
+    const list=kind==="med"?window.MED_UNITS:window.AT_UNITS;
+    const dn=u=>[0,1,2].filter(i=>S.done[u.id+":"+i]).length;
+    P.show(kind==="med"?"Tedesco medico":"Tedesco austriaco",`<p class="mu">${kind==="med"?"Dal colloquio col paziente alla lettera di dimissione, fino alla Fachsprachprüfung. Livello consigliato: dalla B1, ma puoi iniziare prima.":"Le parole e le espressioni che senti ogni giorno a Vienna, al Magistrat e in ospedale."}</p>
+${list.map((u,i)=>`<div class="pc"><div style="display:flex;gap:8px;align-items:flex-start"><b style="flex:1">${i+1}. ${u.title}</b><span class="mu">${dn(u)}/3</span></div><div class="mu">${u.sub}</div>
+<div class="pg" style="grid-template-columns:repeat(4,1fr);margin-top:10px"><button class="pbtn ${S.done[u.id+":0"]?"s":""}" data-u="${u.id}|0" style="padding:9px 4px;font-size:13px">Parole</button><button class="pbtn ${S.done[u.id+":1"]?"s":""}" data-u="${u.id}|1" style="padding:9px 4px;font-size:13px">Frasi</button><button class="pbtn ${S.done[u.id+":2"]?"s":""}" data-u="${u.id}|2" style="padding:9px 4px;font-size:13px">Regola</button><button class="pbtn s" data-d="${u.id}" style="padding:9px 4px;font-size:13px">Dialogo</button></div></div>`).join("")}`);
+    const all=[...window.MED_UNITS,...window.AT_UNITS], by=id=>all.find(u=>u.id===id);
+    document.querySelectorAll("#px [data-u]").forEach(b=>b.onclick=()=>{ const [id,l]=b.dataset.u.split("|"); document.getElementById("px").classList.remove("on"); openLesson(by(id),+l); });
+    document.querySelectorAll("#px [data-d]").forEach(b=>b.onclick=()=>{ const u=by(b.dataset.d);
+      P.show(u.title,`<div class="pc"><button class="pbtn w" id="dAll">🔊 Ascolta tutto il dialogo</button></div>${u.D.map((d,i)=>`<div class="pc" style="${d.me?"border-color:var(--pri,#2563eb)":""}"><div class="mu">${d.who==="Tu"?"Tu":d.who}</div><b data-ds="${i}" style="cursor:pointer">🔊 ${d.de}</b><div class="mu">${d.it}</div></div>`).join("")}<button class="pbtn s w" id="dBk">‹ ${kind==="med"?"Tedesco medico":"Tedesco austriaco"}</button>`);
+      document.querySelectorAll("#px [data-ds]").forEach(x=>x.onclick=()=>speak(u.D[+x.dataset.ds].de));
+      document.querySelector("#px #dAll").onclick=async()=>{ for(const d of u.D){ speak(d.de); await new Promise(r=>setTimeout(r,Math.min(9000,900+d.de.length*85))); if(!document.getElementById("px").classList.contains("on")) break; } };
+      document.querySelector("#px #dBk").onclick=()=>unitsView(kind);
+      try{ if(!S.done[u.id+":d"]){ S.done[u.id+":d"]=1; addXP(3); save(); } }catch(e){} });
+  }
+  /* 10. compiti d'italiano per Nikolina: stesso collegamento della Lernkontrolle */
+  const IT=window.ITASKS_INIT?ITASKS_INIT({role:"teacher",cfgKey:"servus-nk-cfg",toast:m=>toast(m),speakIt:t=>{ try{ const u=new SpeechSynthesisUtterance(t); u.lang="it-IT"; speechSynthesis.speak(u); }catch(e){} },addXP:()=>{}}):null;
+  const _r=render;
+  render=function(){ _r.apply(this,arguments); try{ if(TAB==="learn"&&!document.getElementById("plusCta")){ const v=document.getElementById("view"); const nk=document.getElementById("nkCta"); (nk||v.firstElementChild)?(nk||v.firstElementChild).insertAdjacentHTML(nk?"afterend":"beforebegin",api.cta()):v.insertAdjacentHTML("afterbegin",api.cta()); document.getElementById("plusCta").onclick=api.open; } }catch(e){} };
+  window.plusOpen=api.open;
+  try{ if(!(typeof SES!=="undefined"&&SES)) render(); }catch(e){}
+})();
+
+</script>
 </body>
 </html>
