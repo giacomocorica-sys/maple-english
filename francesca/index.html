@@ -1130,6 +1130,7 @@ window.__PLUS_CFG={app:"fra",member:"francesca",ui:"it",lang:"en-GB",langEn:"Bri
  readHint:"Everyday life in the UK or Europe; occasionally police or safety topics.",
  topics:["Vita quotidiana","Viaggi","Cibo e ristoranti","Amici e tempo libero","Lavoro","Polizia e sicurezza","Notizie semplici","Salute"],
  me:"Francesca: Italian, about to become a police officer in Italy; Giacomo is her brother", /*learnerMe*/
+ askHints:["Differenza tra «make» e «do»?","Quando si usa il present perfect?","«Since» o «for»?","Come si dice «sporgere denuncia»?","Perché «the police are» e non «is»?","Cosa vuol dire «I'm good»?"],
  scenes:[["🗺️","Helping a lost tourist","The learner is an Italian police officer; you are a British tourist who is lost and asks for directions to the station and the cathedral."],
   ["🚓","Reporting a theft","The learner is a police officer taking a report; you are a tourist whose wallet was stolen on the metro. Answer her questions."],
   ["☕","At a London café","The learner orders breakfast in a café in London; you are the waiter."],
@@ -1288,11 +1289,12 @@ const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
 let REC=null;
 function stopListen(){ try{ REC&&REC.abort(); }catch(e){} REC=null; }
 const canListen=()=>!!(A.listen||SRc);
-function listen(){
-  if(A.listen) return A.listen(A.lang);
+function listen(lang){
+  lang=lang||A.lang;
+  if(A.listen) return A.listen(lang);
   return new Promise((res,rej)=>{
     if(!SRc){ rej(new Error("NOSR")); return; }
-    stopListen(); const r=new SRc(); REC=r; r.lang=A.lang; r.interimResults=false; r.maxAlternatives=3; r.continuous=false;
+    stopListen(); const r=new SRc(); REC=r; r.lang=lang; r.interimResults=false; r.maxAlternatives=3; r.continuous=false;
     let done=false;
     r.onresult=e=>{ done=true; const alts=[...e.results[0]].map(x=>x.transcript); res(alts.join(" | ")); };
     r.onerror=e=>{ if(!done){ done=true; rej(new Error(e.error||"error")); } };
@@ -1317,6 +1319,7 @@ const T=A.tName; /* nome della lingua che si impara, nella lingua dell'interfacc
 function hub(){
   stopListen();
   const tiles=[
+    ["ask","❓",L("Chiedi all'AI","Frag die KI"),L("Spiegazioni su grammatica, parole, frasi","Erklärungen zu Grammatik, Wörtern, Sätzen")],
     ["pron","🎤",L("Pronuncia","Aussprache"),L("Ripeti e scopri cosa non si capisce","Nachsprechen und prüfen")],
     ["chat","💬",L("Conversazione","Gespräch"),L("Parla con l'AI in situazioni reali","Mit der KI echte Situationen üben")],
     ["read","📖",L("Letture e ascolto","Lesen & Hören"),L("Testi, domande e dettato","Texte, Fragen und Diktat")],
@@ -1328,7 +1331,7 @@ function hub(){
   if(A.reminders!==false) tiles.push(["rem","⏰",L("Promemoria","Erinnerungen"),L("Nel calendario del telefono","Im Kalender des Handys")]);
   (A.extraTiles||[]).forEach(t=>tiles.push(t));
   show(L("Extra","Extras"),`<div class="pg">${tiles.map(t=>`<button class="tile" data-go="${t[0]}"><i>${t[1]}</i><b>${E(t[2])}</b><span>${E(t[3])}</span></button>`).join("")}</div>`,false);
-  $$p("[data-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.go; ({pron,chat,read,write,photo,lb,bk,rem})[k]?({pron,chat,read,write,photo,lb,bk,rem})[k]():(A.extraTiles||[]).find(t=>t[0]===k)[4](); });
+  $$p("[data-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.go; ({ask,pron,chat,read,write,photo,lb,bk,rem})[k]?({ask,pron,chat,read,write,photo,lb,bk,rem})[k]():(A.extraTiles||[]).find(t=>t[0]===k)[4](); });
 }
 
 /* ================= 1. PRONUNCIA ================= */
@@ -1452,6 +1455,54 @@ function talk(title,desc){
   turn("");
 }
 
+/* ================= CHIEDI ALL'AI ================= */
+function fmt(t){ return E(String(t||"")).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|\n)[-•] (.+)/g,"$1• $2").replace(/\n/g,"<br>"); }
+const ASKK="plus-ask-"+(A.app||"x");
+function askList(){ try{ return JSON.parse(localStorage.getItem(ASKK)||"[]"); }catch(e){ return []; } }
+function ask(pre){
+  const list=askList(), hints=A.askHints||[];
+  show(L("Chiedi all'AI","Frag die KI"),`<div class="pc"><div class="mu" style="margin-bottom:8px">${L(`Chiedi qualsiasi cosa sul ${T}: una regola, la differenza tra due parole, il senso di una frase, come si dice qualcosa. L'AI ti risponde in italiano, al tuo livello, con esempi.`,`Frag alles zum ${T}: eine Regel, den Unterschied zwischen zwei Wörtern, den Sinn eines Satzes, wie man etwas sagt. Die KI antwortet auf Deutsch, passend zu deinem Niveau, mit Beispielen.`)}</div>
+  <textarea id="aq" rows="3" placeholder="${L("Es. Qual è la differenza tra…","Z. B. Was ist der Unterschied zwischen…")}" style="width:100%;box-sizing:border-box">${E(pre||"")}</textarea>
+  <div style="display:flex;gap:8px;margin-top:8px">${canListen()?`<button class="pbtn s" id="aMic" style="flex:none">🎙️</button>`:""}<button class="pbtn w" id="aGo">${L("Spiegami","Erklär mir das")}</button></div>
+  ${hints.length?`<div class="mu" style="margin:12px 0 6px">${L("Idee","Ideen")}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${hints.map((h,i)=>`<button class="chip" data-ah="${i}">${E(h)}</button>`).join("")}</div>`:""}</div>
+  ${list.length?`<h3 style="margin:16px 0 8px">${L("Domande salvate","Gespeicherte Fragen")}</h3>${list.slice(0,30).map((x,i)=>`<button class="pc" data-ao="${i}" style="display:block;width:100%;text-align:left;margin-bottom:8px"><b>${E(x.a.title||x.q)}</b><div class="mu small">${E(x.q)}</div></button>`).join("")}`:""}`);
+  const q=$p("#aq");
+  $$p("[data-ah]").forEach(b=>b.onclick=()=>{ q.value=hints[+b.dataset.ah]; q.focus(); });
+  $$p("[data-ao]").forEach(b=>b.onclick=()=>{ const x=list[+b.dataset.ao]; askShow(x.q,x.a,x.h||[],true); });
+  if($p("#aMic")) $p("#aMic").onclick=async()=>{ const b=$p("#aMic"); b.textContent="…"; try{ const h=String(await listen(A.ui==="de"?"de-AT":"it-IT")||"").split(" | ")[0]; if(h) q.value=(q.value?q.value+" ":"")+h; }catch(e){ toast((e&&e.message)||String(e)); } b.textContent="🎙️"; };
+  $p("#aGo").onclick=()=>{ const v=q.value.trim(); if(!v){ toast(L("Scrivi la domanda","Schreib deine Frage")); return; } askRun(v,[]); };
+}
+async function askRun(question,hist){
+  const lv=(()=>{ try{ return A.level()||"A2"; }catch(e){ return "A2"; } })(), me=A.me?` The learner is ${A.me}.`:"";
+  const sys=`You are a warm, patient ${A.langEn} teacher. The learner's language is ${A.uiEn}; their ${A.langEn} level is about ${lv}.${me} Answer their question in ${A.uiEn}, clearly and briefly (about 80-200 words), adapted to their level, without jargon (if you use a grammar term, explain it). Use **bold** for key forms and "- " for short lists. Give 2-4 natural example sentences in ${A.langEn}${/Austria|de-AT/i.test(A.langEn+(A.lang||""))?" (Austrian usage where relevant)":""} with ${A.uiEn} translation. If useful, list 0-6 words or phrases worth learning. If the question is not about language, still answer briefly and kindly. Answer ONLY as JSON: {"title":"<short title in ${A.uiEn}>","explain":"<explanation in ${A.uiEn}>","examples":[{"t":"<${A.langEn}>","tr":"<${A.uiEn}>"}],"words":[{"t":"<${A.langEn} word with article if noun>","tr":"<${A.uiEn}>"}],"tip":"<optional one-line tip in ${A.uiEn}>"}`;
+  const contents=hist.concat([{role:"user",parts:[{text:question}]}]);
+  show(L("Chiedi all'AI","Frag die KI"),`<div class="pc"><b>${E(question)}</b><p class="mu">⏳ ${L("L'AI sta preparando la spiegazione…","Die KI bereitet die Erklärung vor…")}</p></div>`,()=>ask());
+  try{
+    const a=await gem(contents,{system:sys,json:true,temp:0.4,max:1200});
+    const h=contents.concat([{role:"model",parts:[{text:JSON.stringify(a)}]}]);
+    const first=hist.length?(hist[0].parts[0].text):question; const l=askList().filter(x=>!(hist.length&&x.q===first));
+    l.unshift({q:first,a,h,t:Date.now()}); localStorage.setItem(ASKK,JSON.stringify(l.slice(0,40)));
+    askShow(question,a,h,false);
+  }catch(e){ gemErr(e,()=>askRun(question,hist)); if(e&&e.message!=="NOKEY") ask(question); }
+}
+function askShow(question,a,h,fromList){
+  const ex=(a.examples||[]).filter(x=>x&&x.t), ws=(a.words||[]).filter(x=>x&&x.t&&x.tr);
+  show(a.title||L("Spiegazione","Erklärung"),`<div class="pc"><div class="mu small" style="margin-bottom:6px">❓ ${E(question)}</div><div style="line-height:1.55">${fmt(a.explain)}</div>${a.tip?`<div class="mu" style="margin-top:8px">💡 ${fmt(a.tip)}</div>`:""}</div>
+  ${ex.length?`<div class="pc"><b>${L("Esempi","Beispiele")}</b>${ex.map((x,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><button class="pbtn s" data-as="${i}" style="flex:none;padding:6px 10px">🔊</button><div><b>${E(x.t)}</b><div class="mu small">${E(x.tr||"")}</div></div></div>`).join("")}</div>`:""}
+  ${ws.length?`<div class="pc"><b>${L("Parole utili","Nützliche Wörter")}</b><div class="mu" style="margin:6px 0">${ws.map(w=>`<b>${E(w.t)}</b> – ${E(w.tr)}`).join("<br>")}</div><button class="pbtn s" id="aW">➕ ${ws.length===1?L("Aggiungi 1 parola al ripasso","1 Wort zur Wiederholung"):L(`Aggiungi ${ws.length} parole al ripasso`,`${ws.length} Wörter zur Wiederholung`)}</button></div>`:""}
+  <div class="pc"><b>${L("Hai un'altra domanda su questo?","Noch eine Frage dazu?")}</b><textarea id="aF" rows="2" style="width:100%;box-sizing:border-box;margin-top:6px" placeholder="${L("Es. Puoi farmi un altro esempio?","Z. B. Kannst du noch ein Beispiel geben?")}"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="pbtn s" id="aMore" style="flex:1">${L("Altri esempi","Mehr Beispiele")}</button><button class="pbtn s" id="aEasy" style="flex:1">${L("Più semplice","Einfacher")}</button></div>
+  <button class="pbtn w" id="aF2" style="margin-top:8px">${L("Chiedi","Fragen")}</button></div>
+  <button class="pbtn s w" id="aNew">❓ ${L("Nuova domanda","Neue Frage")}</button>`,()=>ask());
+  $$p("[data-as]").forEach(b=>b.onclick=()=>say(ex[+b.dataset.as].t));
+  if($p("#aW")) $p("#aW").onclick=()=>{ const n=addWords(ws); toast(n===1?L("1 parola aggiunta","1 Wort hinzugefügt"):L(n+" parole aggiunte",n+" Wörter hinzugefügt")); $p("#aW").disabled=true; };
+  const follow=t=>askRun(t,h);
+  $p("#aF2").onclick=()=>{ const v=$p("#aF").value.trim(); if(v) follow(v); };
+  $p("#aMore").onclick=()=>follow(L("Dammi altri 4 esempi diversi, sempre semplici.","Gib mir 4 weitere, andere einfache Beispiele."));
+  $p("#aEasy").onclick=()=>follow(L("Spiegamelo in modo ancora più semplice, come a un principiante.","Erklär es mir noch einfacher, wie für Anfänger."));
+  $p("#aNew").onclick=()=>ask();
+  if(ex.length&&!fromList) say(ex[0].t);
+}
 /* ================= 5. LETTURE, ASCOLTO, DETTATO ================= */
 function read(){
   const lv=(A.level&&A.level())||"A2";
@@ -1677,7 +1728,7 @@ function keyCard(host,h2){
   q("#pkSv").onclick=async()=>{ const v=cleanKeyP(q("#pkIn").value); if(!v){ M(L("Incolla prima la chiave","Zuerst den Schlüssel einfügen"),false); return; } M(L("Provo la chiave…","Teste den Schlüssel…")); const r=await testKey(v); if(!r.ok){ M(r.msg,false); return; } try{ A.setGemKey(v); }catch(e){} localStorage.removeItem("plus-gem-model"); localStorage.removeItem("plus-gem-models"); localStorage.removeItem(QK); keyCard(host,h2); const m=host.querySelector("#pkM"); if(m){ m.textContent=L("Chiave salvata e funzionante ✓","Schlüssel gespeichert und funktioniert ✓"); m.style.color="#16a34a"; } };
   q("#pkNew").onclick=()=>{ const u="https://aistudio.google.com/app/apikey"; try{ if(window.AndroidTTS&&AndroidTTS.openUrl){ AndroidTTS.openUrl(u); return; } }catch(e){} window.open(u,"_blank"); };
 }
-const api={keyCard,open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
+const api={keyCard,ask,open:hub,pron,chat,read,write,photo,lb,bk,rem,gem,show,listen,dictation,
   cta:()=>`<button class="card plus-cta" id="plusCta"><span style="font-size:26px">✨</span><span><b>${L("Extra: parla, leggi, scrivi","Extras: sprechen, lesen, schreiben")}</b><span class="mu small" style="display:block;opacity:.7;font-size:13px">${L("Pronuncia, conversazione con l'AI, letture, foto…","Aussprache, KI-Gespräch, Texte, Fotos…")}</span></span><span style="font-size:22px;opacity:.5">›</span></button>`};
 window.PLUS=api; return api;
 };
