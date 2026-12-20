@@ -6,7 +6,7 @@ const CACHE_NAME = 'flutter-app-cache';
 const RESOURCES = {"index.html": "cd45dadcb09cb0673b0abaf4934b9d21",
 "/": "cd45dadcb09cb0673b0abaf4934b9d21",
 "manifest.json": "f5e19cd7d7db9c00f6796255bd845dfe",
-"version.json": "cabdb7215b6f31b4006ace3eb201ed33",
+"version.json": "446f1f6a3cce795beca56cdac8350b4b",
 "flutter.js": "f393d3c16b631f36852323de8e583132",
 "pdfjs/cmaps/KSC-Johab-H.bcmap": "45d61007e3761bb08e3479971b7cea94",
 "pdfjs/cmaps/GBT-H.bcmap": "4e90c37287e2b90c921e4a19c57d6608",
@@ -253,8 +253,8 @@ const RESOURCES = {"index.html": "cd45dadcb09cb0673b0abaf4934b9d21",
 "tess/lang/deu.traineddata.gz": "ea13c902a5167b69c57a332a6b01c873",
 "tess/lang/ita.traineddata.gz": "eb3e196f2af29db0296eeb81b781c17d",
 "tess/worker.min.js": "b1ab464237e687b323da236fff45ba05",
-"flutter_bootstrap.js": "2fd29f8b834ac8baedf09624ef44f257",
-"main.dart.js": "80b3ca59b9f2ecbae4c76d62ff8a59bb"};
+"flutter_bootstrap.js": "5bbf38a697d5fdd7adf1077ccf5f88df",
+"main.dart.js": "5012d9e17c32ea4709a820a9da472662"};
 // The application shell files that are downloaded before a service worker can
 // start.
 const CORE = ["main.dart.js",
