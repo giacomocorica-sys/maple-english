@@ -13240,7 +13240,7 @@ function viewPhrases(){
 }
 
 /* ---------- DIZIONARIO ---------- */
-let DQ="", DF="all", DLIM=60, VT="Präsens", DCACHE=null, BIG=null, DEMAP=null, ITMAP=null, dqTimer=null;
+let DQ="", DF="all", DLIM=60, VT="Scelti", DCACHE=null, BIG=null, DEMAP=null, ITMAP=null, dqTimer=null;
 const isMed=i=>i.unit==="gl:med"||["u8","u12"].includes(i.unit)||/^ph:(Anestesia|Terapia intensiva|Consegne|Sala operatoria|Dolore)/.test(i.unit);
 const fold=s=>norm(s).replace(/ae/g,"a").replace(/oe/g,"o").replace(/ue/g,"u");
 const itToks=s=>String(s).replace(/\([^)]*\)/g," ").split(/[,;\/]/).map(fold).filter(Boolean);
@@ -13317,9 +13317,9 @@ function viewVerbs(){
     $("#dlist").querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>speak(b.dataset.say));
     $("#dlist").querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{ const e=shown[+b.dataset.d]; e.big?bigDetail(e):e.k==="v"?verbDetail(e.verb):wordDetail(e.item); });
     $("#dvt").innerHTML=DF==="v"&&!DQ?`<div class="card"><h3>Allenamento verbi</h3><div class="mute small" style="margin-bottom:10px">12 domande nel tempo che scegli.</div>
-      <select id="vtsel" style="margin-bottom:10px">${TENSES.filter(t=>t!=="Imperativ").map(t=>`<option ${t===VT?"selected":""}>${t}</option>`).join("")}</select>
+      ${tenseBtn("vtP")}<select id="vtsel" style="margin-bottom:10px"><option value="Scelti" ${VT==="Scelti"?"selected":""}>I miei tempi (${esc(myTenses().join(", "))})</option>${TENSES.filter(t=>t!=="Imperativ").map(t=>`<option ${t===VT?"selected":""}>${t}</option>`).join("")}</select>
       <div class="grid2"><button class="btn" id="vAll">Tutti i verbi</button><button class="btn sec" id="vIrr">Solo irregolari</button></div></div>`:"";
-    if($("#vtsel")){ $("#vtsel").onchange=e=>{VT=e.target.value;}; $("#vAll").onclick=()=>startVerbs(VERBS,VT); $("#vIrr").onclick=()=>startVerbs(VERBS.filter(v=>!v.weak),VT); }
+    if($("#vtsel")){ $("#vtP").onclick=()=>tensePicker(draw); $("#vtsel").onchange=e=>{VT=e.target.value;}; $("#vAll").onclick=()=>startVerbs(VERBS,VT); $("#vIrr").onclick=()=>startVerbs(VERBS.filter(v=>!v.weak),VT); }
   };
   draw();
   $("#dq").oninput=e=>{DQ=e.target.value;DLIM=60;clearTimeout(dqTimer);dqTimer=setTimeout(draw,120);};
@@ -13758,10 +13758,26 @@ function startListening(){
   const keys=shuffle(learned()).slice(0,10); if(!keys.length) return;
   startSession(keys.map(k=>{const it=ITEMS[k]; return it.kind==="s"?{t:"arrange",audio:true,item:it}:{t:"listen",item:it};}),{title:"Ascolto"});
 }
+const VT_PRACT=TENSES.filter(t=>t!=="Imperativ");
+function myTenses(){ const a=(S.set&&S.set.vtenses||[]).filter(t=>VT_PRACT.includes(t)); return a.length?a:["Präsens","Perfekt","Präteritum"]; }
+function tensePicker(after){
+  const sel=new Set(myTenses());
+  const draw=()=>{ modal(`<h2>Tempi da imparare</h2><div class="mute small" style="margin-bottom:12px">Scegli i tempi verbali che vuoi allenare. Valgono per «Allenamento verbi», per i verbi consigliati e per i verbi nel ripasso. Ogni domanda usa uno dei tempi scelti, con tutte le persone.</div>
+    ${VT_PRACT.map(t=>`<label class="row" style="padding:9px 0;border-bottom:1px solid var(--line);gap:10px"><input type="checkbox" data-vt="${esc(t)}" ${sel.has(t)?"checked":""} style="width:auto;transform:scale(1.25)"><span style="flex:1"><b>${esc(t)}</b><div class="mute small">${esc(TENSE_NOTE[t]||"")}</div></span></label>`).join("")}
+    <div class="grid2" style="margin-top:14px"><button class="btn sec" id="tpB">Solo le basi</button><button class="btn sec" id="tpA">Tutti</button></div>
+    <button class="btn" id="tpS" style="margin-top:8px">Salva</button><button class="btn ghost" id="tpX" style="margin-top:6px">Annulla</button>`);
+    document.querySelectorAll("[data-vt]").forEach(c=>c.onchange=()=>{ const t=c.dataset.vt; if(c.checked) sel.add(t); else if(sel.size>1) sel.delete(t); else c.checked=true; });
+    $("#tpB").onclick=()=>{ sel.clear(); ["Präsens","Perfekt","Präteritum"].forEach(t=>sel.add(t)); draw(); };
+    $("#tpA").onclick=()=>{ VT_PRACT.forEach(t=>sel.add(t)); draw(); };
+    $("#tpX").onclick=closeModal;
+    $("#tpS").onclick=()=>{ S.set.vtenses=VT_PRACT.filter(t=>sel.has(t)); save(); closeModal(); toast("Tempi salvati: "+S.set.vtenses.join(", ")); if(after) after(); };
+  }; draw();
+}
+function tenseBtn(id){ return `<button class="btn sec" id="${id}" style="text-align:left;margin-bottom:10px">📚 Tempi da imparare: <b>${esc(myTenses().join(", "))}</b></button>`; }
 function startVerbs(list,tense,n){
-  tense=tense||"Präsens";
-  let last=-1; const steps=[...Array(n||12)].map(()=>{ const v=pick(list); let p=Math.floor(Math.random()*6); if(list.length===1){ p=(last+1)%6; last=p; } return {t:"verb",v,p,tense,mc:Math.random()<.35}; });
-  startSession(steps,{title:"Verbi · "+tense});
+  const mine=!tense||tense==="Scelti";
+  let last=-1; const steps=[...Array(n||12)].map(()=>{ const v=pick(list); let p=Math.floor(Math.random()*6); if(list.length===1){ p=(last+1)%6; last=p; } return {t:"verb",v,p,tense:mine?pick(myTenses()):tense,mc:Math.random()<.35}; });
+  startSession(steps,{title:"Verbi · "+(mine?myTenses().join(", "):tense)});
 }
 
 /* =========================================================
@@ -14779,7 +14795,7 @@ window.LV_DATA.C2=[
         const n=vbList().length;
         L.insertAdjacentHTML("afterbegin",n?`<button class="btn" id="vbMineGo" style="margin-top:8px">Allena i miei verbi (${n})</button>`
           :`<div class="empty">Non hai ancora verbi nel tuo studio.<br>Tocca il <b>+</b> accanto a un verbo per aggiungerlo.</div>`);
-        const g=$("#vbMineGo"); if(g) g.onclick=()=>startVerbs(myVerbs(),"Präsens");
+        const g=$("#vbMineGo"); if(g) g.onclick=()=>startVerbs(myVerbs(),"Scelti");
       }
     }catch(e){}
   };
@@ -14862,7 +14878,7 @@ window.LV_DATA.C2=[
           S.srs[key]={b:0,d:Date.now()}; n++; } });
         save(); DCACHE=null; BIG=null; FRQ=null; toast(n+" verbi aggiunti allo studio"); vbRows(); };
       const rv=$("#recRev"); if(rv) rv.onclick=()=>startReview();
-      $("#recTrain").onclick=()=>{ const L2=r.slice(0,10).map(x=>x.v); if(!L2.length){ toast("Nessun verbo da allenare"); return; } startVerbs(L2,"Präsens"); };
+      $("#recTrain").onclick=()=>{ const L2=r.slice(0,10).map(x=>x.v); if(!L2.length){ toast("Nessun verbo da allenare"); return; } startVerbs(L2,"Scelti"); };
     }catch(e){}
   };
   const _vbv2=viewVb;
@@ -14870,7 +14886,8 @@ window.LV_DATA.C2=[
     _vbv2.apply(this,arguments);
     try{
       if(VBSEL) return;
-      const ch=$("#view .chips"); if(!ch||ch.querySelector('[data-f="rec"]')) return;
+      const ch=$("#view .chips"); if(ch&&!$("#vtPick")){ ch.insertAdjacentHTML("beforebegin",tenseBtn("vtPick")); $("#vtPick").onclick=()=>tensePicker(()=>viewVb()); }
+      if(!ch||ch.querySelector('[data-f="rec"]')) return;
       const first=ch.querySelector('[data-f="all"]');
       const html=`<button class="chip ${VBF==="rec"?"on":""}" data-f="rec">Consigliati</button>`;
       if(first) first.insertAdjacentHTML("afterend",html); else ch.insertAdjacentHTML("afterbegin",html);
@@ -14881,7 +14898,7 @@ window.LV_DATA.C2=[
   /* ripasso: per i verbi, una volta su due, esercizio di coniugazione */
   function verbStep(it,v){
     const r=S.srs[it.key]||{b:0};
-    const tenses=r.b>=3?["Präsens","Perfekt","Präteritum"]:["Präsens","Präsens","Perfekt"];
+    const my=myTenses(); const tenses=r.b>=3||!my.includes("Präsens")?my:my.concat(["Präsens"]);
     return {t:"verb",v,p:Math.floor(Math.random()*6),tense:pick(tenses),mc:r.b<2||Math.random()<.35,item:it};
   }
   startReview=function(force){
