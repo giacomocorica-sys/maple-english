@@ -16972,6 +16972,500 @@ G.ITCONJ={P,PIMP,T,TBY,conj,form,say,
   persons:t=>t==="ger"||t==="part"?[-1]:t==="impv"?[1,2,3,4,5]:[0,1,2,3,4,5]};
 })(typeof window!=="undefined"?window:globalThis);
 
+/* Extra 2 (25/12/2026): Fachsprachprüfung, quaderno errori, esame, testi propri, telefonate, Wienerisch, shadowing */
+(window.PLUS_EXT=window.PLUS_EXT||[]).push(function(H){
+const {A,L,E,T,show,$p,$$p,gem,gemErr,listen,canListen,stopListen,say,sayWait,toast,addWords,fmt,errList,logErr,ERRK,hub}=H;
+const lvl=()=>{ try{ return A.level()||"A2"; }catch(e){ return "A2"; } };
+const UI=A.uiEn, LG=A.langEn, SV=A.app==="servus";
+const uiLang=A.ui==="de"?"de-AT":"it-IT";
+const mmss=s=>{ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+const nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[.,!?;:«»"„“”'’()\-–]/g," ").replace(/\s+/g," ").trim();
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=Array(n+1).fill(0).map((_,j)=>j); for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+const close=(a,b)=>{ a=nrm(a); b=nrm(b); if(a===b) return 2; return lev(a,b)<=Math.max(1,Math.floor(b.length/12))?1:0; };
+const store=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+const load=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)||"null"); return v==null?d:v; }catch(e){ return d; } };
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- conversazione a voce generica (paziente, telefono, primario) ---------- */
+function dialog(o){
+  const hist=[]; let live=false, phase="", ended=false; const t0=Date.now();
+  show(o.title,`${o.intro?`<div class="pc mu">${o.intro}</div>`:""}${o.secs?`<div id="dTm" class="mu" style="text-align:center;font-weight:700;margin:4px 0">⏱ ${mmss(o.secs)}</div>`:""}<div id="cm"></div>
+  <div class="pc" style="position:sticky;bottom:0"><button class="pbtn w" id="dLive" style="font-size:17px;padding:14px">🎙️ ${L("Parla dal vivo","Live sprechen")}</button>
+  <div id="dSt" class="mu" style="text-align:center;margin:6px 0;min-height:18px"></div>
+  <div style="display:flex;gap:8px"><input id="di" placeholder="${L(`…oppure scrivi in ${T}`,`…oder auf ${T} schreiben`)}"><button class="pbtn" id="ds" style="flex:none">➤</button></div>
+  <button class="pbtn s w" id="dEnd" style="margin-top:8px">✅ ${o.endLabel||L("Termina e valuta","Beenden & bewerten")}</button></div>`,o.back||(()=>hub()));
+  const box=$p("#cm"); const alive=()=>document.body.contains(box);
+  const st=(t,err)=>{ const e=$p("#dSt"); if(!e) return; e.textContent=t||""; e.style.color=err?"#d33":""; const me=live&&phase==="listen"&&!err; e.style.fontWeight=me?"800":"400"; e.style.fontSize=me?"18px":"14px"; e.style.background=me?"rgba(34,197,94,.18)":"transparent"; e.style.padding=me?"10px":"0"; e.style.borderRadius="12px"; };
+  const lb=()=>{ const b=$p("#dLive"); if(b){ b.textContent=live?"⏹ "+L("Ferma","Stopp"):"🎙️ "+L("Parla dal vivo","Live sprechen"); b.classList.toggle("s",live); } };
+  const add=(who,t)=>{ const d=document.createElement("div"); d.className="msg "+who; d.textContent=t; if(who==="ai") d.onclick=()=>say(t); box.appendChild(d); d.scrollIntoView({block:"end"}); };
+  let tm=null; if(o.secs){ tm=setInterval(()=>{ if(!alive()||ended){ clearInterval(tm); return; } const left=o.secs-(Date.now()-t0)/1000; const e=$p("#dTm"); if(e){ e.textContent="⏱ "+mmss(left); e.style.color=left<60?"#d33":""; } if(left<=0){ clearInterval(tm); toast(L("Tempo scaduto","Zeit abgelaufen")); finish(); } },1000); }
+  async function turn(u){
+    if(u){ hist.push({role:"user",parts:[{text:u}]}); add("me",u); }
+    phase="think"; st("⏳ "+L("Aspetta…","Warte…")); let ok=false;
+    try{ if(!hist.length) hist.push({role:"user",parts:[{text:o.start||"(Begin.)"}]});
+      const j=await gem(hist,{system:o.sys,json:true,temp:0.7,max:500,timeout:25000}); if(!alive()||ended) return;
+      hist.push({role:"model",parts:[{text:JSON.stringify(j)}]}); add("ai",j.reply||"…"); ok=true;
+      phase="speak"; st("🔊 "+L("Ascolta… (tocca qui per parlare subito)","Hör zu… (hier tippen, um gleich zu sprechen)")); await sayWait(j.reply||"");
+    }catch(e){ if(u&&hist.length&&hist[hist.length-1].role==="user"){ hist.pop(); $p("#di").value=u; const ms=box.querySelectorAll(".msg.me"); if(ms.length) ms[ms.length-1].remove(); } live=false; lb(); st(H.gemHint((e&&e.message)||e),1); }
+    phase=""; if(ok&&live&&alive()&&!ended) hear(0); else if(!live) st("");
+  }
+  async function hear(miss){
+    if(!live||!alive()||ended) return; phase="listen"; if(!miss) await sleep(250); st("🟢 "+L("Tocca a te: parla adesso","Du bist dran: sprich jetzt"));
+    let h="", err=null; try{ h=String(await Promise.race([listen(),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),16000))])||"").split(" | ")[0].trim(); }catch(e){ err=e; }
+    if(!live||!alive()||ended) return; if(h){ turn(h); return; }
+    if(miss<3){ setTimeout(()=>hear(miss+1),600); return; } live=false; lb(); st(L("Non ti ho sentito: tocca 🎙️ per riprendere","Nichts gehört: tippe auf 🎙️"));
+  }
+  $p("#dSt").onclick=()=>{ if(phase==="speak"){ try{ speechSynthesis.cancel(); }catch(e){} } };
+  $p("#dLive").onclick=()=>{ if(live){ live=false; lb(); stopListen(); st(""); return; } if(!canListen()){ st(L("Riconoscimento vocale non disponibile: scrivi","Spracherkennung nicht verfügbar: bitte schreiben"),1); return; } live=true; lb(); if(phase==="") hear(0); };
+  $p("#ds").onclick=()=>{ const v=$p("#di").value.trim(); if(!v) return; $p("#di").value=""; turn(v); };
+  $p("#di").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); $p("#ds").click(); } };
+  function finish(){ if(ended) return; ended=true; live=false; stopListen(); try{ speechSynthesis.cancel(); }catch(e){} clearInterval(tm); o.onEnd(hist.filter(h=>!(h.role==="user"&&/^\(/.test(h.parts[0].text))),Math.round((Date.now()-t0)/1000)); }
+  $p("#dEnd").onclick=finish;
+  turn("");
+}
+const transcript=hist=>hist.map(h=>{ let t=h.parts[0].text; if(h.role==="model"){ try{ t=JSON.parse(t).reply||t; }catch(e){} } return (h.role==="user"?"LEARNER: ":"OTHER: ")+t; }).join("\n");
+function gradeView(title,j,extra,again){
+  logErr(j.corrections,title);
+  const ws=(j.words||[]).filter(w=>w&&w.t&&w.tr);
+  show(title,`<div class="pc" style="text-align:center"><div style="font-size:40px;font-weight:800">${j.score!=null?E(j.score)+"<span style='font-size:18px'>/"+E(j.max||20)+"</span>":""}</div><div class="mu">${E(j.verdict||"")}</div></div>
+  ${extra||""}<div class="pc">${fmt(j.feedback||"")}</div>
+  ${(j.strengths||[]).length?`<div class="pc"><b>👍 ${L("Bene","Gut")}</b><div class="mu">${j.strengths.map(E).join("<br>")}</div></div>`:""}
+  ${(j.improve||[]).length?`<div class="pc"><b>🎯 ${L("Da migliorare","Verbessern")}</b><div class="mu">${j.improve.map(E).join("<br>")}</div></div>`:""}
+  ${(j.corrections||[]).length?`<div class="pc"><b>${L("Correzioni","Korrekturen")} (${j.corrections.length})</b>${j.corrections.map(x=>`<div class="cor"><s>${E(x.wrong)}</s> → <b>${E(x.right)}</b><div class="mu">${E(x.why||"")}</div></div>`).join("")}<div class="mu small">${L("Salvate nel quaderno degli errori.","Im Fehlerheft gespeichert.")}</div></div>`:""}
+  ${ws.length?`<div class="pc"><b>${L("Parole utili","Nützliche Wörter")}</b><div class="mu">${ws.map(w=>`<b>${E(w.t)}</b> – ${E(w.tr)}`).join("<br>")}</div><button class="pbtn s" id="gW">➕ ${L("Aggiungi al ripasso","Zur Wiederholung")}</button></div>`:""}
+  <div class="row2">${again?`<button class="pbtn s" id="gA">🔁 ${L("Ancora","Nochmal")}</button>`:""}<button class="pbtn s" id="gH">${L("Torna agli Extra","Zu den Extras")}</button></div>`,()=>hub());
+  if($p("#gW")) $p("#gW").onclick=()=>{ const n=addWords(ws); toast(L(n+" parole aggiunte",n+" Wörter hinzugefügt")); $p("#gW").disabled=true; };
+  if($p("#gA")) $p("#gA").onclick=again; $p("#gH").onclick=()=>hub();
+  try{ A.addXP(20); }catch(e){}
+}
+const corrSpec=`"corrections":[{"wrong":"<learner's exact wrong fragment>","right":"<correct ${LG}>","why":"<short reason in ${UI}>","type":"<category in ${UI}, 1-3 words>"}],"words":[{"t":"<useful ${LG} word/expression, article if noun>","tr":"<${UI}>"}]`;
+const wait=(title,msg,back)=>show(title,`<div class="pc"><p class="mu">⏳ ${msg||L("L'AI sta preparando…","Die KI bereitet vor…")}</p></div>`,back||(()=>hub()));
+
+/* ================= 1. FACHSPRACHPRÜFUNG ================= */
+function fsp(){
+  const hst=load("plus-fsp",[]);
+  show("Fachsprachprüfung",`<div class="pc"><b>Simulazione della Fachsprachprüfung (Ärztekammer)</b><p class="mu">Tre parti come all'esame, con l'AI come esaminatrice e il tempo che scorre:</p>
+  <div class="mu">1️⃣ <b>Arzt-Patienten-Gespräch</b> – anamnesi a voce con un paziente (20 min)<br>2️⃣ <b>Dokumentation</b> – scrivi la documentazione del caso (20 min)<br>3️⃣ <b>Arzt-Arzt-Gespräch</b> – presenti il paziente al primario, che ti fa domande (20 min)</div>
+  <p class="mu small">Alla fine: punteggio per ogni parte (0–20), «bestanden» da 60/100 in su nella simulazione, errori salvati nel quaderno.</p>
+  <label class="mu small">Area del caso</label><select id="fA"><option value="internal">Medicina interna</option><option value="surgery">Chirurgia</option><option value="anaesthesia">Anestesia / preoperatorio</option><option value="emergency">Pronto soccorso</option><option value="any" selected>A sorpresa</option></select>
+  <button class="pbtn w" id="fGo" style="margin-top:10px">▶️ Inizia la simulazione</button>
+  <div class="row2" style="margin-top:8px"><button class="pbtn s" id="f1">Solo parte 1</button><button class="pbtn s" id="f3">Solo parte 3</button></div></div>
+  ${hst.length?`<div class="pc"><b>Simulazioni fatte</b>${hst.slice(0,10).map(h=>`<div class="mu">${new Date(h.t).toLocaleDateString("it-IT")} · ${E(h.dx||"")} · <b>${E(h.tot)}/${E(h.max)}</b> ${h.tot>=h.max*0.6?"✅":"❌"}</div>`).join("")}</div>`:""}`,()=>hub());
+  const go=only=>newCase($p("#fA").value,only);
+  $p("#fGo").onclick=()=>go(0); $p("#f1").onclick=()=>go(1); $p("#f3").onclick=()=>go(3);
+}
+async function newCase(area,only){
+  wait("Fachsprachprüfung","Preparo un caso clinico…",fsp);
+  try{
+    const c=await gem(`Create a realistic clinical case for an Austrian Fachsprachprüfung (medical German exam for foreign doctors). Area: ${area==="any"?"pick any common case (internal medicine, surgery, emergency)":area}. Patient is an adult in Vienna. Return JSON: {"name":"<Herr/Frau + Austrian surname>","age":<number>,"sex":"m|f","complaint":"<chief complaint in simple German, 1 sentence>","setting":"<where: Notaufnahme/Station/Ambulanz/Prämedikation, German>","history":"<full hidden case in German: present illness with onset, character, radiation, severity, timing, triggers, associated symptoms; past history; medications with doses; allergies; social (smoking, alcohol, job, living); family history; vegetative anamnesis (appetite, weight, sleep, bowel, urine)>","personality":"<how the patient talks: e.g. anxious, chatty, uses some Viennese words; in German>","diagnosis":"<most likely diagnosis in German>","ddx":["<2-3 differential diagnoses in German>"],"plan":["<3-5 next diagnostic/therapeutic steps in German>"]}`,{json:true,temp:0.9,max:1500});
+    const R={c,parts:{}};
+    if(only===3){ part3(R,true); return; }
+    part1(R,only===1);
+  }catch(e){ gemErr(e,fsp); if(e&&e.message!=="NOKEY") fsp(); }
+}
+function part1(R,only){
+  const c=R.c;
+  dialog({title:"1 · Arzt-Patienten-Gespräch",secs:20*60,
+    intro:`<b>${E(c.setting||"Ambulanz")}</b> · ${E(c.name)}, ${E(c.age)} anni. Fai l'anamnesi completa: presentati, chiedi il motivo, i sintomi, le malattie precedenti, i farmaci, le allergie, la vita sociale e familiare; alla fine spiega i prossimi passi. Il paziente risponde solo a quello che chiedi.`,
+    sys:`You are a PATIENT in an Austrian medical language exam (Fachsprachprüfung). Speak ONLY German as a layperson (no medical terms; if the doctor uses jargon, ask what it means). You are ${c.name}, ${c.age} years old. Your story (reveal ONLY what is asked, a bit at a time, naturally, 1-3 short sentences per turn): ${c.history}. Personality: ${c.personality}. Never give the diagnosis. If the doctor explains next steps, react like a real patient (questions, worries). Answer as JSON {"reply":"<your words>"}.`,
+    start:`(The doctor enters the room. Greet briefly and wait.)`,
+    onEnd:async(hist,secs)=>{
+      if(hist.length<2){ fsp(); return; }
+      wait("1 · Valutazione","L'esaminatrice valuta il colloquio…");
+      try{
+        const j=await gem(`You are an examiner of the Austrian Fachsprachprüfung. Grade part 1 (doctor-patient history taking, ${Math.round(secs/60)} min) by a foreign doctor (native ${UI}). Hidden case: ${c.history}. Transcript:\n${transcript(hist)}\nCriteria: completeness of the anamnesis (present illness, past history, medication, allergies, social, family, vegetative), structure, patient-friendly language (no jargon, explains), politeness and empathy, grammar and fluency. Return JSON {"score":<0-20>,"max":20,"verdict":"<one line in ${UI}>","feedback":"<4-6 sentences in ${UI}>","missing":["<important questions not asked, in German>"],"strengths":["<${UI}>"],"improve":["<${UI}>"],${corrSpec}}. Max 8 corrections, 6 words.`,{json:true,temp:0.3,max:2500});
+        R.parts[1]={score:+j.score||0,j,hist};
+        const miss=(j.missing||[]).length?`<div class="pc"><b>Domande che mancavano</b><div class="mu">${j.missing.map(E).join("<br>")}</div></div>`:"";
+        if(only){ gradeView("1 · Arzt-Patienten-Gespräch",j,miss,()=>newCase("any",1)); return; }
+        gradeView("1 · Arzt-Patienten-Gespräch",j,miss+`<button class="pbtn w" id="nx2" style="margin-bottom:10px">➡️ Parte 2: Dokumentation</button>`);
+        $p("#nx2").onclick=()=>part2(R);
+      }catch(e){ gemErr(e,fsp); }
+    }});
+}
+function part2(R){
+  const c=R.c, t0=Date.now(), secs=20*60;
+  show("2 · Dokumentation",`<div class="pc mu">Scrivi in tedesco la documentazione del caso come in un <b>Anamnesebogen / Aufnahmebefund</b>: Patientendaten, Aktuelle Anamnese, Vorerkrankungen, Medikamente, Allergien, Sozial- und Familienanamnese, Verdachtsdiagnose, Differenzialdiagnosen, weiteres Vorgehen. Usa il linguaggio medico.</div>
+  <div id="pTm" class="mu" style="text-align:center;font-weight:700">⏱ ${mmss(secs)}</div>
+  <textarea id="pT" rows="14" style="width:100%;box-sizing:border-box" placeholder="Patient: ${E(c.name)}, ${E(c.age)} J.&#10;Aktuelle Anamnese: …"></textarea>
+  <div class="mu small" id="pW">0 parole</div><button class="pbtn w" id="pGo">✅ Consegna</button>`,fsp);
+  const ta=$p("#pT"); ta.oninput=()=>{ $p("#pW").textContent=(ta.value.trim().split(/\s+/).filter(Boolean).length)+" parole"; };
+  const tm=setInterval(()=>{ const e=$p("#pTm"); if(!e){ clearInterval(tm); return; } const left=secs-(Date.now()-t0)/1000; e.textContent="⏱ "+mmss(left); e.style.color=left<60?"#d33":""; if(left<=0){ clearInterval(tm); toast("Tempo scaduto"); $p("#pGo").click(); } },1000);
+  $p("#pGo").onclick=async()=>{ clearInterval(tm); const txt=ta.value.trim(); if(txt.length<40){ toast("Scrivi almeno qualche riga"); return; }
+    R.doc=txt; wait("2 · Valutazione","L'esaminatrice legge la documentazione…");
+    try{
+      const j=await gem(`You are an examiner of the Austrian Fachsprachprüfung. Grade part 2 (written medical documentation) by a foreign doctor (native ${UI}). Real case: ${c.history}. Expected diagnosis: ${c.diagnosis}. What the candidate learned in the interview: ${R.parts[1]?transcript(R.parts[1].hist).slice(0,6000):"(not done)"}.\nCandidate's documentation:\n"""${txt}"""\nCriteria: structure and completeness, correct medical terminology (Fachsprache, Latin/Greek terms), plausible suspected diagnosis and differentials, sensible plan, grammar/spelling, telegraphic medical style acceptable. Return JSON {"score":<0-20>,"max":20,"verdict":"<${UI}>","feedback":"<4-6 sentences in ${UI}>","model":"<a short model documentation in German, 120-200 words>","strengths":["<${UI}>"],"improve":["<${UI}>"],${corrSpec}}. Max 8 corrections, 6 words.`,{json:true,temp:0.3,max:3000});
+      R.parts[2]={score:+j.score||0,j};
+      gradeView("2 · Dokumentation",j,`<div class="pc"><b>Esempio di documentazione</b><div style="white-space:pre-wrap" class="mu">${E(j.model||"")}</div></div><button class="pbtn w" id="nx3" style="margin-bottom:10px">➡️ Parte 3: Arzt-Arzt-Gespräch</button>`);
+      $p("#nx3").onclick=()=>part3(R);
+    }catch(e){ gemErr(e,fsp); }
+  };
+}
+function part3(R,only){
+  const c=R.c;
+  const known=only?`You (the candidate) received this case summary to present: ${c.name}, ${c.age}, ${c.complaint}. Details: ${c.history}`:"";
+  dialog({title:"3 · Arzt-Arzt-Gespräch",secs:20*60,
+    intro:only?`<b>Caso da presentare</b><div class="mu" style="white-space:pre-wrap">${E(c.name)}, ${E(c.age)} J. – ${E(c.complaint)}\n\n${E(c.history)}</div><p class="mu">Presenta il paziente al primario in tedesco e rispondi alle sue domande.</p>`:`Presenta il paziente <b>${E(c.name)}</b> al primario: dati, anamnesi, sospetto diagnostico, diagnosi differenziali, cosa proponi. Lui ti farà domande come all'esame.`,
+    sys:`You are an Austrian senior physician (Oberärztin/Oberarzt) in the Fachsprachprüfung, part 3 (Arzt-Arzt-Gespräch). Speak ONLY German, professional, medical terminology. The candidate presents a patient. Hidden real case: ${c.history}. Diagnosis: ${c.diagnosis}. Differentials: ${(c.ddx||[]).join(", ")}. Plan: ${(c.plan||[]).join("; ")}. ${known} First let them present (say "Bitte, stellen Sie mir den Patienten vor."), then ask 5-8 typical exam questions one at a time: suspected diagnosis and why, differentials, next diagnostics, therapy, explain a term (e.g. "Was bedeutet Dyspnoe?"), and ask them to explain something in layman's terms. React briefly, 1-3 sentences. Answer JSON {"reply":"<your words>"}.`,
+    start:`(The candidate enters.)`,
+    onEnd:async(hist,secs)=>{
+      if(hist.length<2){ fsp(); return; }
+      wait("3 · Valutazione","Il primario sta valutando…");
+      try{
+        const j=await gem(`You are an examiner of the Austrian Fachsprachprüfung. Grade part 3 (doctor-to-doctor case presentation, ${Math.round(secs/60)} min). Case: ${c.history}. Diagnosis: ${c.diagnosis}. Transcript:\n${transcript(hist)}\nCriteria: structured presentation, correct use of medical terminology, clinical reasoning (diagnosis, differentials, plan), ability to explain terms in lay language, fluency and grammar. Return JSON {"score":<0-20>,"max":20,"verdict":"<${UI}>","feedback":"<4-6 sentences in ${UI}>","strengths":["<${UI}>"],"improve":["<${UI}>"],${corrSpec}}. Max 8 corrections, 6 words.`,{json:true,temp:0.3,max:2500});
+        R.parts[3]={score:+j.score||0,j};
+        if(only){ gradeView("3 · Arzt-Arzt-Gespräch",j,"",()=>newCase("any",3)); return; }
+        gradeView("3 · Arzt-Arzt-Gespräch",j,`<button class="pbtn w" id="nxR" style="margin-bottom:10px">🏁 Risultato finale</button>`);
+        $p("#nxR").onclick=()=>finalFsp(R);
+      }catch(e){ gemErr(e,fsp); }
+    }});
+}
+function finalFsp(R){
+  const s=[1,2,3].map(k=>R.parts[k]?R.parts[k].score:0), tot=Math.round((s[0]+s[1]+s[2])/60*100), ok=tot>=60;
+  const h=load("plus-fsp",[]); h.unshift({t:Date.now(),dx:R.c.diagnosis,tot,max:100,s}); store("plus-fsp",h.slice(0,30));
+  show("Risultato",`<div class="pc" style="text-align:center"><div style="font-size:46px;font-weight:800">${tot}<span style="font-size:20px">/100</span></div><div style="font-size:20px">${ok?"✅ Bestanden (simulazione)":"❌ Nicht bestanden (simulazione)"}</div></div>
+  <div class="pc"><div>1️⃣ Arzt-Patienten-Gespräch: <b>${s[0]}/20</b></div><div>2️⃣ Dokumentation: <b>${s[1]}/20</b></div><div>3️⃣ Arzt-Arzt-Gespräch: <b>${s[2]}/20</b></div></div>
+  <div class="pc"><b>Il caso</b><div class="mu">${E(R.c.name)}, ${E(R.c.age)} – <b>${E(R.c.diagnosis)}</b><br>DD: ${E((R.c.ddx||[]).join(", "))}<br>Procedere: ${E((R.c.plan||[]).join("; "))}</div></div>
+  <div class="mu small" style="margin:6px 4px">Il punteggio è una stima dell'AI per allenarti, non il voto ufficiale della commissione.</div>
+  <div class="row2"><button class="pbtn s" id="rA">🔁 Nuovo caso</button><button class="pbtn s" id="rE">📒 Quaderno errori</button></div>`,()=>hub());
+  $p("#rA").onclick=fsp; $p("#rE").onclick=errs;
+}
+
+/* ================= 2. QUADERNO DEGLI ERRORI ================= */
+function errs(){
+  const l=errList(), open=l.filter(x=>(x.ok||0)<2);
+  const cats={}; open.forEach(x=>{ const c=x.c||L("altro","sonstiges"); cats[c]=(cats[c]||0)+1; });
+  const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  show(L("Quaderno degli errori","Fehlerheft"),`<div class="pc mu">${L("Qui finiscono gli errori corretti dall'AI (conversazione, scrittura, simulazioni). Quando correggi bene un errore due volte, lo consideri imparato.","Hier landen die Fehler, die die KI korrigiert hat (Gespräch, Schreiben, Simulationen). Wenn du einen Fehler zweimal richtig korrigierst, gilt er als gelernt.")}</div>
+  ${l.length?`<div class="pc"><b>${L("Da sistemare","Offen")}: ${open.length}</b> · <span class="mu">${L("imparati","gelernt")}: ${l.length-open.length}</span>
+    ${top.length?`<div style="margin-top:8px">${top.map(([c,n])=>`<div style="display:flex;justify-content:space-between"><span>${E(c)}</span><b>${n}</b></div>`).join("")}</div>`:""}</div>
+    <button class="pbtn w" id="eR" ${open.length?"":"disabled"}>✍️ ${L("Correggi i tuoi errori","Korrigiere deine Fehler")}</button>
+    <button class="pbtn s w" id="eN" style="margin-top:8px">🤖 ${L("Esercizi nuovi sui tuoi punti deboli","Neue Übungen zu deinen Schwächen")}</button>
+    <div class="pc" style="margin-top:12px"><b>${L("Ultimi errori","Letzte Fehler")}</b>${l.slice(0,25).map(x=>`<div class="cor"><s>${E(x.w)}</s> → <b>${E(x.r)}</b> ${(x.ok||0)>=2?"✅":""}<div class="mu small">${E(x.c?x.c+" · ":"")}${E(x.why)}</div></div>`).join("")}</div>
+    <button class="pbtn s" id="eX" style="margin-top:8px">🗑 ${L("Svuota il quaderno","Fehlerheft leeren")}</button>`
+  :`<div class="pc mu">${L("Ancora vuoto. Fai una conversazione o fatti correggere un testo negli Extra.","Noch leer. Führe ein Gespräch oder lass dir einen Text korrigieren.")}</div>`}`,()=>hub());
+  if($p("#eR")) $p("#eR").onclick=()=>errDrill(open.slice(0,10));
+  if($p("#eN")) $p("#eN").onclick=errNew;
+  if($p("#eX")) $p("#eX").onclick=()=>{ if(confirm(L("Cancellare tutti gli errori salvati?","Alle gespeicherten Fehler löschen?"))){ localStorage.removeItem(ERRK); errs(); } };
+}
+function errDrill(items){
+  let i=0, good=0; const all=errList();
+  const step=()=>{
+    if(i>=items.length){ store(ERRK,all); show(L("Fatto","Fertig"),`<div class="pc" style="text-align:center"><div style="font-size:40px">${good}/${items.length}</div><div class="mu">${L("errori corretti bene","Fehler richtig korrigiert")}</div></div><button class="pbtn w" id="dB">${L("Torna al quaderno","Zurück zum Fehlerheft")}</button>`,errs); $p("#dB").onclick=errs; try{ A.addXP(good*2); }catch(e){} return; }
+    const x=items[i];
+    show(L("Correggi","Korrigiere")+" "+(i+1)+"/"+items.length,`<div class="pc"><div class="mu small">${L("Questa frase ha un errore. Scrivila corretta:","Dieser Satz hat einen Fehler. Schreib ihn richtig:")}</div><div style="font-size:20px;font-weight:700;margin:8px 0">${E(x.w)}</div>${x.c?`<div class="mu small">💡 ${E(x.c)}</div>`:""}
+    <input id="dI" value="${E(x.w)}" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:10px"><button class="pbtn w" id="dC" style="margin-top:10px">${L("Controlla","Prüfen")}</button><div id="dF"></div></div>`,errs);
+    $p("#dC").onclick=()=>{ const v=$p("#dI").value, r=close(v,x.r); const o=all.find(y=>y.t===x.t&&y.w===x.w);
+      if(r){ good++; if(o) o.ok=(o.ok||0)+1; } else if(o) o.ok=0;
+      $p("#dF").innerHTML=`<div class="cor" style="margin-top:10px">${r?"✅":"❌"} <b>${E(x.r)}</b><div class="mu">${E(x.why)}</div></div><button class="pbtn w" id="dN" style="margin-top:8px">${L("Avanti","Weiter")}</button>`;
+      say(x.r); $p("#dC").disabled=true; $p("#dN").onclick=()=>{ i++; step(); }; };
+  }; step();
+}
+async function errNew(){
+  const l=errList().filter(x=>(x.ok||0)<2).slice(0,15); if(!l.length){ toast(L("Nessun errore aperto","Keine offenen Fehler")); return; }
+  wait(L("Esercizi nuovi","Neue Übungen"),L("Preparo esercizi sui tuoi errori…","Ich bereite Übungen zu deinen Fehlern vor…"),errs);
+  try{
+    const j=await gem(`A ${LG} learner (level ${lvl()}, native ${UI}) made these mistakes:\n${l.map(x=>`- "${x.w}" → "${x.r}" (${x.c||""}: ${x.why})`).join("\n")}\nCreate 8 NEW short exercises (different sentences) training exactly these weak points. Each: a ${LG} sentence with one gap "___" and the hint in ${UI}. Return JSON {"items":[{"q":"<${LG} sentence with ___>","a":"<exact word(s) for the gap>","alt":["<other acceptable answers>"],"hint":"<${UI}, short>","why":"<${UI}, 1 sentence>"}]}`,{json:true,temp:0.6,max:2000});
+    const it=(j.items||[]).filter(x=>x&&x.q&&x.a); if(!it.length) throw new Error(L("Risposta vuota","Leere Antwort"));
+    let i=0, good=0;
+    const step=()=>{ if(i>=it.length){ show(L("Fatto","Fertig"),`<div class="pc" style="text-align:center"><div style="font-size:40px">${good}/${it.length}</div></div><button class="pbtn w" id="dB">${L("Torna al quaderno","Zurück zum Fehlerheft")}</button>`,errs); $p("#dB").onclick=errs; try{ A.addXP(good*2); }catch(e){} return; }
+      const x=it[i];
+      show((i+1)+"/"+it.length,`<div class="pc"><div style="font-size:19px;font-weight:700">${E(x.q)}</div><div class="mu small" style="margin-top:6px">💡 ${E(x.hint||"")}</div><input id="dI" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;margin-top:10px"><button class="pbtn w" id="dC" style="margin-top:10px">${L("Controlla","Prüfen")}</button><div id="dF"></div></div>`,errs);
+      $p("#dI").onkeydown=e=>{ if(e.key==="Enter") $p("#dC").click(); };
+      $p("#dC").onclick=()=>{ const v=$p("#dI").value; const r=[x.a].concat(x.alt||[]).some(a=>close(v,a)); if(r) good++;
+        const full=x.q.replace("___",x.a); $p("#dF").innerHTML=`<div class="cor" style="margin-top:10px">${r?"✅":"❌"} <b>${E(full)}</b><div class="mu">${E(x.why||"")}</div></div><button class="pbtn w" id="dN" style="margin-top:8px">${L("Avanti","Weiter")}</button>`;
+        say(full); $p("#dC").disabled=true; $p("#dN").onclick=()=>{ i++; step(); }; };
+    }; step();
+  }catch(e){ gemErr(e,errNew); if(e&&e.message!=="NOKEY") errs(); }
+}
+
+/* ================= 3. SIMULAZIONE D'ESAME ================= */
+const EXN=SV?"ÖSD / Goethe":A.app==="ciao"?"CILS / CELI":"Cambridge / IELTS";
+function exam(){
+  const h=load("plus-exam-"+A.app,[]);
+  show(L("Simulazione d'esame","Prüfungssimulation"),`<div class="pc"><b>${E(EXN)}</b><p class="mu">${L("Quattro parti come all'esame vero, con il tempo che scorre. Alla fine hai un punteggio per parte e il livello stimato.","Vier Teile wie bei der echten Prüfung, mit Zeitlimit. Am Ende bekommst du Punkte pro Teil und das geschätzte Niveau.")}</p>
+  <div class="mu">🎧 ${L("Ascolto","Hören")} (10 min) · 📖 ${L("Lettura","Lesen")} (15 min) · ✍️ ${L("Scrittura","Schreiben")} (25 min) · 🗣 ${L("Parlato","Sprechen")} (8 min)</div>
+  <label class="mu small" style="display:block;margin-top:10px">${L("Livello","Niveau")}</label><select id="xL">${["A2","B1","B2","C1"].map(v=>`<option ${v===(lvl().slice(0,2)>="B2"?"B2":"B1")?"selected":""}>${v}</option>`).join("")}</select>
+  <button class="pbtn w" id="xGo" style="margin-top:10px">▶️ ${L("Esame completo","Ganze Prüfung")}</button>
+  <div class="row2" style="margin-top:8px">${[["hor","🎧"],["les","📖"],["sch","✍️"],["spr","🗣"]].map(([k,i])=>`<button class="pbtn s" data-xs="${k}">${i} ${L("Solo","Nur")} ${secName(k)}</button>`).join("")}</div></div>
+  ${h.length?`<div class="pc"><b>${L("Risultati","Ergebnisse")}</b>${h.slice(0,10).map(r=>`<div class="mu">${new Date(r.t).toLocaleDateString(A.ui==="de"?"de-AT":"it-IT")} · ${E(r.lv)} · ${r.parts.map(p=>secIcon(p.k)+" "+p.s+"/25").join(" ")}${r.parts.length===4?` · <b>${r.tot}/100</b> ${r.tot>=60?"✅":"❌"}`:""}</div>`).join("")}</div>`:""}`,()=>hub());
+  const lv=()=>$p("#xL").value;
+  $p("#xGo").onclick=()=>runExam(lv(),["hor","les","sch","spr"]);
+  $$p("[data-xs]").forEach(b=>b.onclick=()=>runExam(lv(),[b.dataset.xs]));
+}
+function secName(k){ return ({hor:L("Ascolto","Hören"),les:L("Lettura","Lesen"),sch:L("Scrittura","Schreiben"),spr:L("Parlato","Sprechen")})[k]; }
+function secIcon(k){ return ({hor:"🎧",les:"📖",sch:"✍️",spr:"🗣"})[k]; }
+function runExam(lv,secs){
+  const res=[]; let si=0;
+  const next=()=>{ if(si>=secs.length){ const tot=res.reduce((a,p)=>a+p.s,0); const h=load("plus-exam-"+A.app,[]); h.unshift({t:Date.now(),lv,parts:res,tot}); store("plus-exam-"+A.app,h.slice(0,30)); examEnd(lv,res,tot); return; }
+    const k=secs[si++]; ({hor:secHor,les:secLes,sch:secSch,spr:secSpr})[k](lv,s=>{ res.push({k,s}); next(); }); };
+  next();
+}
+function examEnd(lv,res,tot){
+  const all=res.length===4;
+  show(L("Risultato","Ergebnis"),`<div class="pc" style="text-align:center">${all?`<div style="font-size:46px;font-weight:800">${tot}<span style="font-size:20px">/100</span></div><div style="font-size:18px">${tot>=60?"✅ "+L("Superato","Bestanden"):"❌ "+L("Non superato","Nicht bestanden")} (${E(lv)})</div>`:""}</div>
+  <div class="pc">${res.map(p=>`<div>${secIcon(p.k)} ${secName(p.k)}: <b>${p.s}/25</b></div>`).join("")}</div>
+  <div class="mu small" style="margin:6px 4px">${L("Punteggio stimato dall'AI per allenarti: all'esame vero conta la commissione.","Von der KI geschätzte Punkte zum Üben: bei der echten Prüfung entscheidet die Kommission.")}</div>
+  <div class="row2"><button class="pbtn s" id="eA">🔁 ${L("Ancora","Nochmal")}</button><button class="pbtn s" id="eH">${L("Extra","Extras")}</button></div>`,()=>hub());
+  $p("#eA").onclick=exam; $p("#eH").onclick=()=>hub(); try{ A.addXP(30); }catch(e){}
+}
+function timerBar(id,secs,onEnd){ const t0=Date.now(); const tm=setInterval(()=>{ const e=$p("#"+id); if(!e){ clearInterval(tm); return; } const left=secs-(Date.now()-t0)/1000; e.textContent="⏱ "+mmss(left); e.style.color=left<60?"#d33":""; if(left<=0){ clearInterval(tm); toast(L("Tempo scaduto","Zeit abgelaufen")); onEnd(); } },1000); return ()=>clearInterval(tm); }
+function mcView(title,head,qs,secs,done){
+  show(title,`<div id="xT" class="mu" style="text-align:center;font-weight:700">⏱ ${mmss(secs)}</div>${head}${qs.map((q,i)=>`<div class="pc"><b>${i+1}. ${E(q.q)}</b>${q.o.map((o,j)=>`<label style="display:block;padding:6px 0"><input type="radio" name="q${i}" value="${j}" style="width:auto"> ${E(o)}</label>`).join("")}</div>`).join("")}<button class="pbtn w" id="xD">✅ ${L("Consegna","Abgeben")}</button>`,exam);
+  let fin=false; const stop=timerBar("xT",secs,()=>$p("#xD").click());
+  $p("#xD").onclick=()=>{ if(fin) return; fin=true; stop(); let ok=0; const rev=qs.map((q,i)=>{ const c=P_val("q"+i); const r=c===q.a; if(r) ok++; return `<div class="cor">${r?"✅":"❌"} ${i+1}. <b>${E(q.o[q.a])}</b><div class="mu small">${E(q.why||"")}</div></div>`; }).join("");
+    const s=Math.round(ok/qs.length*25);
+    show(title,`<div class="pc" style="text-align:center"><div style="font-size:40px;font-weight:800">${s}/25</div><div class="mu">${ok}/${qs.length} ${L("giuste","richtig")}</div></div><div class="pc">${rev}</div><button class="pbtn w" id="xN">${L("Avanti","Weiter")}</button>`,exam);
+    $p("#xN").onclick=()=>done(s); };
+}
+function P_val(n){ const r=document.querySelector(`#px input[name="${n}"]:checked`); return r?+r.value:-1; }
+async function secHor(lv,done){
+  wait("🎧 "+secName("hor"));
+  try{
+    const j=await gem(`Create a ${EXN} style ${LG} LISTENING task at CEFR ${lv}: a realistic dialogue or announcement (${lv<"B1"?"100-140":"170-230"} words${SV?", Austrian setting":""}), then 6 multiple-choice questions in ${LG} with 3 options each. Return JSON {"title":"<${LG}>","script":[{"who":"<A|B|Ansage>","t":"<line>"}],"qs":[{"q":"<${LG}>","o":["<a>","<b>","<c>"],"a":<index 0-2>,"why":"<${UI}, short>"}]}`,{json:true,temp:0.8,max:2500});
+    const lines=(j.script||[]).map(x=>x.t).filter(Boolean); let plays=0;
+    const qs=(j.qs||[]).filter(q=>q&&q.o&&q.o.length);
+    mcView("🎧 "+secName("hor"),`<div class="pc mu">${L("Ascolta il testo (massimo 2 volte) e rispondi. Il testo non si vede.","Hör den Text (höchstens 2-mal) und antworte. Der Text wird nicht angezeigt.")}</div><button class="pbtn w" id="xP" style="margin-bottom:10px">▶️ ${L("Ascolta","Anhören")} (2)</button>`,qs,10*60,done);
+    $p("#xP").onclick=async()=>{ if(plays>=2) return; plays++; const b=$p("#xP"); b.disabled=true; b.textContent="🔊 …"; for(const t of lines){ if(!document.body.contains(b)) return; await sayWait(t); } if(document.body.contains(b)){ b.disabled=plays>=2; b.textContent="▶️ "+L("Ascolta","Anhören")+" ("+(2-plays)+")"; } };
+  }catch(e){ gemErr(e,exam); }
+}
+async function secLes(lv,done){
+  wait("📖 "+secName("les"));
+  try{
+    const j=await gem(`Create a ${EXN} style ${LG} READING task at CEFR ${lv}: one authentic-looking text (article, email or notice; ${lv<"B1"?"150-200":"280-380"} words${SV?", Austrian context":""}), then 7 multiple-choice questions in ${LG} with 3 options. Return JSON {"title":"<${LG}>","text":"<text with \\n between paragraphs>","qs":[{"q":"<${LG}>","o":["<a>","<b>","<c>"],"a":<0-2>,"why":"<${UI}>"}]}`,{json:true,temp:0.8,max:3000});
+    const qs=(j.qs||[]).filter(q=>q&&q.o&&q.o.length);
+    mcView("📖 "+secName("les"),`<div class="pc"><b>${E(j.title||"")}</b><div style="white-space:pre-wrap;line-height:1.55;margin-top:6px">${E(j.text||"")}</div></div>`,qs,15*60,done);
+  }catch(e){ gemErr(e,exam); }
+}
+async function secSch(lv,done){
+  wait("✍️ "+secName("sch"));
+  try{
+    const t=await gem(`Create a ${EXN} style ${LG} WRITING task at CEFR ${lv} (e.g. an email to answer with 3-4 points to cover${SV?", Austrian context":""}). Return JSON {"task":"<instructions in ${LG}>","points":["<content point in ${LG}>"],"words":<minimum words: A2 60, B1 100, B2 150, C1 200>}`,{json:true,temp:0.8,max:1000});
+    const secs=25*60;
+    show("✍️ "+secName("sch"),`<div id="xT" class="mu" style="text-align:center;font-weight:700">⏱ ${mmss(secs)}</div><div class="pc"><div style="white-space:pre-wrap">${E(t.task)}</div>${(t.points||[]).length?`<ul>${t.points.map(p=>`<li>${E(p)}</li>`).join("")}</ul>`:""}<div class="mu small">${L("Almeno","Mindestens")} ${E(t.words||100)} ${L("parole","Wörter")}</div></div>
+    <textarea id="xW" rows="12" style="width:100%;box-sizing:border-box"></textarea><div class="mu small" id="xC">0</div><button class="pbtn w" id="xD">✅ ${L("Consegna","Abgeben")}</button>`,exam);
+    const ta=$p("#xW"); ta.oninput=()=>{ $p("#xC").textContent=ta.value.trim().split(/\s+/).filter(Boolean).length+" "+L("parole","Wörter"); };
+    let fin=false; const stop=timerBar("xT",secs,()=>$p("#xD").click());
+    $p("#xD").onclick=async()=>{ if(fin) return; const txt=ta.value.trim(); if(txt.length<20&&!confirm(L("Consegnare quasi vuoto?","Fast leer abgeben?"))) return; fin=true; stop();
+      wait("✍️ "+secName("sch"),L("Correzione…","Korrektur…"),exam);
+      try{
+        const j=await gem(`Grade this ${EXN} ${LG} writing at CEFR ${lv} like an official examiner (content/task completion, coherence, vocabulary range, grammar accuracy). Task: ${t.task} Points: ${(t.points||[]).join("; ")}. Minimum words: ${t.words}. Candidate text:\n"""${txt}"""\nReturn JSON {"score":<0-25>,"max":25,"verdict":"<${UI}: estimated level and pass/fail>","feedback":"<4-6 sentences in ${UI}>","strengths":["<${UI}>"],"improve":["<${UI}>"],${corrSpec}}. Max 10 corrections, 5 words.`,{json:true,temp:0.3,max:2500});
+        gradeView("✍️ "+secName("sch"),j,`<button class="pbtn w" id="xN" style="margin-bottom:10px">${L("Avanti","Weiter")}</button>`); $p("#xN").onclick=()=>done(Math.max(0,Math.min(25,+j.score||0)));
+      }catch(e){ gemErr(e,exam); }
+    };
+  }catch(e){ gemErr(e,exam); }
+}
+async function secSpr(lv,done){
+  wait("🗣 "+secName("spr"));
+  try{
+    const t=await gem(`Create a ${EXN} style ${LG} SPEAKING task at CEFR ${lv}: a topic to present and discuss (e.g. describe, give opinion, plan something together). Return JSON {"task":"<instructions in ${LG}>","hints":["<3-4 points to talk about, ${LG}>"]}`,{json:true,temp:0.8,max:800});
+    dialog({title:"🗣 "+secName("spr"),secs:8*60,intro:`<b>${E(t.task)}</b>${(t.hints||[]).length?`<div class="mu">${t.hints.map(E).join(" · ")}</div>`:""}`,back:exam,endLabel:L("Termina","Beenden"),
+      sys:`You are an examiner in a ${EXN} ${LG} speaking exam at CEFR ${lv}. Task for the candidate: ${t.task}. Let the candidate speak, then ask 3-5 natural follow-up questions one at a time, short (1-2 sentences). Speak ONLY ${LG}. Answer JSON {"reply":"<your words>"}.`,
+      start:`(Greet the candidate and invite them to start the task.)`,
+      onEnd:async hist=>{
+        if(hist.length<2){ done(0); return; }
+        wait("🗣 "+secName("spr"),L("Valutazione…","Bewertung…"),exam);
+        try{
+          const j=await gem(`Grade this ${EXN} ${LG} speaking performance at CEFR ${lv} (task completion, fluency, vocabulary, grammar, interaction). Transcript (speech recognition, ignore punctuation):\n${transcript(hist)}\nReturn JSON {"score":<0-25>,"max":25,"verdict":"<${UI}>","feedback":"<4-6 sentences in ${UI}>","strengths":["<${UI}>"],"improve":["<${UI}>"],${corrSpec}}. Max 8 corrections.`,{json:true,temp:0.3,max:2500});
+          gradeView("🗣 "+secName("spr"),j,`<button class="pbtn w" id="xN" style="margin-bottom:10px">${L("Avanti","Weiter")}</button>`); $p("#xN").onclick=()=>done(Math.max(0,Math.min(25,+j.score||0)));
+        }catch(e){ gemErr(e,exam); }
+      }});
+  }catch(e){ gemErr(e,exam); }
+}
+
+/* ================= 4. TESTI TUOI → PAROLE ================= */
+function mytext(){
+  const d=localStorage.getItem("plus-mytext-"+A.app)||"";
+  show(L("I tuoi testi","Deine Texte"),`<div class="pc mu">${L(`Incolla un testo in ${T} (una mail, un referto, un messaggio, un articolo): l'AI trova le parole che probabilmente non conosci al tuo livello e tu scegli quali studiare.`,`Füge einen ${T} Text ein (Mail, Befund, Nachricht, Artikel): die KI findet Wörter, die du auf deinem Niveau wahrscheinlich nicht kennst, und du wählst, welche du lernst.`)}</div>
+  <textarea id="tT" rows="10" style="width:100%;box-sizing:border-box" placeholder="${L("Incolla qui il testo…","Text hier einfügen…")}">${E(d)}</textarea>
+  <div class="row2" style="margin-top:8px"><button class="pbtn s" id="tP">📋 ${L("Incolla","Einfügen")}</button><button class="pbtn w" id="tGo">🔍 ${L("Trova le parole","Wörter finden")}</button></div>
+  <label class="mu small" style="display:block;margin-top:8px"><input type="checkbox" id="tTr" style="width:auto"> ${L("Traduci anche tutto il testo","Auch den ganzen Text übersetzen")}</label>`,()=>hub());
+  const ta=$p("#tT"); ta.oninput=()=>{ try{ localStorage.setItem("plus-mytext-"+A.app,ta.value.slice(0,8000)); }catch(e){} };
+  $p("#tP").onclick=async()=>{ try{ const v=await navigator.clipboard.readText(); if(v){ ta.value=v; ta.oninput(); } }catch(e){ toast(L("Tieni premuto nel riquadro e scegli Incolla","Lange ins Feld drücken und Einfügen wählen")); } };
+  $p("#tGo").onclick=async()=>{ const txt=ta.value.trim(); if(txt.length<20){ toast(L("Incolla prima un testo","Zuerst einen Text einfügen")); return; } const tr=$p("#tTr").checked;
+    wait(L("I tuoi testi","Deine Texte"),L("Cerco le parole utili…","Suche nützliche Wörter…"),mytext);
+    try{
+      const j=await gem(`A ${LG} learner (level ${lvl()}, native ${UI}${A.me?"; "+A.me:""}) pasted this text:\n"""${txt.slice(0,7000)}"""\nPick up to 25 words or fixed expressions from the text that this learner probably does NOT know yet and that are worth learning (skip names and very basic words). For nouns give the article and the plural. Return JSON {"summary":"<2 sentences in ${UI}: what the text is about>",${tr?`"translation":"<full translation in ${UI}>",`:""}"words":[{"t":"<${LG} base form, noun with article>","tr":"<${UI} meaning in this text>","ex":"<the sentence from the text where it appears, shortened>"}]}`,{json:true,temp:0.3,max:tr?6000:3000});
+      const ws=(j.words||[]).filter(w=>w&&w.t&&w.tr);
+      show(L("Parole trovate","Gefundene Wörter"),`<div class="pc mu">${E(j.summary||"")}</div>${j.translation?`<details class="pc"><summary><b>${L("Traduzione","Übersetzung")}</b></summary><div style="white-space:pre-wrap;margin-top:6px">${E(j.translation)}</div></details>`:""}
+      <div class="pc"><div style="display:flex;justify-content:space-between;align-items:center"><b>${ws.length} ${L("parole","Wörter")}</b><button class="pbtn s" id="wAll" style="flex:none;padding:4px 10px">${L("Tutte/nessuna","Alle/keine")}</button></div>
+      ${ws.map((w,i)=>`<label style="display:flex;gap:8px;padding:7px 0;border-bottom:1px solid rgba(127,127,127,.2)"><input type="checkbox" data-w="${i}" checked style="width:auto"><span style="flex:1"><b>${E(w.t)}</b> – ${E(w.tr)}<div class="mu small">${E(w.ex||"")}</div></span><button class="pbtn s" data-s="${i}" style="flex:none;padding:4px 8px">🔊</button></label>`).join("")}</div>
+      <button class="pbtn w" id="wAdd">➕ ${L("Aggiungi le parole scelte al ripasso","Ausgewählte Wörter zur Wiederholung")}</button>`,mytext);
+      $$p("[data-s]").forEach(b=>b.onclick=e=>{ e.preventDefault(); say(ws[+b.dataset.s].t); });
+      $p("#wAll").onclick=()=>{ const cb=$$p("[data-w]"); const on=cb.some(c=>!c.checked); cb.forEach(c=>c.checked=on); };
+      $p("#wAdd").onclick=()=>{ const sel=$$p("[data-w]").filter(c=>c.checked).map(c=>{ const w=ws[+c.dataset.w]; return {t:w.t,tr:w.tr,ex:w.ex}; }); const n=addWords(sel); toast(L(n+" parole aggiunte",n+" Wörter hinzugefügt")); $p("#wAdd").disabled=true; };
+    }catch(e){ gemErr(e,mytext); if(e&&e.message!=="NOKEY") mytext(); }
+  };
+}
+
+/* ================= 5. TELEFONATE IN OSPEDALE ================= */
+const CALLS=[
+ ["🩺","Consulto da un altro reparto","Chiami la Kardiologie per chiedere un consulto urgente per un tuo paziente.","You are a cardiology resident at a Viennese hospital (AKH) answering the phone. The caller is a foreign doctor asking for a consultation (Konsil). Ask the typical questions: which patient, ward, why, vital signs, ECG, troponin, urgency, then agree on when you come. Be busy and a bit quick, realistic."],
+ ["🧪","Chiamare il laboratorio","Chiedi un risultato urgente e un esame aggiuntivo sul campione già mandato.","You are a lab technician (Zentrallabor) of a Viennese hospital on the phone. The doctor asks for an urgent result and an additional test on a sample. Ask for patient name, date of birth, ward, sample time; give plausible values when asked; explain that adding a test is possible within 4 hours."],
+ ["🚑","Organizzare un trasporto","Organizzi un Krankentransport per un paziente che va a fare una TAC in un altro ospedale.","You are the dispatcher of the Viennese patient transport service (Krankentransport) on the phone. Ask: patient data, from where to where, time, mobility (sitting, wheelchair, lying), oxygen, infection status, accompanying person, return trip. Confirm at the end."],
+ ["👨‍👩‍👧","Parlare con un parente","La figlia di un paziente chiama per sapere come sta il padre operato oggi.","You are the worried daughter of a patient operated today, calling the ward. Ask how he is, what happened, when you can visit, if he is in pain. Speak like a layperson, anxious; ask what medical words mean. At the start ask who you are speaking with."],
+ ["🏥","Chiamare la sala operatoria","Chiami la OP-Koordination per anticipare un intervento urgente.","You are the OR coordinator (OP-Koordination) of a Viennese hospital on the phone. The anaesthetist calls to bring forward an urgent operation. Ask: patient, procedure, urgency category, fasting status, anticoagulation, lab, consent, ASA; negotiate the timing (another case is running)."],
+ ["📅","Prenotare un esame","Prenoti una TAC con mezzo di contrasto per domani.","You are at the radiology appointment desk of a Viennese hospital on the phone. The doctor books a CT with contrast. Ask: patient, date of birth, ward, indication, creatinine/eGFR, allergies to contrast, metformin, thyroid, pregnancy; propose a time."],
+ ["👨‍⚕️","Medico di base","Chiami il Hausarzt di un paziente per avere la lista dei farmaci e le malattie precedenti.","You are the receptionist then the general practitioner (Hausarzt, Ordination in Vienna) on the phone. First ask who calls and why, check data protection (date of birth, consent), then the GP gives medication list and past history when asked."],
+ ["📞","Chiamata dal reparto di notte","Sei di guardia: l'infermiera ti chiama perché un paziente ha la pressione bassa.","You are a night nurse (DGKP) on a surgical ward in Vienna calling the doctor on duty about a patient with low blood pressure. Report like real nurses (ISBAR), answer the doctor's questions with vitals, urine output, drains, medication; ask for orders and repeat them back."]
+];
+function calls(){
+  show("Telefonate",`<div class="pc mu">Al telefono non vedi la faccia di chi parla: è più difficile. Scegli una situazione: l'AI risponde come in ospedale a Vienna, tu parli a voce. Alla fine ti corregge e ti dà le frasi utili.</div>
+  ${CALLS.map((c,i)=>`<button class="pc" data-c="${i}" style="display:block;width:100%;text-align:left;margin-bottom:8px"><b>${c[0]} ${E(c[1])}</b><div class="mu small">${E(c[2])}</div></button>`).join("")}`,()=>hub());
+  $$p("[data-c]").forEach(b=>b.onclick=()=>call(CALLS[+b.dataset.c]));
+}
+function call(c){
+  dialog({title:"📞 "+c[1],intro:`${E(c[2])}<br><span class="small">☎️ Squilla… parla tu per primo quando senti la risposta.</span>`,endLabel:"Riaggancia e valuta",
+    sys:`${c[0]} Phone call role-play for a foreign doctor (native ${UI}, ${lvl()} German) working in Vienna. The learner is always themselves: ${A.me||"a doctor"}. ${c[3]} Speak ONLY German (Austrian hospital German, natural phone style, sometimes ask to repeat or spell). 1-3 short sentences per turn. Answer JSON {"reply":"<your words>"}.`,
+    start:`(The phone rings and you pick up. Answer the phone with your department/name.)`,
+    onEnd:async hist=>{
+      if(hist.length<2){ calls(); return; }
+      wait("📞 Valutazione","Analizzo la telefonata…",calls);
+      try{
+        const j=await gem(`Evaluate this hospital phone call in German by a foreign doctor (native ${UI}). Situation: ${c[2]}. Transcript:\n${transcript(hist)}\nReturn JSON {"score":<0-10>,"max":10,"verdict":"<${UI}>","feedback":"<3-5 sentences in ${UI}: clarity, structure, politeness on the phone>","phrases":[{"t":"<useful German phone phrase for this situation>","tr":"<${UI}>"}],"strengths":["<${UI}>"],"improve":["<${UI}>"],${corrSpec}}. 6-8 phrases.`,{json:true,temp:0.3,max:2500});
+        const ph=(j.phrases||[]).filter(p=>p&&p.t);
+        gradeView("📞 "+c[1],j,ph.length?`<div class="pc"><b>Frasi utili al telefono</b>${ph.map((p,i)=>`<div style="display:flex;gap:8px;margin-top:6px"><button class="pbtn s" data-ph="${i}" style="flex:none;padding:4px 8px">🔊</button><div><b>${E(p.t)}</b><div class="mu small">${E(p.tr||"")}</div></div></div>`).join("")}</div>`:"",()=>call(c));
+        $$p("[data-ph]").forEach(b=>b.onclick=()=>say(ph[+b.dataset.ph].t));
+      }catch(e){ gemErr(e,calls); }
+    }});
+}
+
+/* ================= 6. WIENERISCH ================= */
+const WIEN=[
+ ["Servus!","Hallo! / Tschüss!","Ciao! (sia arrivando sia andando via)","Servus, wie geht's da?"],
+ ["Baba!","Tschüss!","Ciao! (salutando)","Also dann, baba!"],
+ ["Grüß Gott!","Guten Tag!","Buongiorno! (formale, molto usato)","Grüß Gott, Frau Doktor!"],
+ ["Oida!","Alter! / Mensch!","Amico! / Ma dai! (esclamazione, colloquiale)","Oida, des war knapp!"],
+ ["leiwand","toll, super","figo, bellissimo","Des Konzert war echt leiwand."],
+ ["ur","sehr","molto, super-","Des is ur guat!"],
+ ["urleiwand","total toll","fighissimo","Urleiwand, dass du kommst!"],
+ ["eh","sowieso, ohnehin","comunque, già, tanto","Des weiß i eh."],
+ ["Jo eh!","Ja, klar!","Sì, certo! / Ovvio!","– Kommst morgen? – Jo eh!"],
+ ["Passt!","In Ordnung!","Va bene! / D'accordo!","Um acht beim Eingang? – Passt!"],
+ ["Na geh!","Ach komm! / Wirklich?","Ma dai! / Davvero?","Na geh, des glaub i ned!"],
+ ["Geh bitte!","Ach was! / Bitte nicht!","Ma per favore! / Ma figurati!","Geh bitte, des is ka Problem."],
+ ["Heast!","Hör mal! / Hey!","Ehi! / Senti! (anche seccato)","Heast, wos machst du do?"],
+ ["Des is ma wurscht.","Das ist mir egal.","Non m'importa.","Wurscht, mia nehman de nächste Bim."],
+ ["die Bim","die Straßenbahn","il tram","I fahr mit da Bim ins Spital."],
+ ["das Spital","das Krankenhaus","l'ospedale","Sie liegt seit gestern im Spital."],
+ ["die Rettung","der Rettungsdienst / Krankenwagen","l'ambulanza","Ruf die Rettung, 144!"],
+ ["die Ordination","die Arztpraxis","lo studio medico / l'ambulatorio","Die Ordination ist ab acht offen."],
+ ["der Krankenstand","die Krankschreibung","la malattia (assenza dal lavoro)","Er ist seit Montag im Krankenstand."],
+ ["die Hackn","die Arbeit","il lavoro","I muss morgen früh in die Hackn."],
+ ["hackeln","arbeiten","lavorare (sodo)","Heut hob i zwölf Stunden ghacklt."],
+ ["der Haberer","der Kumpel","l'amico, il compagno","Des is mei Haberer aus da Schul."],
+ ["der Hawara","der Kumpel","l'amico (colloquiale)","Mit meine Hawara geh i auf a Bier."],
+ ["deppert","dumm","stupido","Sei ned so deppert!"],
+ ["schiach","hässlich","brutto","Des Wetter is heit schiach."],
+ ["fesch","hübsch, schick","carino, elegante","Du schaust heut fesch aus!"],
+ ["grantig","schlecht gelaunt","di cattivo umore, scorbutico","Der Kellner is heut grantig."],
+ ["sudern","jammern","lamentarsi","Hör auf zu sudern!"],
+ ["der Schmäh","der Witz, der Humor","la battuta, l'umorismo viennese","Der hat an guaten Schmäh."],
+ ["die Gaudi","der Spaß","il divertimento","Des war a Riesengaudi!"],
+ ["das Sackerl","die Tüte","il sacchetto","Brauchen S' a Sackerl?"],
+ ["das Packerl","das Päckchen","il pacchetto","I hob a Packerl für di."],
+ ["das Bussi","der Kuss","il bacetto","Bussi, baba!"],
+ ["der Tschick","die Zigarette","la sigaretta","Hast an Tschick für mi?"],
+ ["der Gspritzte","die Weinschorle","vino con acqua frizzante","An weißen Gspritzten, bitte."],
+ ["das Krügerl","ein halber Liter Bier","birra da mezzo litro","A Krügerl, bitte!"],
+ ["das Seidl","ein kleines Bier (0,3 l)","birra piccola","Für mi nur a Seidl."],
+ ["der Heurige","die Weinschenke","l'osteria del vino nuovo (in periferia)","Am Wochenende gemma zum Heurigen."],
+ ["die Jause","der Imbiss","la merenda, lo spuntino","Um zehn gibt's a kloane Jause."],
+ ["das Beisl","die Kneipe","l'osteria, la trattoria","Gleich ums Eck is a guats Beisl."],
+ ["die Paradeiser","die Tomaten","i pomodori","Zwa Kilo Paradeiser, bitte."],
+ ["die Erdäpfel","die Kartoffeln","le patate","Schnitzel mit Erdäpfelsalat."],
+ ["das Schlagobers","die Schlagsahne","la panna montata","A Melange mit Schlagobers."],
+ ["der Topfen","der Quark","il quark (tipo ricotta)","Topfenstrudel is mei Lieblingsmehlspeis."],
+ ["die Marille","die Aprikose","l'albicocca","Marillenknödel im Sommer!"],
+ ["der Kren","der Meerrettich","il rafano","Beinfleisch mit Apfelkren."],
+ ["die Semmel","das Brötchen","il panino","Zwa Semmeln, bitte."],
+ ["die Stiege","die Treppe","la scala","Er wohnt auf Stiege drei."],
+ ["der Mistkübel","der Mülleimer","la pattumiera","Des ghört in Mistkübel."],
+ ["Gemma!","Gehen wir!","Andiamo!","Gemma, sonst versama de Bim!"],
+ ["Wos is?","Was ist los?","Cosa c'è?","Wos is, warum schaust so?"],
+ ["I hob ka Zeit.","Ich habe keine Zeit.","Non ho tempo.","Heit hob i ka Zeit, morgen?"],
+ ["Des geht si aus.","Das reicht / klappt.","Ce la si fa / basta.","Fünf Minuten? Des geht si aus."],
+ ["a bissl","ein bisschen","un po'","Nur a bissl Zucker, bitte."]
+];
+function wien(){
+  show("Wienerisch",`<div class="pc mu">Il viennese che senti dai colleghi, dai pazienti e in città: tocca per ascoltare. Accanto c'è il tedesco standard e l'italiano.</div>
+  <div class="row2"><button class="pbtn w" id="wQ">🎯 Quiz</button><button class="pbtn s" id="wD">🗣 Dialogo in Wienerisch (AI)</button></div>
+  <button class="pbtn s w" id="wA" style="margin-top:8px">➕ Aggiungi tutto al ripasso</button>
+  <div class="pc" style="margin-top:10px">${WIEN.map((w,i)=>`<div data-wi="${i}" style="padding:8px 0;border-bottom:1px solid rgba(127,127,127,.2);cursor:pointer"><b>🔊 ${E(w[0])}</b> <span class="mu">= ${E(w[1])}</span><div>${E(w[2])}</div><div class="mu small"><i>${E(w[3])}</i></div></div>`).join("")}</div>`,()=>hub());
+  $$p("[data-wi]").forEach(d=>d.onclick=async()=>{ const w=WIEN[+d.dataset.wi]; await sayWait(w[0]); say(w[3]); });
+  $p("#wA").onclick=()=>{ const n=addWords(WIEN.map(w=>({t:w[0],tr:w[2]+" ("+w[1]+")",ex:w[3]}))); toast(n+" parole aggiunte"); };
+  $p("#wQ").onclick=()=>wienQuiz(); $p("#wD").onclick=wienDlg;
+}
+function wienQuiz(){
+  const qs=[...WIEN].sort(()=>Math.random()-.5).slice(0,10); let i=0, ok=0;
+  const step=()=>{ if(i>=qs.length){ show("Quiz Wienerisch",`<div class="pc" style="text-align:center"><div style="font-size:40px;font-weight:800">${ok}/${qs.length}</div></div><div class="row2"><button class="pbtn s" id="q1">🔁 Ancora</button><button class="pbtn s" id="q2">Elenco</button></div>`,wien); $p("#q1").onclick=wienQuiz; $p("#q2").onclick=wien; try{ A.addXP(ok); }catch(e){} return; }
+    const w=qs[i], opts=[w].concat(WIEN.filter(x=>x!==w).sort(()=>Math.random()-.5).slice(0,3)).sort(()=>Math.random()-.5);
+    show("Quiz "+(i+1)+"/"+qs.length,`<div class="pc" style="text-align:center"><button class="pbtn s" id="qS" style="font-size:22px">🔊 ${E(w[0])}</button><div class="mu small" style="margin-top:6px"><i>${E(w[3])}</i></div></div>${opts.map((o,j)=>`<button class="pc" data-o="${j}" style="display:block;width:100%;text-align:left;margin-bottom:6px">${E(o[2])}</button>`).join("")}`,wien);
+    say(w[0]); $p("#qS").onclick=()=>say(w[0]);
+    $$p("[data-o]").forEach(b=>b.onclick=()=>{ const r=opts[+b.dataset.o]===w; if(r) ok++; b.style.background=r?"rgba(34,197,94,.25)":"rgba(239,68,68,.25)"; if(!r){ const g=$$p("[data-o]").find(x=>opts[+x.dataset.o]===w); if(g) g.style.background="rgba(34,197,94,.25)"; } $$p("[data-o]").forEach(x=>x.disabled=true); setTimeout(()=>{ i++; step(); },r?700:1800); });
+  }; step();
+}
+async function wienDlg(){
+  wait("Wienerisch","Preparo un dialogo…",wien);
+  try{
+    const j=await gem(`Write a short natural dialogue (8-10 lines) in Viennese dialect (Wienerisch) between two people in Vienna (${pick(["in the hospital break room","at a Würstelstand","in the Bim","at a Heuriger","at the market","in a Beisl"])}), at a level understandable for a ${lvl()} learner. For each line give the standard German (Hochdeutsch) and Italian. Return JSON {"title":"<Italian>","lines":[{"who":"<name>","w":"<Wienerisch>","hd":"<Hochdeutsch>","it":"<Italiano>"}],"words":[{"t":"<Viennese word/expression>","tr":"<Italian (Hochdeutsch)>"}]}`,{json:true,temp:0.9,max:2500});
+    const ls=(j.lines||[]).filter(x=>x&&x.w), ws=(j.words||[]).filter(w=>w&&w.t);
+    show(j.title||"Dialogo",`<button class="pbtn w" id="dA" style="margin-bottom:10px">▶️ Ascolta tutto</button><label class="mu small"><input type="checkbox" id="dH" style="width:auto"> Mostra tedesco standard e italiano</label>
+    <div id="dl">${ls.map((x,i)=>`<div class="pc" data-l="${i}" style="cursor:pointer"><div class="mu small">${E(x.who)}</div><b>${E(x.w)}</b><div class="hx" style="display:none"><div class="mu">${E(x.hd)}</div><div class="mu small">${E(x.it)}</div></div></div>`).join("")}</div>
+    ${ws.length?`<div class="pc"><b>Parole</b><div class="mu">${ws.map(w=>`<b>${E(w.t)}</b> – ${E(w.tr)}`).join("<br>")}</div><button class="pbtn s" id="dW">➕ Aggiungi al ripasso</button></div>`:""}<button class="pbtn s w" id="dN">🔁 Un altro dialogo</button>`,wien);
+    $$p("[data-l]").forEach(d=>d.onclick=()=>say(ls[+d.dataset.l].w));
+    $p("#dH").onchange=e=>$$p(".hx").forEach(x=>x.style.display=e.target.checked?"block":"none");
+    $p("#dA").onclick=async()=>{ for(const x of ls){ if(!$p("#dA")) return; await sayWait(x.w); } };
+    if($p("#dW")) $p("#dW").onclick=()=>{ const n=addWords(ws); toast(n+" parole aggiunte"); };
+    $p("#dN").onclick=wienDlg;
+  }catch(e){ gemErr(e,wien); }
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ================= 7. SHADOWING ================= */
+function shadow(){
+  let list=[]; try{ list=A.sentences(); }catch(e){}
+  list=list.filter(x=>x&&x.t&&x.t.split(" ").length>=3&&x.t.length<110);
+  if(!list.length){ show("Shadowing",`<div class="pc mu">${L("Completa prima una lezione: qui ripeti le frasi che stai imparando.","Mach zuerst eine Lektion.")}</div>`,()=>hub()); return; }
+  const set=[...list].sort(()=>Math.random()-.5).slice(0,8); let i=0, tot=0;
+  const step=()=>{
+    if(i>=set.length){ show("Shadowing",`<div class="pc" style="text-align:center"><div style="font-size:40px;font-weight:800">${Math.round(tot/set.length)}%</div><div class="mu">${L("media di somiglianza","durchschnittliche Ähnlichkeit")}</div></div><button class="pbtn w" id="sA">🔁 ${L("Altre frasi","Weitere Sätze")}</button>`,()=>hub()); $p("#sA").onclick=shadow; try{ A.addXP(Math.round(tot/set.length/10)); }catch(e){} return; }
+    const x=set[i];
+    show("Shadowing "+(i+1)+"/"+set.length,`<div class="pc mu small">${L("1) Ascolta. 2) Ascolta di nuovo e ripeti subito dopo, con lo stesso ritmo e la stessa melodia, senza pensare. L'app ti ascolta appena la voce finisce.","1) Hör zu. 2) Hör nochmal und sprich sofort nach, mit gleichem Rhythmus und gleicher Melodie, ohne nachzudenken. Die App hört zu, sobald die Stimme endet.")}</div>
+    <div class="pc" style="text-align:center"><div id="sT" style="font-size:21px;font-weight:700;line-height:1.4">${E(x.t)}</div><div class="mu small">${E(x.tr||"")}</div></div>
+    <button class="pbtn w" id="sGo" style="font-size:17px;padding:14px">▶️🗣 ${L("Ascolta e ripeti","Hören & nachsprechen")}</button>
+    <label class="mu small" style="display:block;margin-top:8px"><input type="checkbox" id="sHide" style="width:auto"> ${L("Nascondi la frase (più difficile)","Satz verstecken (schwieriger)")}</label>
+    <div id="sR"></div><div class="row2" style="margin-top:8px"><button class="pbtn s" id="sSl">🐢 ${L("Lento","Langsam")}</button><button class="pbtn s" id="sNx">${L("Avanti","Weiter")} ➡️</button></div>`,()=>hub());
+    $p("#sHide").onchange=e=>{ $p("#sT").style.filter=e.target.checked?"blur(8px)":""; };
+    $p("#sSl").onclick=()=>{ try{ A.speakSlow?A.speakSlow(x.t):say(x.t); }catch(e){ say(x.t); } };
+    $p("#sNx").onclick=()=>{ i++; step(); };
+    $p("#sGo").onclick=async()=>{ const b=$p("#sGo"); b.disabled=true; b.textContent="🔊 …"; await sayWait(x.t); if(!$p("#sGo")) return;
+      if(!canListen()){ b.disabled=false; b.textContent="▶️🗣 "+L("Ascolta e ripeti","Hören & nachsprechen"); $p("#sR").innerHTML=`<div class="mu">${L("Riconoscimento vocale non disponibile: ripeti ad alta voce da solo.","Spracherkennung nicht verfügbar: sprich einfach laut nach.")}</div>`; return; }
+      b.textContent="🟢 "+L("Ripeti adesso!","Jetzt nachsprechen!"); const t0=Date.now(); let h="";
+      try{ h=String(await Promise.race([listen(),new Promise((_,r)=>setTimeout(()=>r(new Error("t")),12000))])||""); }catch(e){}
+      if(!$p("#sGo")) return; const secs=(Date.now()-t0)/1000;
+      const alts=h.split(" | ").filter(Boolean); const tw=nrm(x.t).split(" ");
+      let best=0, bw=[]; alts.forEach(a=>{ const aw=nrm(a).split(" "); const hit=tw.map(w=>aw.some(v=>v===w||lev(v,w)<=Math.floor(w.length/5))); const sc=Math.round(hit.filter(Boolean).length/tw.length*100); if(sc>=best){ best=sc; bw=hit; } });
+      tot+=best; b.disabled=false; b.textContent="🔁 "+L("Ancora una volta","Nochmal");
+      const words=x.t.split(/\s+/);
+      $p("#sR").innerHTML=`<div class="pc"><div style="font-size:30px;font-weight:800;text-align:center">${best}% ${best>=85?"🌟":best>=60?"👍":"💪"}</div><div style="margin-top:6px">${words.map((w,k)=>`<span style="color:${bw[k]?"#16a34a":"#d33"};font-weight:700">${E(w)}</span>`).join(" ")}</div><div class="mu small" style="margin-top:6px">${L("Hai sentito","Erkannt")}: «${E(alts[0]||"—")}»</div></div>`;
+      if(best>=85) setTimeout(()=>{ if($p("#sNx")){ i++; step(); } },1600);
+    };
+  }; step();
+}
+
+/* ---------- riquadri ---------- */
+const t=[];
+if(SV) t.push({key:"fsp",icon:"🩺",title:"Fachsprachprüfung",sub:"Simulazione d'esame in 3 parti"});
+t.push({key:"errs",icon:"📒",title:L("I miei errori","Meine Fehler"),sub:L("Ripassa gli errori che fai","Übe deine typischen Fehler")});
+t.push({key:"exam",icon:"🎓",title:L("Simulazione d'esame","Prüfungssimulation"),sub:EXN+" · A2–C1"});
+t.push({key:"mytext",icon:"📄",title:L("I tuoi testi","Deine Texte"),sub:L("Mail, referti, articoli → parole","Mails, Befunde, Artikel → Wörter")});
+if(SV) t.push({key:"calls",icon:"📞",title:"Telefonate",sub:"In ospedale, a voce"});
+if(SV) t.push({key:"wien",icon:"🎡",title:"Wienerisch",sub:"Il dialetto di Vienna"});
+t.push({key:"shadow",icon:"🪞",title:"Shadowing",sub:L("Ascolta e ripeti subito","Hören und sofort nachsprechen")});
+const runs={fsp,errs,exam,mytext,calls,wien,shadow};
+return t.map(x=>Object.assign(x,{run:runs[x.key]}));
+});
+
 /* ===== Extra: pronuncia, conversazione, letture/ascolto/dettato, scrittura, foto→parole,
    classifica di famiglia, backup, promemoria. Condiviso da ServusDeutsch, Ciao Italiano,
    Maple English e English on Duty: ogni app passa un «adattatore» A a PLUS_INIT(A). ===== */
@@ -17149,6 +17643,16 @@ function bindWords(ws,id){ const b=$p("#"+id); if(!b) return; b.onclick=()=>{ co
 
 /* ================= HUB ================= */
 const T=A.tName; /* nome della lingua che si impara, nella lingua dell'interfaccia */
+/* ================= QUADERNO ERRORI (base) ================= */
+const ERRK="plus-err-"+(A.app||"x");
+function errList(){ try{ return JSON.parse(localStorage.getItem(ERRK)||"[]"); }catch(e){ return []; } }
+function logErr(list,src){ list=(list||[]).filter(x=>x&&x.wrong&&x.right&&String(x.wrong).trim()!==String(x.right).trim()); if(!list.length) return;
+  const l=errList(); list.forEach(x=>l.unshift({w:String(x.wrong).slice(0,160),r:String(x.right).slice(0,160),why:String(x.why||"").slice(0,200),c:String(x.type||"").toLowerCase().slice(0,40),src:src||"",t:Date.now(),ok:0}));
+  localStorage.setItem(ERRK,JSON.stringify(l.slice(0,300))); }
+/* ================= ESTENSIONI ================= */
+const EXT={}; const EXT_TILES=[];
+const H={A,L,E,T,show,$p,$$p,gem,gemErr,gemHint,listen,canListen,stopListen,say,sayWait,toast,addWords,fmt,errList,logErr,ERRK,hub};
+(window.PLUS_EXT||[]).forEach(f=>{ try{ const r=f(H)||[]; r.forEach(t=>{ if(t&&t.key&&t.run&&(!t.only||t.only(A))){ EXT[t.key]=t.run; EXT_TILES.push([t.key,t.icon,t.title,t.sub]); } }); }catch(e){ console.error("ext",e); } });
 function hub(){
   stopListen();
   const tiles=[
@@ -17162,9 +17666,10 @@ function hub(){
   if(A.member) tiles.push(["lb","🏆",L("Classifica di famiglia","Familien-Rangliste"),L("XP della settimana","Wochen-XP")]);
   if(A.backup!==false) tiles.push(["bk","☁️",L("Backup e ripristino","Sicherung"),L("Non perdere i progressi","Fortschritt nie verlieren")]);
   if(A.reminders!==false) tiles.push(["rem","⏰",L("Promemoria","Erinnerungen"),L("Nel calendario del telefono","Im Kalender des Handys")]);
+  EXT_TILES.forEach(t=>tiles.splice(Math.min(tiles.length,1+EXT_TILES.indexOf(t)+5),0,t));
   (A.extraTiles||[]).forEach(t=>tiles.push(t));
   show(L("Extra","Extras"),`<div class="pg">${tiles.map(t=>`<button class="tile" data-go="${t[0]}"><i>${t[1]}</i><b>${E(t[2])}</b><span>${E(t[3])}</span></button>`).join("")}</div>`,false);
-  $$p("[data-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.go; ({ask,pron,chat,read,write,photo,lb,bk,rem})[k]?({ask,pron,chat,read,write,photo,lb,bk,rem})[k]():(A.extraTiles||[]).find(t=>t[0]===k)[4](); });
+  $$p("[data-go]").forEach(b=>b.onclick=()=>{ const k=b.dataset.go; ({ask,pron,chat,read,write,photo,lb,bk,rem})[k]?({ask,pron,chat,read,write,photo,lb,bk,rem})[k]():EXT[k]?EXT[k]():(A.extraTiles||[]).find(t=>t[0]===k)[4](); });
 }
 
 /* ================= 1. PRONUNCIA ================= */
@@ -17278,8 +17783,8 @@ function talk(title,desc){
     if(!mine.length){ toast(L("Scrivi almeno una frase","Schreib mindestens einen Satz")); return; }
     $p("#cE").disabled=true; $p("#cE").textContent=L("Correggo…","Korrigiere…");
     try{
-      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a conversation ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
-      try{ A.addXP(10+mine.length*2); }catch(e){}
+      const j=await gem(`A ${A.langEn} learner (CEFR ${lv}, interface language ${A.uiEn}) wrote these lines in a conversation ("${desc}"):\n${mine.map((x,i)=>(i+1)+". "+x).join("\n")}\nReturn JSON: {"summary":"<2 encouraging sentences in ${A.uiEn}>","corrections":[{"wrong":"<learner's text>","right":"<natural corrected ${A.langEn}>","why":"<short explanation in ${A.uiEn}>","type":"<grammar/usage category in ${A.uiEn}, 1-3 words, e.g. word order, dative, article, verb tense, preposition, vocabulary, spelling>"}],"words":[{"t":"<useful ${A.langEn} word or expression from the conversation, with article if a noun>","tr":"<translation in ${A.uiEn}>"}]}. Only include lines that really need corrections. Max 8 words.`,{json:true,temp:0.3});
+      try{ A.addXP(10+mine.length*2); }catch(e){} logErr(j.corrections,L("conversazione","Gespräch"));
       const ws=j.words||[];
       show(L("Correzioni","Korrekturen"),`<div class="pc">${E(j.summary||"")}</div>${(j.corrections||[]).length?`<div class="pc"><b>${L("Da correggere","Zu verbessern")}</b>${j.corrections.map(x=>`<div class="cor"><s>${E(x.wrong)}</s><br><b>${E(x.right)}</b> <button class="pbtn s" data-say="${E(x.right)}" style="padding:4px 8px">🔊</button><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore importante!","Keine wichtigen Fehler!")}</div>`}${wordsHTML(ws,"cW")}<button class="pbtn s w" id="cR">${L("Nuova conversazione","Neues Gespräch")}</button>`);
       $$p("[data-say]").forEach(b=>b.onclick=()=>say(b.dataset.say)); bindWords(ws,"cW"); $p("#cR").onclick=chat;
@@ -17412,8 +17917,8 @@ function write(){
     const kind=kinds[+$p("#wK").value][1], lv=(A.level&&A.level())||"A2";
     const b=$p("#wG"); b.disabled=true; b.textContent=L("Correggo…","Korrigiere…");
     try{
-      const j=await gem(`A learner of ${A.langEn} (CEFR ${lv}, interface language ${A.uiEn}) wrote this ${kind}:\n"""${txt}"""\nReturn JSON: {"corrected":"<the full text corrected, natural ${A.langEn}, keep the learner's meaning and level>","errors":[{"wrong":"<exact wrong fragment>","right":"<correction>","why":"<short rule in ${A.uiEn}>"}],"better":"<one tip in ${A.uiEn} to sound more natural>","words":[{"t":"<useful ${A.langEn} word/expression from the correction, with article if noun>","tr":"<translation in ${A.uiEn}>"}]}. Max 6 words.`,{json:true,temp:0.3,max:2500});
-      try{ A.addXP(10+Math.min(20,Math.round(txt.length/40))); }catch(e){}
+      const j=await gem(`A learner of ${A.langEn} (CEFR ${lv}, interface language ${A.uiEn}) wrote this ${kind}:\n"""${txt}"""\nReturn JSON: {"corrected":"<the full text corrected, natural ${A.langEn}, keep the learner's meaning and level>","errors":[{"wrong":"<exact wrong fragment>","right":"<correction>","why":"<short rule in ${A.uiEn}>","type":"<grammar/usage category in ${A.uiEn}, 1-3 words, e.g. word order, dative, article, verb tense, preposition, vocabulary, spelling>"}],"better":"<one tip in ${A.uiEn} to sound more natural>","words":[{"t":"<useful ${A.langEn} word/expression from the correction, with article if noun>","tr":"<translation in ${A.uiEn}>"}]}. Max 6 words.`,{json:true,temp:0.3,max:2500});
+      try{ A.addXP(10+Math.min(20,Math.round(txt.length/40))); }catch(e){} logErr(j.errors,L("scrittura","Schreiben"));
       try{ localStorage.removeItem("plus-draft-"+A.app); }catch(e){}
       show(L("Correzione","Korrektur"),`<div class="pc"><b>${L("Il tuo testo corretto","Dein korrigierter Text")}</b><div style="white-space:pre-wrap;font-size:17px;line-height:1.5;margin-top:8px">${E(j.corrected)}</div><button class="pbtn s" id="wS" style="margin-top:8px">🔊 ${L("Ascolta","Anhören")}</button></div>
 ${(j.errors||[]).length?`<div class="pc"><b>${L("Errori","Fehler")} (${j.errors.length})</b>${j.errors.map(x=>`<div class="cor"><s>${E(x.wrong)}</s> → <b>${E(x.right)}</b><div class="mu">${E(x.why)}</div></div>`).join("")}</div>`:`<div class="pc">✅ ${L("Nessun errore!","Keine Fehler!")}</div>`}
