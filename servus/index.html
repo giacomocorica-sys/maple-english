@@ -18482,6 +18482,67 @@ ${list.map((u,i)=>`<div class="pc"><div style="display:flex;gap:8px;align-items:
   try{ if(!(typeof SES!=="undefined"&&SES)) render(); }catch(e){}
 })();
 
+/* ServusDeutsch: domanda di ripasso nella notifica e app del Galaxy Watch (solo nell'app Android 2.2.x con quizDeck) */
+(function(){
+  const AT=()=>window.AndroidTTS;
+  const has=f=>{ try{ return !!(AT()&&typeof AT()[f]==="function"); }catch(e){ return false; } };
+  if(!has("quizDeck")) { window.quizPull=function(){}; return; }
+  const cfg=()=>{ if(!S.quizN) S.quizN={on:1,t:["09:30","13:30","19:30"]}; return S.quizN; };
+  const deWord=it=>it.g&&ART[it.g]&&!/^(der|die|das) /i.test(it.de)?ART[it.g]+" "+it.de:it.de;
+  const first=s=>String(s||"").split(/[,;] (?![^(]*\))/)[0].trim();
+  const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  function deck(){
+    const now=Date.now(), keys=Object.keys(S.srs||{}).filter(k=>ITEMS[k]&&ITEMS[k].kind==="w"&&ITEMS[k].de&&ITEMS[k].it);
+    const pool=keys.map(k=>({k,it:ITEMS[k],r:S.srs[k]})).sort((a,b)=>((a.r.d||0)<=now?0:1)-((b.r.d||0)<=now?0:1)||(a.r.b||0)-(b.r.b||0)||(b.r.d||0)-(a.r.d||0)).slice(0,90);
+    if(pool.length<4) return [];
+    const all=pool.map(x=>x.it);
+    return pool.map((x,i)=>{
+      const it=x.it, de=deWord(it), itA=first(it.it);
+      const rev=i%3===2;
+      const others=shuffle(all.filter(o=>o!==it&&o.de!==it.de));
+      const same=others.filter(o=>o.g===it.g).concat(others);
+      const d=[]; for(const o of same){ const v=rev?first(o.it):deWord(o); if(!rev&&(v.split(" ").length>2)!==(de.split(" ").length>2)) continue; if(v&&v!==(rev?itA:de)&&!d.includes(v)) d.push(v); if(d.length>=2) break; }
+      return rev?{k:x.k,t:"Cosa vuol dire?",q:"«"+de+"»",a:itA,o:d,ex:it.ex||""}:{k:x.k,t:"Come si dice?",q:"«"+itA+"»",a:de,o:d,ex:it.ex||""};
+    });
+  }
+  let lastDeck="";
+  function push(){ try{ const j=JSON.stringify(deck()); if(j!==lastDeck&&j!=="[]"){ lastDeck=j; AT().quizDeck(j); } }catch(e){} }
+  function sync(){ try{ const c=cfg(); AT().quizConfig([c.on?1:0].concat(c.t.filter(Boolean)).join(",")); }catch(e){} }
+  window.quizPull=function(){
+    let r=[]; try{ r=JSON.parse(AT().quizTake()||"[]"); }catch(e){}
+    if(!r.length) return;
+    let g=0,b=0,src={};
+    r.forEach(x=>{ const it=ITEMS[x.k]; if(!it) return; grade(it,!!x.ok); if(x.ok){ g++; addXP(1); } else b++; src[x.src||"notifica"]=1; });
+    save(); try{ render(); }catch(e){}
+    toast((src.orologio&&!src.notifica?"Dall'orologio":src.orologio?"Da notifica e orologio":"Dalla notifica")+": "+g+" ✓ "+b+" ✗ – ripasso aggiornato");
+    push();
+  };
+  // carta nel Profilo
+  try{ const _vpQ=viewProfile; viewProfile=function(){ _vpQ.apply(this,arguments); try{ card(); }catch(e){} }; }catch(e){}
+  function card(){
+    const v=document.getElementById("view"); if(!v||document.getElementById("qzCard")) return;
+    const c=cfg(); const d=document.createElement("div"); d.id="qzCard";
+    d.innerHTML=`<h2>Domanda nella notifica</h2><div class="card" style="padding:14px">
+      <label class="row" style="gap:10px;justify-content:space-between"><b>🔔 Una parola da ripassare nella notifica</b><span class="switch"><input type="checkbox" id="qzOn" ${c.on?"checked":""}><span></span></span></label>
+      <div class="mute small" style="margin:6px 0 10px">Tre risposte da toccare, senza aprire l'app. La notifica compare anche sul Galaxy Watch, con gli stessi pulsanti. Le risposte aggiornano il ripasso.</div>
+      <div class="mute small">Orari</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 10px">${[0,1,2].map(i=>`<input type="time" data-qt="${i}" value="${c.t[i]||""}" style="min-width:0;width:100%;box-sizing:border-box;font-size:14px;padding:8px 4px">`).join("")}</div>
+      <div class="grid2"><button class="btn sec" id="qzT">Prova adesso</button><button class="btn sec" id="qzW">App orologio</button></div></div>`;
+    v.appendChild(d);
+    const save2=()=>{ c.on=document.getElementById("qzOn").checked?1:0; c.t=[0,1,2].map(i=>(d.querySelector(`[data-qt="${i}"]`).value||"")); save(); sync(); };
+    document.getElementById("qzOn").onchange=()=>{ save2(); toast(c.on?"Domande attive":"Domande spente"); };
+    d.querySelectorAll("[data-qt]").forEach(x=>x.onchange=()=>{ save2(); toast("Orari salvati"); });
+    document.getElementById("qzT").onclick=()=>{ push(); if(!lastDeck){ toast("Aggiungi prima almeno 4 parole al ripasso"); return; } try{ AT().quizTest(); toast("Guarda le notifiche"); }catch(e){} };
+    document.getElementById("qzW").onclick=()=>{ push(); modal(`<h2>ServusDeutsch sull'orologio</h2><p>Sul Galaxy Watch puoi ripassare le stesse parole: una domanda e tre risposte, con la voce tedesca e una vibrazione. I risultati tornano qui da soli quando il telefono è vicino.</p>
+      <p><b>Senza installare niente</b>: le domande nella notifica compaiono già sull'orologio.</p>
+      <p><b>App dell'orologio</b>: la prima installazione va fatta una volta da computer o con un'app di installazione per Wear OS (debug ADB via Wi-Fi). Poi si aggiorna da sola dall'orologio.</p>
+      <button class="btn" id="qzO">Scarica l'app dell'orologio (APK)</button><button class="btn ghost" id="qzX" style="margin-top:6px">Chiudi</button>`);
+      document.getElementById("qzO").onclick=()=>{ try{ AT().openUrl("https://github.com/giacomocorica-sys/folio-releases/raw/main/Servus-Orologio.apk"); }catch(e){} };
+      document.getElementById("qzX").onclick=closeModal; };
+  }
+  setTimeout(()=>{ sync(); push(); window.quizPull(); },2500);
+  document.addEventListener("visibilitychange",()=>{ if(document.hidden) push(); else window.quizPull(); });
+})();
+
 </script>
 </body>
 </html>
